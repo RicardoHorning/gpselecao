@@ -935,15 +935,31 @@
         color: 'from-blue-600 to-cyan-600',
         badgeBg: 'bg-blue-100 text-blue-800',
         content: `
-          <p class="mb-2"><strong>Gestão de Pessoas (GP) vs. Departamento Pessoal (DP):</strong> Enquanto o DP cuida da parte burocrática e legal (folha de pagamento, ponto, férias, rescisão), a GP atua de forma estratégica no desenvolvimento humano, clima organizacional, atração e retenção de talentos.</p>
-          <p class="mb-2"><strong>Tripé Estratégico:</strong> Pessoas engajadas executam melhores Processos, que geram Resultados sustentáveis para a organização.</p>
-          <p><strong>Diversidade e Inclusão:</strong> Equipes diversas trazem diferentes perspectivas e soluções inovadoras. Incluir é garantir equidade de oportunidades e acessibilidade real no dia a dia.</p>
+          <div class="space-y-3">
+            <h4 class="font-extrabold text-blue-900 text-sm">📌 1. Evolução e Papel Estratégico do RH</h4>
+            <p>A área de recursos humanos passou por três grandes fases históricas: inicialmente era apenas o <strong>Departamento Pessoal (DP)</strong> focado no controle de ponto e pagamentos; depois evoluiu para a <strong>Administração de Recursos Humanos</strong> (normas e cargos); e hoje atua como <strong>Gestão de Pessoas (GP) Estratégica</strong>, conectando o desenvolvimento humano diretamente aos objetivos e à inovação da empresa.</p>
+
+            <h4 class="font-extrabold text-blue-900 text-sm">⚖️ 2. Gestão de Pessoas (GP) vs. Departamento Pessoal (DP)</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>Departamento Pessoal (DP):</strong> Rotinas burocráticas, trabalhistas e previdenciárias — admissão documental, registro de ponto, cálculo de folha de pagamento, férias, 13º salário, afastamentos e rescisão contratual.</li>
+              <li><strong>Gestão de Pessoas (GP):</strong> Foco humano e comportamental — atração de talentos, recrutamento e seleção, integração cultural, treinamentos, avaliação de desempenho, clima organizacional e retenção.</li>
+            </ul>
+
+            <h4 class="font-extrabold text-blue-900 text-sm">🔺 3. Tripé Organizacional & Diversidade e Inclusão (DEI)</h4>
+            <p>Toda organização se sustenta sobre três pilares interdependentes: <strong>Pessoas</strong> (que trazem competências e criatividade), <strong>Processos</strong> (que organizam o fluxo de trabalho com qualidade e segurança) e <strong>Resultados</strong> (metas atendidas e sustentabilidade do negócio). Além disso, promover <strong>Diversidade, Equidade e Inclusão</strong> significa garantir oportunidades justas para pessoas de diferentes origens, gêneros, idades, etnias e pessoas com deficiência (PcD).</p>
+
+            <div class="p-3.5 rounded-xl bg-blue-50 border-l-4 border-blue-600 space-y-1.5">
+              <div class="font-extrabold text-blue-950 text-xs uppercase tracking-wide">⚖️ Na Prática: Jovem Aprendiz (Lei 10.097/00) vs. CLT Padrão</div>
+              <p class="text-xs text-blue-900"><strong>• CLT Padrão:</strong> O colaborador é contratado por prazo indeterminado exclusivamente para executar atividades produtivas do cargo, respondendo diretamente à chefia operacional.</p>
+              <p class="text-xs text-blue-900"><strong>• Jovem Aprendiz:</strong> Possui <em>contrato especial de aprendizagem</em> (prazo determinado de até 2 anos, entre 14 e 24 anos, sem limite máximo de idade para PcD). Sua jornada é dividida obrigatoriamente entre <strong>formação teórica</strong> (no SENAI ou entidade qualificadora) e <strong>prática supervisionada</strong> na empresa, tendo um orientador/monitor dedicado ao seu desenvolvimento.</p>
+            </div>
+          </div>
         `,
-        goldenTip: '🌟 DICA DE OURO (CARREIRA): Em entrevistas, mostre que você entende como seu trabalho impacta o todo! Diga: "Gosto de manter meus processos organizados para facilitar o trabalho de toda a equipe."',
+        goldenTip: '🌟 DICA DE OURO (CARREIRA): Em entrevistas, mostre que você entende como seu trabalho impacta o todo! Diga: "Gosto de manter meus processos organizados para facilitar o trabalho de toda a equipe e aprender com meu orientador."',
         questions: [
-          { q: 'Qual é a principal diferença entre Departamento Pessoal (DP) e Gestão de Pessoas (GP)?', opts: ['Não existe diferença prática', 'O DP foca em rotinas legais/burocráticas e a GP foca no desenvolvimento humano e estratégico', 'A GP cuida apenas de cálculos de folha'], ans: 1 },
-          { q: 'No tripé organizacional, o que conecta Pessoas aos Resultados da empresa?', opts: ['Os Processos bem estruturados', 'Apenas o controle de ponto', 'A competição interna'], ans: 0 },
-          { q: 'O que significa promover Inclusão no ambiente corporativo?', opts: ['Contratar apenas pessoas com o mesmo perfil', 'Garantir condições equitativas de participação, respeito e acessibilidade', 'Ignorar diferenças culturais'], ans: 1 }
+          { q: 'Qual é a principal diferença entre Departamento Pessoal (DP) e Gestão de Pessoas (GP)?', opts: ['Não existe diferença prática entre eles', 'O DP foca em rotinas legais/burocráticas (folha, ponto, férias) e a GP foca no desenvolvimento humano e estratégico', 'A GP cuida apenas de cálculos de rescisão'], ans: 1 },
+          { q: 'No vínculo de Jovem Aprendiz (Lei 10.097/2000), como se diferencia a atuação em relação ao CLT padrão?', opts: ['O aprendiz trabalha sem supervisão e sem curso teórico', 'O aprendiz tem contrato especial por prazo determinado (até 2 anos) unindo formação teórica no SENAI e prática supervisionada', 'O aprendiz não tem direito a registro em carteira'], ans: 1 },
+          { q: 'No tripé organizacional, o que conecta as Pessoas aos Resultados da empresa?', opts: ['Processos bem estruturados e claros', 'Apenas o controle biométrico de ponto', 'A competição individual sem regras'], ans: 0 }
         ]
       },
       {
@@ -953,15 +969,32 @@
         color: 'from-teal-600 to-emerald-600',
         badgeBg: 'bg-teal-100 text-teal-800',
         content: `
-          <p class="mb-2"><strong>Ciclo de Vida do Colaborador:</strong> Começa antes mesmo da contratação com a <em>Atração</em> (marca empregadora), passa pelo <em>Recrutamento</em>, <em>Seleção</em>, <em>Admissão</em> e <em>Integração (Onboarding)</em>.</p>
-          <p class="mb-2"><strong>Crescimento e Permanência:</strong> Após entrar, o profissional vivencia o <em>Desenvolvimento</em> (treinamentos, feedbacks) e ações de <em>Retenção</em> (reconhecimento, plano de carreira).</p>
-          <p><strong>Desligamento Humanizado (Offboarding):</strong> Mesmo na saída, o RH conduz entrevistas de desligamento e devolução de materiais com respeito, preservando a imagem da empresa.</p>
+          <div class="space-y-3">
+            <h4 class="font-extrabold text-teal-900 text-sm">🔄 1. O Ciclo de Vida Completo do Colaborador (Employee Experience)</h4>
+            <p>A experiência do trabalhador engloba todas as interações entre o profissional e a empresa, divididas em 8 etapas essenciais:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>1. Atração (Employer Branding):</strong> Como a empresa constrói sua reputação para despertar o interesse de bons candidatos.</li>
+              <li><strong>2. Recrutamento & 3. Seleção:</strong> Divulgação das vagas, triagem técnica, entrevistas e escolha justa do perfil aderente.</li>
+              <li><strong>4. Admissão & 5. Integração (Onboarding):</strong> Formalização contratual e acolhimento cultural nos primeiros dias.</li>
+              <li><strong>6. Desenvolvimento & 7. Retenção:</strong> Feedbacks contínuos, planos de capacitação, reconhecimento e plano de carreira.</li>
+              <li><strong>8. Desligamento (Offboarding):</strong> Encerramento respeitoso do vínculo, entrevista de desligamento e devolução de recursos.</li>
+            </ul>
+
+            <h4 class="font-extrabold text-teal-900 text-sm">🚀 2. Por que o Onboarding e o Feedback importam?</h4>
+            <p>Estudos de RH mostram que um <strong>Onboarding estruturado</strong> nos primeiros 90 dias aumenta significativamente o engajamento e evita pedidos de demissão precoces. Já a cultura de <em>feedback contínuo</em> permite corrigir rotas rapidamente e reconhecer evoluções.</p>
+
+            <div class="p-3.5 rounded-xl bg-teal-50 border-l-4 border-teal-600 space-y-1.5">
+              <div class="font-extrabold text-teal-950 text-xs uppercase tracking-wide">⚖️ Na Prática: Jovem Aprendiz vs. CLT Padrão na Jornada</div>
+              <p class="text-xs text-teal-900"><strong>• CLT Padrão:</strong> Inicia com contrato de experiência (até 90 dias) e depois passa a prazo indeterminado. A retenção ocorre por promoções de cargo e aumentos salariais.</p>
+              <p class="text-xs text-teal-900"><strong>• Jovem Aprendiz:</strong> Tem jornada máxima reduzida (até <strong>6 horas diárias</strong> para quem ainda não concluiu o Ensino Fundamental, ou até <strong>8 horas diárias</strong> para quem já concluiu o Fundamental, somando horas teóricas e práticas — <strong>proibida hora extra e compensação de jornada</strong>). Ao final do contrato de aprendizagem, o grande objetivo de retenção é a <strong>efetivação</strong> como CLT efetivo na empresa!</p>
+            </div>
+          </div>
         `,
-        goldenTip: '🌟 DICA DE OURO (ONBOARDING): Nos seus primeiros 30 dias em qualquer empresa, anote tudo em um caderno ou bloco digital, tire dúvidas sem medo e peça feedback ao seu gestor na primeira semana!',
+        goldenTip: '🌟 DICA DE OURO (ONBOARDING & EFETIVAÇÃO): Nos seus primeiros 30 dias em qualquer empresa, anote tudo em um caderno ou bloco digital, tire dúvidas sem medo e peça feedback ao seu orientador — jovens organizados são os primeiros lembrados para efetivação!',
         questions: [
-          { q: 'Como se chama a etapa de acolhimento e integração cultural do novo colaborador?', opts: ['Offboarding', 'Onboarding', 'Triagem'], ans: 1 },
-          { q: 'Qual é a sequência lógica correta no início da jornada do trabalhador?', opts: ['Atração -> Recrutamento -> Seleção -> Admissão', 'Admissão -> Seleção -> Atração', 'Offboarding -> Onboarding -> Seleção'], ans: 0 },
-          { q: 'O Offboarding tem como objetivo principal:', opts: ['Apenas bloquear o crachá sem conversar', 'Conduzir o desligamento de forma ética, estruturada e respeitosa', 'Recrutar novos candidatos'], ans: 1 }
+          { q: 'Qual é a sequência correta das etapas iniciais da jornada do trabalhador?', opts: ['Atração -> Recrutamento -> Seleção -> Admissão -> Integração', 'Admissão -> Seleção -> Atração -> Desligamento', 'Offboarding -> Onboarding -> Triagem'], ans: 0 },
+          { q: 'Sobre a jornada diária do Jovem Aprendiz em comparação ao CLT padrão (8h + até 2h extras), o que diz a lei?', opts: ['O Jovem Aprendiz pode fazer até 2 horas extras por dia normalmente', 'É proibida a realização de horas extras e compensação de jornada para o Jovem Aprendiz', 'O Jovem Aprendiz trabalha 10 horas por dia'], ans: 1 },
+          { q: 'O que significa o termo Offboarding na Gestão de Pessoas?', opts: ['A integração festiva do novo funcionário', 'O processo ético, estruturado e respeitoso de desligamento do colaborador', 'A publicação de vagas externas'], ans: 1 }
         ]
       },
       {
@@ -971,15 +1004,29 @@
         color: 'from-amber-500 to-orange-600',
         badgeBg: 'bg-amber-100 text-amber-800',
         content: `
-          <p class="mb-2"><strong>Lei da Aprendizagem (Lei 10.097/00):</strong> Garante formação técnico-profissional metódica compatível com o desenvolvimento físico, moral e psicológico do jovem, com registro em carteira e direitos assegurados.</p>
-          <p class="mb-2"><strong>LGPD no RH (Lei 13.709/18):</strong> Currículos contêm <em>dados pessoais</em> (nome, telefone, endereço). Já informações sobre saúde, religião, orientação sexual ou opinião política são <strong>dados sensíveis</strong> e NÃO devem ser solicitados.</p>
-          <p><strong>Sigilo e Descarte:</strong> Currículos só podem ser acessados pela equipe de seleção e devem ser descartados de forma segura após o encerramento da vaga.</p>
+          <div class="space-y-3">
+            <h4 class="font-extrabold text-amber-900 text-sm">📜 1. Ética Profissional e Legislação Trabalhista Básica</h4>
+            <p>A ética no RH exige imparcialidade, transparência, respeito aos direitos humanos e sigilo absoluto sobre informações salariais, avaliações e dados cadastrais dos trabalhadores. A <strong>CLT (Consolidação das Leis do Trabalho)</strong> assegura direitos fundamentais como registro em carteira, salário, 13º salário, férias remuneradas, vale-transporte e descanso semanal remunerado.</p>
+
+            <h4 class="font-extrabold text-amber-900 text-sm">🔐 2. LGPD no RH (Lei nº 13.709/2018): Dados Pessoais vs. Sensíveis</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>Dados Pessoais Comuns:</strong> Informações que identificam uma pessoa — nome completo, CPF, RG, endereço, telefone, e-mail e histórico escolar/profissional.</li>
+              <li><strong>Dados Pessoais Sensíveis (Art. 5º, II):</strong> Dados sobre origem racial ou étnica, convicção religiosa, opinião política, filiação a sindicato, dado referente à saúde (exames médicos/ASO) ou à vida sexual, dado genético ou biométrico. <strong>Nunca devem ser pedidos em currículos ou entrevistas!</strong></li>
+              <li><strong>Armazenamento e Descarte:</strong> Os currículos devem ficar restritos apenas aos profissionais autorizados da seleção e passar por <strong>descarte seguro</strong> após o encerramento da vaga.</li>
+            </ul>
+
+            <div class="p-3.5 rounded-xl bg-amber-50 border-l-4 border-amber-600 space-y-1.5">
+              <div class="font-extrabold text-amber-950 text-xs uppercase tracking-wide">⚖️ Na Prática: Direitos e Encargos — Jovem Aprendiz vs. CLT Padrão</div>
+              <p class="text-xs text-amber-900"><strong>• FGTS (Fundo de Garantia):</strong> No CLT padrão, a empresa deposita <strong>8%</strong> sobre a remuneração. No contrato de <strong>Jovem Aprendiz</strong>, a alíquota de depósito do FGTS é reduzida para <strong>2%</strong> como incentivo fiscal à contratação de jovens.</p>
+              <p class="text-xs text-amber-900"><strong>• Férias e Escolaridade:</strong> Enquanto o CLT padrão negocia suas férias com o gestor, para o Jovem Aprendiz menor de 18 anos as férias devem coincidir obrigatoriamente com as <strong>férias escolares</strong>. Além disso, a frequência e o bom aproveitamento na escola regular e no curso técnico (SENAI) são requisitos legais obrigatórios para manter o contrato!</p>
+            </div>
+          </div>
         `,
-        goldenTip: '🌟 DICA DE OURO (CURRÍCULO SEGURO): Nunca coloque número de CPF, RG, foto desnecessária, religião ou problemas de saúde no seu currículo. Nome, bairro/cidade, telefone, e-mail e objetivo bastam!',
+        goldenTip: '🌟 DICA DE OURO (CURRÍCULO SEGURO & LGPD): Nunca coloque número de CPF, RG, foto desnecessária, religião ou condições de saúde no seu currículo. Nome completo, bairro/cidade, telefone, e-mail e objetivo profissional são suficientes e protegem seus dados!',
         questions: [
-          { q: 'Segundo a LGPD, qual informação abaixo é classificada como DADO SENSÍVEL?', opts: ['Bairro onde mora', 'Convicção religiosa ou condição de saúde', 'Curso técnico em andamento'], ans: 1 },
-          { q: 'O que a agência de RH deve fazer com os currículos após concluir a seleção?', opts: ['Compartilhar em grupos públicos', 'Realizar o descarte ético e seguro, respeitando a finalidade', 'Vender para outras empresas'], ans: 1 },
-          { q: 'Pela Lei da Aprendizagem, o contrato do jovem aprendiz exige:', opts: ['Apenas trabalho prático sem curso', 'Formação técnico-profissional aliada à prática supervisionada', 'Jornada noturna'], ans: 1 }
+          { q: 'Qual é a diferença na alíquota de depósito mensal do FGTS entre um trabalhador CLT padrão e um Jovem Aprendiz?', opts: ['Ambos recebem 8% de depósito de FGTS', 'CLT padrão tem depósito de 8% e Jovem Aprendiz tem alíquota especial de 2%', 'Jovem Aprendiz não tem direito a FGTS'], ans: 1 },
+          { q: 'De acordo com a LGPD, qual informação abaixo é um DADO PESSOAL SENSÍVEL que não deve constar no currículo?', opts: ['Cidade e bairro de residência', 'Convicção religiosa, orientação política ou histórico de saúde', 'Cursos técnicos realizados'], ans: 1 },
+          { q: 'Sobre as férias do Jovem Aprendiz menor de 18 anos, o que determina a legislação trabalhista?', opts: ['Devem coincidir obrigatoriamente com o período das férias escolares', 'São divididas em 5 períodos de 6 dias', 'O aprendiz não tira férias durante os 2 anos'], ans: 0 }
         ]
       },
       {
@@ -989,15 +1036,32 @@
         color: 'from-purple-600 to-indigo-600',
         badgeBg: 'bg-purple-100 text-purple-800',
         content: `
-          <p class="mb-2"><strong>Requisição de Pessoal (RP):</strong> Documento formal que justifica a abertura da vaga (reposição ou aumento de quadro).</p>
-          <p class="mb-2"><strong>Hard Skills vs. Soft Skills:</strong> <em>Hard skills</em> são competências técnicas mensuráveis (Excel, idiomas, operação de máquinas). <em>Soft skills</em> são competências comportamentais (empatia, comunicação, resiliência).</p>
-          <p><strong>Requisitos Obrigatórios vs. Desejáveis:</strong> Obrigatório é indispensável para exercer a função; desejável é um diferencial competitivo, mas não elimina quem não possui.</p>
+          <div class="space-y-3">
+            <h4 class="font-extrabold text-purple-900 text-sm">📋 1. Requisição de Pessoal (RP) e Alinhamento de Perfil</h4>
+            <p>Todo processo seletivo profissional começa com a <strong>Requisição de Pessoal (RP)</strong>, documento em que a área solicitante justifica o motivo da vaga (aumento de quadro, substituição ou abertura de programa de aprendizagem) e alinha com o RH o perfil ideal.</p>
+
+            <h4 class="font-extrabold text-purple-900 text-sm">🧩 2. Descrição de Cargos e Matriz CHA</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>Matriz CHA:</strong> Define <strong>C</strong>onhecimentos (saber teórico), <strong>H</strong>abilidades (saber fazer na prática — <em>Hard Skills</em>) e <strong>A</strong>titudes (querer fazer e comportamento — <em>Soft Skills</em>).</li>
+              <li><strong>Requisitos Obrigatórios vs. Desejáveis:</strong> Os <em>obrigatórios</em> são critérios eliminatórios mínimos (ex.: estar matriculado na escola, disponibilidade no turno); os <em>desejáveis</em> funcionam como diferenciais de classificação, sem excluir quem não os possui.</li>
+              <li><strong>Fontes de Recrutamento:</strong> <em>Interno</em> (valoriza colaboradores atuais), <em>Externo</em> (busca novos talentos no mercado, escolas e SENAI) ou <em>Misto</em> (combina ambos).</li>
+            </ul>
+
+            <h4 class="font-extrabold text-purple-900 text-sm">♿ 3. Recrutamento Inclusivo</h4>
+            <p>Anúncios de vagas devem usar linguagem neutra e acessível, evitar exigências discriminatórias (como idade arbitrária, gênero ou aparência) e deixar claro o compromisso da empresa com a acessibilidade.</p>
+
+            <div class="p-3.5 rounded-xl bg-purple-50 border-l-4 border-purple-600 space-y-1.5">
+              <div class="font-extrabold text-purple-950 text-xs uppercase tracking-wide">⚖️ Na Prática: Requisitos de Vaga — Jovem Aprendiz vs. CLT Padrão</div>
+              <p class="text-xs text-purple-900"><strong>• CLT Padrão:</strong> O perfil da vaga geralmente exige <em>experiência profissional comprovada</em> na função, formação técnica ou superior concluída e domínio avançado de ferramentas específicas.</p>
+              <p class="text-xs text-purple-900"><strong>• Jovem Aprendiz:</strong> É legalmente vedado exigir experiência profissional prévia! O foco do perfil da vaga está no <strong>potencial de aprendizagem</strong>, frequência escolar, interesse, comprometimento e competências comportamentais (comunicação, organização e vontade de aprender).</p>
+            </div>
+          </div>
         `,
-        goldenTip: '🌟 DICA DE OURO (SEM EXPERIÊNCIA): Se você ainda não trabalhou formalmente, destaque suas Soft Skills e projetos escolares (feiras, trabalhos em grupo, voluntariado) como provas de responsabilidade!',
+        goldenTip: '🌟 DICA DE OURO (SEM EXPERIÊNCIA FORMAL): Em vagas de Jovem Aprendiz, as empresas NÃO esperam experiência anterior! Destaque suas Soft Skills, projetos escolares, feiras tecnológicas, voluntariado e pontualidade como provas de responsabilidade.',
         questions: [
-          { q: 'Qual documento formal dá início à abertura de uma vaga na empresa?', opts: ['Requisição de Pessoal (RP)', 'Aviso Prévio', 'Extrato do FGTS'], ans: 0 },
-          { q: 'Domínio de planilhas Excel e inglês técnico são exemplos de:', opts: ['Soft skills', 'Hard skills', 'Dados sensíveis'], ans: 1 },
-          { q: 'Quando uma vaga é divulgada primeiro internamente e depois ao mercado externo, temos recrutamento:', opts: ['Misto', 'Exclusivamente externo', 'Informal'], ans: 0 }
+          { q: 'Na construção do perfil de uma vaga de Jovem Aprendiz em comparação a uma vaga CLT pleno, qual critério NÃO pode ser exigido como eliminatório?', opts: ['Frequência escolar regular', 'Experiência profissional prévia comprovada na área', 'Disponibilidade de horário compatível com o turno'], ans: 1 },
+          { q: 'O que representa a sigla CHA no mapeamento de competências de um cargo?', opts: ['Conhecimentos, Habilidades e Atitudes', 'Cargos, Horários e Admissões', 'Contratos, Horas extras e Afastamentos'], ans: 0 },
+          { q: 'Qual é a diferença entre requisitos obrigatórios e requisitos desejáveis em um anúncio de vaga?', opts: ['Não há diferença entre eles', 'Obrigatórios são indispensáveis para assumir a vaga; desejáveis são diferenciais competitivos', 'Desejáveis eliminam automaticamente o candidato'], ans: 1 }
         ]
       },
       {
@@ -1007,15 +1071,31 @@
         color: 'from-rose-600 to-pink-600',
         badgeBg: 'bg-rose-100 text-rose-800',
         content: `
-          <p class="mb-2"><strong>Triagem Objetiva:</strong> Avalia os currículos com base nos critérios definidos antes de abrir a vaga, evitando julgamentos subjetivos.</p>
-          <p class="mb-2"><strong>Entrevista Estruturada & Vieses:</strong> Fazer as mesmas perguntas-chave a todos reduz vieses inconscientes (como o <em>viés de afinidade</em> ou o <em>efeito halo</em>). Nunca faça perguntas discriminatórias (estado civil, planos de ter filhos, religião).</p>
-          <p><strong>Devolutiva (Feedback):</strong> Todo candidato investiu tempo no processo e merece um retorno respeitoso baseado em critérios técnicos.</p>
+          <div class="space-y-3">
+            <h4 class="font-extrabold text-rose-900 text-sm">🎯 1. Triagem Objetiva e Entrevista Estruturada (Método STAR)</h4>
+            <p>A seleção técnica substitui o "achismo" por critérios mensuráveis. Na <strong>Entrevista Estruturada</strong>, a equipe faz o mesmo roteiro de perguntas-chave para todos os candidatos e avalia as respostas usando o <strong>Método STAR</strong>:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>S (Situação):</strong> Qual era o contexto ou desafio enfrentado?</li>
+              <li><strong>T (Tarefa):</strong> Qual era a responsabilidade do candidato naquele momento?</li>
+              <li><strong>A (Ação):</strong> O que ele efetivamente fez para resolver?</li>
+              <li><strong>R (Resultado):</strong> Qual foi o desfecho ou aprendizado obtido?</li>
+            </ul>
+
+            <h4 class="font-extrabold text-rose-900 text-sm">🧠 2. Neutralização de Vieses Inconscientes e Devolutiva Ética</h4>
+            <p>Recrutadores treinados evitam armadilhas mentais como o <strong>Viés de Afinidade</strong> (favorecer quem tem gostos parecidos com os seus) e o <strong>Efeito Halo</strong> (julgar todo o candidato por uma única característica). Ao final, <strong>todos os participantes merecem feedback</strong> respeitoso, objetivo e pautado nos critérios da vaga.</p>
+
+            <div class="p-3.5 rounded-xl bg-rose-50 border-l-4 border-rose-600 space-y-1.5">
+              <div class="font-extrabold text-rose-950 text-xs uppercase tracking-wide">⚖️ Na Prática: Avaliação na Entrevista — Jovem Aprendiz vs. CLT Padrão</div>
+              <p class="text-xs text-rose-900"><strong>• CLT Padrão:</strong> As perguntas técnicas e estudos de caso investigam resultados entregues em empregos anteriores, liderança de processos e resolução autônoma de problemas complexos.</p>
+              <p class="text-xs text-rose-900"><strong>• Jovem Aprendiz:</strong> Como muitos estão no <strong>primeiro emprego</strong>, os selecionadores adaptam o método STAR para vivências escolares, esportivas, familiares ou trabalhos em equipe no curso. Dinâmicas de grupo avaliam escuta ativa, colaboração, respeito às regras e receptividade a orientações.</p>
+            </div>
+          </div>
         `,
-        goldenTip: '🌟 DICA DE OURO (ENTREVISTA): Ao responder "Qual seu maior defeito?", nunca diga "sou perfeccionista". Cite um ponto real de melhoria e o que você já está fazendo para evoluir (ex: "Estou treinando falar em público apresentando os trabalhos da turma").',
+        goldenTip: '🌟 DICA DE OURO (ENTREVISTA STAR): Ao responder sobre uma situação em grupo, conte uma história real da escola ou do curso usando o STAR: explique o problema (S), sua parte (T), o que você fez para ajudar (A) e como o trabalho deu certo (R)!',
         questions: [
-          { q: 'Por que a entrevista estruturada é mais justa que a não estruturada?', opts: ['Porque não precisa anotar nada', 'Porque aplica os mesmos critérios a todos, reduzindo vieses inconscientes', 'Porque dura apenas 1 minuto'], ans: 1 },
-          { q: 'Aprovar um candidato apenas porque ele torce pelo mesmo time do entrevistador é exemplo de:', opts: ['Triagem técnica', 'Viés inconsciente de afinidade', 'Acessibilidade'], ans: 1 },
-          { q: 'Qual postura é obrigatória na entrega de feedback a um candidato não selecionado?', opts: ['Deixar sem resposta', 'Comunicação respeitosa e focada nos critérios técnicos da vaga', 'Criticar a aparência do candidato'], ans: 1 }
+          { q: 'Na entrevista por competências (Método STAR), o que significa cada letra da sigla?', opts: ['Salário, Turno, Admissão e Registro', 'Situação, Tarefa, Ação e Resultado', 'Seleção, Triagem, Avaliação e Retenção'], ans: 1 },
+          { q: 'Como a entrevista de um Jovem Aprendiz se diferencia da entrevista de um profissional CLT experiente?', opts: ['No Jovem Aprendiz, avaliam-se exemplos de vivências escolares, projetos e potencial colaborativo em vez de histórico profissional', 'Para o Jovem Aprendiz não se faz entrevista', 'Exige-se comprovação de 5 anos de carteira assinada'], ans: 0 },
+          { q: 'Aprovar um candidato apenas porque ele torce pelo mesmo time ou mora no mesmo bairro do entrevistador caracteriza:', opts: ['Triagem técnica baseada em dados', 'Viés inconsciente de afinidade', 'Acessibilidade garantida'], ans: 1 }
         ]
       },
       {
@@ -1025,20 +1105,37 @@
         color: 'from-sky-600 to-blue-700',
         badgeBg: 'bg-sky-100 text-sky-800',
         content: `
-          <p class="mb-2"><strong>Documentação Admissional & Exame:</strong> Após a aprovação, o candidato realiza o <em>Exame Médico Admissional (ASO)</em> antes de iniciar as atividades e apresenta documentos digitais (CPF, comprovante de residência, matrícula escolar para aprendizes).</p>
-          <p class="mb-2"><strong>CTPS Digital & eSocial:</strong> Hoje a Carteira de Trabalho é 100% digital (vinculada ao CPF). As empresas enviam os eventos admissionais pelo sistema federal <strong>eSocial</strong> antes do primeiro dia de trabalho.</p>
-          <p><strong>Checklist de Integração:</strong> Apresentação à equipe, entrega de crachá/EPIs, normas de segurança e definição do padrinho/mentor interno.</p>
+          <div class="space-y-3">
+            <h4 class="font-extrabold text-sky-900 text-sm">📑 1. Checklist Admissional, CTPS Digital e eSocial</h4>
+            <p>Após a aprovação na seleção, inicia-se o processo formal de admissão, que deve ser concluído <strong>antes do primeiro dia de trabalho</strong>:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>ASO Admissional (Exame Médico):</strong> Obrigatório pela NR-07 (PCMSO) para atestar que o candidato está apto para a função.</li>
+              <li><strong>CTPS Digital & Documentos:</strong> A Carteira de Trabalho hoje é 100% digital (vinculada ao CPF). O candidato apresenta CPF, comprovante de endereço, dados bancários e foto/documentos via portal digital.</li>
+              <li><strong>Envio ao eSocial:</strong> O Departamento Pessoal transmite os eventos admissionais eletrônicos ao sistema federal <strong>eSocial</strong> antes do início das atividades.</li>
+            </ul>
+
+            <h4 class="font-extrabold text-sky-900 text-sm">🤝 2. Checklist de Integração Institucional (Onboarding)</h4>
+            <p>No primeiro dia, o RH e o gestor realizam o acolhimento: apresentação da cultura e valores da empresa, tour pelas instalações, entrega de crachá/EPIs, orientações de segurança do trabalho e apresentação do mentor/padrinho da equipe.</p>
+
+            <div class="p-3.5 rounded-xl bg-sky-50 border-l-4 border-sky-600 space-y-1.5">
+              <div class="font-extrabold text-sky-950 text-xs uppercase tracking-wide">⚖️ Na Prática: Admissão & Contrato — Jovem Aprendiz vs. CLT Padrão</div>
+              <p class="text-xs text-sky-900"><strong>• CLT Padrão:</strong> Assina contrato individual de trabalho diretamente com a empresa empregadora e apresenta documentos civis comuns e comprovante de escolaridade quando exigido pelo cargo.</p>
+              <p class="text-xs text-sky-900"><strong>• Jovem Aprendiz:</strong> Além da documentação padrão e do ASO, exige obrigatoriamente <strong>Declaração de Matrícula e Frequência Escolar</strong> (caso não tenha concluído o Ensino Médio) e a assinatura de um <strong>Contrato Especial de Aprendizagem</strong> em 3 vias (Empresa, Aprendiz/Responsável Legal se menor de 18 anos e Entidade Qualificadora como o SENAI), com anotação específica de aprendizagem na CTPS Digital!</p>
+            </div>
+          </div>
         `,
-        goldenTip: '🌟 DICA DE OURO (PRONTO PARA CONTRATAÇÃO): Já baixe o aplicativo "Carteira de Trabalho Digital" no seu celular e confira se seus dados no Gov.br estão atualizados — empresas valorizam candidatos organizados!',
+        goldenTip: '🌟 DICA DE OURO (PRONTO PARA ADMISSÃO): Baixe hoje mesmo os aplicativos "Carteira de Trabalho Digital" e "Gov.br" no seu celular, confira se seu CPF está regular e mantenha sua declaração de matrícula escolar sempre acessível!',
         questions: [
-          { q: 'Qual exame médico é obrigatório antes do início efetivo do trabalho registrado?', opts: ['Exame Demissional', 'Atestado de Saúde Ocupacional (ASO) Admissional', 'Exame de retorno ao trabalho'], ans: 1 },
-          { q: 'Atualmente, qual documento identifica a Carteira de Trabalho Digital do cidadão?', opts: ['O número do CPF', 'Apenas caderneta de papel azul', 'Título de eleitor'], ans: 0 },
-          { q: 'O sistema governamental onde as empresas registram eletronicamente a admissão é o:', opts: ['eSocial', 'Mural público', 'WhatsApp corporativo'], ans: 0 }
+          { q: 'Além do ASO Admissional e documentos pessoais, qual documento específico é indispensável na admissão de um Jovem Aprendiz que ainda está estudando?', opts: ['Comprovante de declaração de matrícula e frequência escolar', 'Certidão de casamento', 'Carteira Nacional de Habilitação (CNH)'], ans: 0 },
+          { q: 'Qual exame médico obrigatório deve ser realizado ANTES do início das atividades de qualquer trabalhador registrado?', opts: ['Exame Demissional', 'Atestado de Saúde Ocupacional (ASO) Admissional', 'Exame de retorno ao trabalho'], ans: 1 },
+          { q: 'Qual sistema governamental unificado recebe os dados eletrônicos da admissão antes do primeiro dia de trabalho?', opts: ['eSocial', 'Mural público da escola', 'Planilha interna sem registro'], ans: 0 }
         ]
       }
     ];
 
     // =========================================================
+    // DICAS DO MASCOTE BETO RH
+// =========================================================
     // DICAS DO MASCOTE BETO RH
     // =========================================================
     const MASCOT_TIPS = {

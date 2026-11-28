@@ -854,15 +854,15 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do(a) Professor(a) *</label>
             <input type="text" id="docenteNomeInput" placeholder="Ex: Prof. Ricardo Horning"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do(a) Professor(a) *</label>
+            <input type="text" id="docenteNomeInput" placeholder="Ex: Prof. Ricardo Horning"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">E-mail Institucional / Login *</label>
             <input type="email" id="docenteEmailInput" placeholder="Ex: ricardo.horning@sistemafiep.org.br"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Unidade Curricular / Disciplina</label>
-            <input type="text" id="docenteDisciplinaInput" placeholder="Ex: Gestão de Pessoas & Rotinas de RH"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
           </div>
           <div>
@@ -4069,7 +4069,7 @@
     window.handleDocenteLogin = async function () {
       const nome = document.getElementById("docenteNomeInput").value.trim();
       const email = document.getElementById("docenteEmailInput").value.trim().toLowerCase();
-      const disciplina = document.getElementById("docenteDisciplinaInput").value.trim() || "Aprendizagem Industrial & RH";
+      const disciplina = "GESTÃO DE PESSOAS";
       const pass = document.getElementById("docenteSenhaInput").value.trim();
 
       if (!nome || !email || !pass) {

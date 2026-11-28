@@ -985,21 +985,48 @@
 
         <!-- Tabela Consolidada 360° de Alunos & Relatório Pedagógico Individual A4 -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-          <div>
-            <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
-              <i class="fa-solid fa-table-list text-[#004785]"></i>
-              <span>Matriz de Avaliação 360° dos Aprendizes &amp; Relatório Pedagógico Individual A4</span>
-            </h3>
-            <p class="text-xs text-slate-500">
-              Fórmula da Média Geral 360°: <strong>Currículo (20%) + Trilhas (20%) + Avaliação Agência &amp; Plateia (20%) + Nota Equipe (20%) + Nota Individual Docente (20%)</strong>. Clique em <strong>Relatório A4</strong> para registrar observações pedagógicas e imprimir.
-            </p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
+                <i class="fa-solid fa-table-list text-[#004785]"></i>
+                <span>Administração de Aprendizes, Matriz 360° &amp; Relatório Pedagógico Individual</span>
+              </h3>
+              <p class="text-xs text-slate-500">
+                Cadastre novos alunos, filtre por turma, edite dados/senhas/equipes, exclua individualmente ou gere o <strong>Relatório A4</strong>. Fórmula 360°: <strong>Currículo (20%) + Trilhas (20%) + Agência/Plateia (20%) + Equipe (20%) + Indiv. Docente (20%)</strong>.
+              </p>
+            </div>
+            <button onclick="openCreateStudentModal()"
+              class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-user-plus"></i>
+              <span>+ Cadastrar Novo Aluno</span>
+            </button>
+          </div>
+
+          <!-- Filtros por Turma e Busca por Nome/E-mail -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filtrar por Turma</label>
+              <select id="docenteFilterTurma" onchange="renderDocentePortal()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-700">
+                <option value="TODAS">Todas as Turmas Cadastradas</option>
+              </select>
+            </div>
+            <div class="sm:col-span-7">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Buscar Aprendiz (Nome ou E-mail)</label>
+              <div class="relative">
+                <input type="text" id="docenteSearchAluno" oninput="renderDocentePortal()"
+                  placeholder="Digite o nome ou e-mail do aluno..."
+                  class="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-2.5"></i>
+              </div>
+            </div>
           </div>
 
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="p-3 font-extrabold">Aprendiz / Contato</th>
+                  <th class="p-3 font-extrabold">Aprendiz / Turma / Contato</th>
                   <th class="p-3 font-extrabold">Agência</th>
                   <th class="p-3 font-extrabold">Currículo</th>
                   <th class="p-3 font-extrabold">Trilhas</th>
@@ -1007,7 +1034,7 @@
                   <th class="p-3 font-extrabold">Nota Equipe</th>
                   <th class="p-3 font-extrabold">Nota Indiv. Docente</th>
                   <th class="p-3 font-extrabold">Média 360°</th>
-                  <th class="p-3 font-extrabold text-right">Relatório Individual</th>
+                  <th class="p-3 font-extrabold text-right">Ações &amp; Relatório</th>
                 </tr>
               </thead>
               <tbody id="docenteAlunosTableBody" class="divide-y divide-slate-200"></tbody>
@@ -1208,42 +1235,154 @@
   </div>
 
   <!-- =====================================================================
-       MODAL 4: CONFIRMAÇÃO DUPLA DE REINICIALIZAÇÃO DA TURMA
+       MODAL 3E: CADASTRAR NOVO ALUNO PELO DOCENTE
   ====================================================================== -->
-  <div id="resetTurmaModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-2 border-rose-500 space-y-4 fade-in">
-      <div class="flex items-center gap-3 text-rose-700 border-b border-slate-200 pb-3">
-        <i class="fa-solid fa-triangle-exclamation text-3xl"></i>
+  <div id="createStudentModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
+          <i class="fa-solid fa-user-plus text-emerald-600"></i>
+          <span>Cadastrar Novo Aprendiz (Módulo Docente)</span>
+        </h3>
+        <button onclick="document.getElementById('createStudentModal').classList.add('hidden')"
+          class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Fechar</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Nome Completo do Aprendiz *</label>
+          <input type="text" id="newStuNome" placeholder="Ex: Carlos Eduardo Santos"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
         <div>
-          <h3 class="text-base sm:text-lg font-black text-rose-900">Reiniciar Sistema / Iniciar Nova Turma</h3>
-          <p class="text-xs text-slate-500">Confirmação dupla necessária para apagar todos os dados.</p>
+          <label class="block font-bold text-slate-700 mb-1">E-mail de Contato (Login) *</label>
+          <input type="email" id="newStuEmail" placeholder="Ex: carlos.santos@email.com"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Celular / WhatsApp *</label>
+          <input type="tel" id="newStuCelular" placeholder="Ex: (41) 99888-7766"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Turma *</label>
+          <input type="text" id="newStuTurma" placeholder="Ex: AIP-RH-2026"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Senha Inicial *</label>
+          <input type="text" id="newStuSenha" value="SENAI123"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Vincular a uma Agência / Equipe (Opcional)</label>
+          <select id="newStuAgencia" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Sem agência (aluno escolherá depois) --</option>
+          </select>
         </div>
       </div>
 
-      <p class="text-xs text-slate-700 leading-relaxed bg-rose-50 p-3.5 rounded-xl border border-rose-200">
-        Esta ação removerá permanentemente todas as <strong>agências, vagas, alunos, currículos, candidaturas, avaliações 360° e ocorrências</strong> para iniciar uma nova turma do zero.
-      </p>
-
-      <div>
-        <label class="block text-xs font-extrabold text-slate-800 mb-1">1. Digite novamente o código institucional (<code>SENAI2026</code>):</label>
-        <input type="password" id="resetPassConfirm" placeholder="Código institucional"
-          class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold text-slate-800 mb-1">2. Digite a palavra <code>ZERAR</code> para confirmar:</label>
-        <input type="text" id="resetWordConfirm" placeholder="Digite ZERAR em maiúsculas"
-          class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="document.getElementById('resetTurmaModal').classList.add('hidden')"
-          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
-          Cancelar
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+        <button onclick="document.getElementById('createStudentModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button onclick="saveCreatedStudentByDocente()"
+          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow cursor-pointer">
+          <i class="fa-solid fa-check mr-1"></i> Cadastrar Aprendiz
         </button>
-        <button id="confirmResetBtn" onclick="executeTurmaReset()"
-          class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow">
-          Confirmar Limpeza Total
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3F: EDITAR DADOS DO ALUNO PELO DOCENTE
+  ====================================================================== -->
+  <div id="editStudentModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
+          <i class="fa-solid fa-user-pen text-[#004785]"></i>
+          <span>Editar Cadastro do Aprendiz</span>
+        </h3>
+        <button onclick="document.getElementById('editStudentModal').classList.add('hidden')"
+          class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Fechar</button>
+      </div>
+
+      <input type="hidden" id="editStuId" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Nome Completo *</label>
+          <input type="text" id="editStuNome" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">E-mail de Contato *</label>
+          <input type="email" id="editStuEmail" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Celular / WhatsApp *</label>
+          <input type="tel" id="editStuCelular" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Turma *</label>
+          <input type="text" id="editStuTurma" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Senha de Acesso *</label>
+          <input type="text" id="editStuSenha" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Agência / Equipe Vinculada</label>
+          <select id="editStuAgencia" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Sem agência vinculada --</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nota Individual Docente (0 a 10)</label>
+          <input type="number" id="editStuNotaIndiv" min="0" max="10" step="0.5" placeholder="0.0 a 10.0"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+      </div>
+
+      <!-- Controle de Integridade / Strikes do Aluno -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <span class="font-extrabold text-slate-800 block">Status de Integridade (2-Strikes):</span>
+          <span id="editStuStrikesInfo" class="text-slate-600">0/2 Strikes</span>
+        </div>
+        <button type="button" onclick="resetStrikesInsideEditStudentModal()"
+          class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold border border-amber-300 cursor-pointer">
+          <i class="fa-solid fa-unlock mr-1"></i> Zerar Strikes &amp; Desbloquear
+        </button>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+        <button onclick="document.getElementById('editStudentModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button onclick="saveEditedStudentByDocente()"
+          class="px-5 py-2 rounded-xl bg-[#004785] hover:bg-[#003366] text-white font-extrabold text-xs shadow cursor-pointer">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Alterações do Aluno
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3G: CONFIRMAR EXCLUSÃO INDIVIDUAL DE ALUNO (DOCENTE)
+  ====================================================================== -->
+  <div id="deleteStudentModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-rose-400 space-y-4 fade-in">
+      <div class="flex items-center gap-3 text-rose-700">
+        <i class="fa-solid fa-user-xmark text-2xl"></i>
+        <h3 class="text-base font-black text-rose-900">Excluir Aprendiz Individualmente</h3>
+      </div>
+      <input type="hidden" id="deleteStuId" />
+      <p id="deleteStuText" class="text-xs text-slate-700 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('deleteStudentModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button onclick="confirmDeleteStudentByDocente()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow cursor-pointer">
+          Sim, Excluir Aluno
         </button>
       </div>
     </div>
@@ -3943,19 +4082,229 @@
       showMsgModal("Desbloqueado!", "Os strikes foram zerados e as trilhas do aprendiz foram reabertas.", "fa-unlock");
     };
 
-    window.viewOcorrenciaSnapshot = function (ocId) {
-      const oc = store.ocorrencias.find(o => o.id === ocId);
-      if (!oc) return;
-      document.getElementById("evidenceInfo").innerHTML = `
-        <div><strong>Aprendiz:</strong> ${esc(oc.alunoNome)} (${esc(oc.alunoEmail || "-")} • ${esc(oc.alunoTurma)})</div>
-        <div><strong>Classificação:</strong> Strike ${oc.strikeNumero}/2</div>
-        <div><strong>Motivo:</strong> ${esc(oc.motivo)} • <strong>Horário:</strong> ${esc(oc.timestamp)}</div>
+    // ===================================================================
+    // ADMINISTRAÇÃO INDIVIDUAL DE ALUNOS PELO DOCENTE (CRIAR, EDITAR, EXCLUIR)
+    // ===================================================================
+    async function syncStudentMembershipAcrossAgencies(oldName, newName, targetAgenciaId) {
+      for (const ag of store.agencias) {
+        const membros = Array.isArray(ag.membros) ? [...ag.membros] : [];
+        const filtered = membros.filter(m =>
+          m.toLowerCase() !== (oldName || "").toLowerCase() &&
+          m.toLowerCase() !== (newName || "").toLowerCase()
+        );
+
+        if (ag.id === targetAgenciaId && newName) {
+          filtered.push(newName);
+        }
+
+        if (filtered.length !== membros.length || ag.id === targetAgenciaId) {
+          await saveRecord("agencias", ag.id, { membros: filtered });
+        }
+      }
+    }
+
+    window.openCreateStudentModal = function () {
+      document.getElementById("newStuNome").value = "";
+      document.getElementById("newStuEmail").value = "";
+      document.getElementById("newStuCelular").value = "";
+      document.getElementById("newStuTurma").value = "";
+      document.getElementById("newStuSenha").value = "SENAI123";
+
+      const agSel = document.getElementById("newStuAgencia");
+      agSel.innerHTML = `<option value="">-- Sem agência (aluno escolherá depois) --</option>` +
+        store.agencias.map(ag => {
+          const count = Array.isArray(ag.membros) ? ag.membros.length : 0;
+          return `<option value="${ag.id}">${esc(ag.nome)} (${count}/${ag.maxMembros || 4} integrantes)</option>`;
+        }).join("");
+
+      document.getElementById("createStudentModal").classList.remove("hidden");
+    };
+
+    window.saveCreatedStudentByDocente = async function () {
+      const nome = document.getElementById("newStuNome").value.trim();
+      const email = document.getElementById("newStuEmail").value.trim().toLowerCase();
+      const celular = document.getElementById("newStuCelular").value.trim();
+      const turma = document.getElementById("newStuTurma").value.trim();
+      const senha = document.getElementById("newStuSenha").value.trim() || "SENAI123";
+      const targetAgenciaId = document.getElementById("newStuAgencia").value;
+
+      if (!nome || !email || !celular || !turma) {
+        showMsgModal("Campos Obrigatórios", "Preencha <strong>Nome Completo, E-mail, Celular e Turma</strong> do aprendiz.", "fa-circle-exclamation");
+        return;
+      }
+
+      const alunoDocId = email.replace(/[^a-z0-9@._-]/g, "_");
+      const duplicate = store.alunos.find(a => a.id === alunoDocId || (a.email && a.email.toLowerCase() === email));
+      if (duplicate) {
+        showMsgModal("E-mail Já Cadastrado", `Já existe um aprendiz cadastrado com o e-mail <strong>${esc(email)}</strong> (${esc(duplicate.nome)}).`, "fa-circle-exclamation");
+        return;
+      }
+
+      const novoAluno = {
+        id: alunoDocId,
+        nome,
+        email,
+        celular,
+        turma,
+        senha,
+        termoAceito: true,
+        termoData: `Cadastrado pelo docente em ${new Date().toLocaleString("pt-BR")}`,
+        trilhasConcluidas: [],
+        notasTrilhas: {},
+        respostasTrilhas: {},
+        avaliacaoBloqueada: false,
+        strikes: 0,
+        curriculo: null,
+        notaIndividualDocente: null
+      };
+
+      await saveRecord("alunos", alunoDocId, novoAluno);
+
+      if (targetAgenciaId) {
+        await syncStudentMembershipAcrossAgencies("", nome, targetAgenciaId);
+      }
+
+      document.getElementById("createStudentModal").classList.add("hidden");
+      showMsgModal("Aprendiz Cadastrado!", `O aluno <strong>${esc(nome)}</strong> foi incluído na turma <strong>${esc(turma)}</strong> com sucesso!`, "fa-user-check");
+    };
+
+    window.openEditStudentModal = function (alunoId) {
+      const aluno = store.alunos.find(a => a.id === alunoId);
+      if (!aluno) return;
+
+      document.getElementById("editStuId").value = aluno.id;
+      document.getElementById("editStuNome").value = aluno.nome || "";
+      document.getElementById("editStuEmail").value = aluno.email || "";
+      document.getElementById("editStuCelular").value = aluno.celular || "";
+      document.getElementById("editStuTurma").value = aluno.turma || "";
+      document.getElementById("editStuSenha").value = aluno.senha || "";
+      document.getElementById("editStuNotaIndiv").value = typeof aluno.notaIndividualDocente === "number" ? aluno.notaIndividualDocente : "";
+      document.getElementById("editStuStrikesInfo").textContent = `${aluno.strikes || 0}/2 Strikes ${aluno.avaliacaoBloqueada ? "(Bloqueado)" : "(Regular)"}`;
+
+      const currentAg = store.agencias.find(ag =>
+        Array.isArray(ag.membros) && ag.membros.some(m => m.toLowerCase() === (aluno.nome || "").toLowerCase())
+      );
+
+      const agSel = document.getElementById("editStuAgencia");
+      agSel.innerHTML = `<option value="">-- Sem agência vinculada --</option>` +
+        store.agencias.map(ag => {
+          const count = Array.isArray(ag.membros) ? ag.membros.length : 0;
+          const selected = currentAg && currentAg.id === ag.id ? "selected" : "";
+          return `<option value="${ag.id}" ${selected}>${esc(ag.nome)} (${count}/${ag.maxMembros || 4} integrantes)</option>`;
+        }).join("");
+
+      document.getElementById("editStudentModal").classList.remove("hidden");
+    };
+
+    window.resetStrikesInsideEditStudentModal = async function () {
+      const alunoId = document.getElementById("editStuId").value;
+      if (!alunoId) return;
+      await saveRecord("alunos", alunoId, {
+        strikes: 0,
+        avaliacaoBloqueada: false
+      });
+      document.getElementById("editStuStrikesInfo").textContent = "0/2 Strikes (Regular)";
+      showMsgModal("Strikes Zerados!", "As infrações deste aprendiz foram zeradas e suas atividades estão liberadas.", "fa-unlock");
+    };
+
+    window.saveEditedStudentByDocente = async function () {
+      const alunoId = document.getElementById("editStuId").value;
+      const aluno = store.alunos.find(a => a.id === alunoId);
+      if (!aluno) return;
+
+      const oldNome = aluno.nome || "";
+      const nome = document.getElementById("editStuNome").value.trim();
+      const email = document.getElementById("editStuEmail").value.trim().toLowerCase();
+      const celular = document.getElementById("editStuCelular").value.trim();
+      const turma = document.getElementById("editStuTurma").value.trim();
+      const senha = document.getElementById("editStuSenha").value.trim();
+      const targetAgenciaId = document.getElementById("editStuAgencia").value;
+      const notaIndivRaw = document.getElementById("editStuNotaIndiv").value;
+      const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+
+      if (!nome || !email || !celular || !turma || !senha) {
+        showMsgModal("Campos Obrigatórios", "Preencha Nome, E-mail, Celular, Turma e Senha do aprendiz.", "fa-circle-exclamation");
+        return;
+      }
+
+      const updateData = {
+        nome,
+        email,
+        celular,
+        turma,
+        senha
+      };
+
+      if (notaIndivRaw !== "") {
+        const notaNum = Number(notaIndivRaw);
+        if (isNaN(notaNum) || notaNum < 0 || notaNum > 10) {
+          showMsgModal("Nota Inválida", "A nota individual do docente deve ser de 0,0 a 10,0.", "fa-circle-exclamation");
+          return;
+        }
+        updateData.notaIndividualDocente = notaNum;
+        updateData.avaliadoPorDocente = docenteNome;
+      }
+
+      await saveRecord("alunos", alunoId, updateData);
+      await syncStudentMembershipAcrossAgencies(oldNome, nome, targetAgenciaId);
+
+      // Atualiza também o nome/contato nas candidaturas já enviadas pelo aprendiz
+      const candsAluno = store.candidaturas.filter(c => c.alunoId === alunoId);
+      for (const c of candsAluno) {
+        await saveRecord("candidaturas", c.id, {
+          alunoNome: nome,
+          alunoEmail: email,
+          alunoCelular: celular,
+          alunoTurma: turma
+        });
+      }
+
+      document.getElementById("editStudentModal").classList.add("hidden");
+      showMsgModal("Cadastro Atualizado!", `Os dados de <strong>${esc(nome)}</strong> foram atualizados com sucesso.`, "fa-check-circle");
+    };
+
+    window.openDeleteStudentModal = function (alunoId) {
+      const aluno = store.alunos.find(a => a.id === alunoId);
+      if (!aluno) return;
+
+      document.getElementById("deleteStuId").value = aluno.id;
+      document.getElementById("deleteStuText").innerHTML = `
+        Tem certeza que deseja excluir permanentemente o aprendiz <strong>${esc(aluno.nome)}</strong> (${esc(aluno.email)} • Turma <strong>${esc(aluno.turma)}</strong>)?<br><br>
+        O vínculo dele será removido automaticamente da agência/equipe e suas candidaturas individuais serão limpas, <strong>sem afetar os demais alunos ou equipes</strong>.
       `;
-      const imgBox = document.getElementById("evidenceImgBox");
-      imgBox.innerHTML = oc.snapshotDataUrl
-        ? `<img src="${oc.snapshotDataUrl}" alt="Evidência Strike 2" class="max-h-96 mx-auto rounded-lg shadow" />`
-        : `<p class="p-6 text-xs text-slate-600">Strike 1 (advertência preventiva). A captura visual completa é gerada no Strike 2.</p>`;
-      document.getElementById("evidenceModal").classList.remove("hidden");
+      document.getElementById("deleteStudentModal").classList.remove("hidden");
+    };
+
+    window.confirmDeleteStudentByDocente = async function () {
+      const alunoId = document.getElementById("deleteStuId").value;
+      const aluno = store.alunos.find(a => a.id === alunoId);
+      if (!aluno) return;
+
+      const nomeAluno = aluno.nome || "";
+
+      // 1. Remove vínculo do aluno das agências
+      await syncStudentMembershipAcrossAgencies(nomeAluno, "", "");
+
+      // 2. Remove candidaturas e ocorrências vinculadas exclusivamente a este aluno
+      const candsAluno = store.candidaturas.filter(c => c.alunoId === alunoId);
+      for (const c of candsAluno) {
+        await removeRecord("candidaturas", c.id);
+      }
+
+      const ocsAluno = store.ocorrencias.filter(o => o.alunoId === alunoId);
+      for (const o of ocsAluno) {
+        await removeRecord("ocorrencias", o.id);
+      }
+
+      // 3. Remove o documento do aluno
+      await removeRecord("alunos", alunoId);
+
+      if (store.loggedAlunoId === alunoId) {
+        logoutAluno();
+      }
+
+      document.getElementById("deleteStudentModal").classList.add("hidden");
+      showMsgModal("Aprendiz Excluído!", `O aluno <strong>${esc(nomeAluno)}</strong> foi removido individualmente do sistema.`, "fa-user-xmark");
     };
 
     window.saveAlunoParecerDocente = async function (alunoId) {
@@ -4264,50 +4613,40 @@
                   <button onclick="openTeamPedagogicalReport('${ag.id}')" title="Imprimir Relatório Pedagógico da Equipe"
                     class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold cursor-pointer">
                     <i class="fa-solid fa-print"></i> Relatório A4
-                  </button>
-                  <button onclick="openDeleteTeamModal('${ag.id}')" title="Excluir Equipe"
-                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </div>
-              </div>
+      // 2. Matriz 360° de Alunos & Relatório Pedagógico Individual A4 (com filtro por turma e busca)
+      const turmaFilterEl = document.getElementById("docenteFilterTurma");
+      const searchAlunoEl = document.getElementById("docenteSearchAluno");
+      const currentTurmaVal = turmaFilterEl ? turmaFilterEl.value : "TODAS";
+      const searchQuery = (searchAlunoEl ? searchAlunoEl.value : "").trim().toLowerCase();
 
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
-                <div class="sm:col-span-3">
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Nota Equipe (0-10)</label>
-                  <input type="number" id="eq_nota_${ag.id}" min="0" max="10" step="0.5" value="${av ? av.nota : ""}"
-                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold" />
-                </div>
-                <div class="sm:col-span-9">
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Observações Pedagógicas da Equipe</label>
-                  <textarea id="eq_parecer_${ag.id}" rows="2" placeholder="Registre observações sobre a dinâmica aplicada e atuação da equipe..."
-                    class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white">${esc(av ? av.parecer : "")}</textarea>
-                </div>
-              </div>
-
-              <div class="flex justify-end">
-                <button onclick="saveEquipeAvaliacaoDocente('${ag.id}', '${esc(ag.nome)}')"
-                  class="px-4 py-1.5 rounded-xl bg-[#004785] hover:bg-[#003366] text-white font-bold cursor-pointer">
-                  Salvar Nota &amp; Observações da Equipe
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("");
+      if (turmaFilterEl) {
+        const turmasUnicas = [...new Set(store.alunos.map(a => (a.turma || "").trim()).filter(Boolean))].sort();
+        turmaFilterEl.innerHTML = `<option value="TODAS">Todas as Turmas (${store.alunos.length} aluno(s))</option>` +
+          turmasUnicas.map(t => `<option value="${esc(t)}" ${t === currentTurmaVal ? "selected" : ""}>Turma: ${esc(t)}</option>`).join("");
       }
 
-      // 2. Matriz 360° de Alunos & Relatório Pedagógico Individual A4
+      const alunosFiltrados = store.alunos.filter(a => {
+        const matchTurma = !turmaFilterEl || turmaFilterEl.value === "TODAS" || (a.turma || "").trim() === turmaFilterEl.value;
+        const matchSearch = !searchQuery ||
+          (a.nome || "").toLowerCase().includes(searchQuery) ||
+          (a.email || "").toLowerCase().includes(searchQuery);
+        return matchTurma && matchSearch;
+      });
+
       const tbody = document.getElementById("docenteAlunosTableBody");
-      if (store.alunos.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">Nenhum aprendiz cadastrado ainda.</td></tr>`;
+      if (alunosFiltrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">Nenhum aprendiz encontrado para o filtro atual. Use "+ Cadastrar Novo Aluno" para incluir manualmente.</td></tr>`;
       } else {
-        tbody.innerHTML = store.alunos.map(a => {
+        tbody.innerHTML = alunosFiltrados.map(a => {
           const m = getStudentMetrics360(a);
           return `
             <tr class="hover:bg-slate-50">
               <td class="p-2.5">
                 <div class="font-bold text-slate-900">${esc(a.nome)}</div>
-                <div class="text-[11px] text-slate-500">${esc(a.email)} • ${esc(a.celular)}</div>
+                <div class="text-[11px] text-slate-500">
+                  <span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#004785] font-bold mr-1">${esc(a.turma || "-")}</span>
+                  ${esc(a.email)} • ${esc(a.celular)}
+                </div>
               </td>
               <td class="p-2.5 font-semibold text-slate-700">${esc(m.agenciaNome)}</td>
               <td class="p-2.5 font-bold text-indigo-800">${m.notaCV.toFixed(1)}</td>
@@ -4330,10 +4669,20 @@
                 <span class="px-2.5 py-1 rounded-lg bg-[#004785] text-white font-black">${m.mediaGeral360.toFixed(1)}</span>
               </td>
               <td class="p-2.5 text-right">
-                <button onclick="openStudentDossier('${a.id}')"
-                  class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#004785] font-extrabold border border-blue-200 transition cursor-pointer">
-                  <i class="fa-solid fa-print mr-1"></i>Relatório A4
-                </button>
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <button onclick="openEditStudentModal('${a.id}')" title="Editar Dados, Turma, Senha ou Equipe do Aluno"
+                    class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-[#004785] font-extrabold border border-slate-300 transition cursor-pointer">
+                    <i class="fa-solid fa-user-pen"></i> Editar
+                  </button>
+                  <button onclick="openStudentDossier('${a.id}')" title="Relatório Pedagógico Individual A4"
+                    class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#004785] font-extrabold border border-blue-200 transition cursor-pointer">
+                    <i class="fa-solid fa-print"></i> A4
+                  </button>
+                  <button onclick="openDeleteStudentModal('${a.id}')" title="Excluir Aluno Individualmente"
+                    class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold border border-rose-200 transition cursor-pointer">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
               </td>
             </tr>
           `;

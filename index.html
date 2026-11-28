@@ -836,48 +836,46 @@
     <section id="section-docente" class="hidden fade-in space-y-5">
 
       <!-- Tela de Login Multi-Docente -->
-      <div id="docenteLoginCard" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-2xl mx-auto space-y-5">
-        <div class="flex items-center gap-3 text-[#003366] border-b border-slate-100 pb-3">
-          <div class="w-11 h-11 rounded-xl bg-blue-100 text-[#004785] flex items-center justify-center">
+      <div id="docenteLoginCard" class="max-w-2xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 p-8 md:p-10 space-y-6">
+        <div class="flex items-start sm:items-center gap-4 text-[#003366] border-b border-slate-100 pb-4">
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 text-[#004785] flex items-center justify-center shrink-0">
             <i data-lucide="shield-check" class="w-6 h-6"></i>
           </div>
           <div>
-            <h2 class="text-lg sm:text-xl font-extrabold">Portal Multi-Docente SENAI</h2>
-            <p class="text-xs text-slate-500">
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Portal Multi-Docente SENAI</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">
               Identifique-se para gerenciar turmas, curadoria de vídeos/cursos, equipes, notas 360° e relatórios pedagógicos A4 assinados.
             </p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="space-y-5">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do(a) Professor(a) *</label>
-            <input type="text" id="docenteNomeInput" placeholder="Ex: Prof. Ricardo Horning"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do(a) Professor(a) *</label>
-            <input type="text" id="docenteNomeInput" placeholder="Ex: Prof. Ricardo Horning"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">Nome Completo do(a) Professor(a) *</label>
+            <input type="text" id="docenteNomeInput" placeholder="Ex: Ricardo Horning Carvalho"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004587] outline-none transition" />
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">E-mail Institucional / Login *</label>
-            <input type="email" id="docenteEmailInput" placeholder="Ex: ricardo.horning@sistemafiep.org.br"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Senha Institucional (SENAI2026) ou Própria *</label>
-            <input type="password" id="docenteSenhaInput" placeholder="Digite SENAI2026 ou sua senha"
-              onkeydown="if(event.key==='Enter') handleDocenteLogin()"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
-          </div>
-        </div>
 
-        <button onclick="handleDocenteLogin()"
-          class="w-full py-3 rounded-xl bg-[#003366] hover:bg-[#002244] text-white font-extrabold text-sm shadow transition inline-flex items-center justify-center gap-2 cursor-pointer">
-          <i data-lucide="log-in" class="w-4 h-4"></i>
-          <span>Acessar Painel Executivo Docente</span>
-        </button>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">E-mail Institucional / Login *</label>
+              <input type="email" id="docenteEmailInput" placeholder="nome.sobrenome@sistemafiep.org.br"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004587] outline-none transition" />
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">Senha Institucional (SENAI2026) ou Própria *</label>
+              <input type="password" id="docenteSenhaInput" placeholder="Digite SENAI2026 ou sua senha"
+                onkeydown="if(event.key==='Enter') handleDocenteLogin()"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004587] outline-none transition" />
+            </div>
+          </div>
+
+          <button onclick="handleDocenteLogin()"
+            class="w-full py-3.5 bg-[#004587] hover:bg-[#003366] text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Acessar Painel Executivo Docente</span>
+          </button>
+        </div>
       </div>
 
       <!-- Painel Executivo do Docente -->

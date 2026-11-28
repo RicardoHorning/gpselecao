@@ -4,11 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de Agência de Empregos & RH | SENAI</title>
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- html2canvas para captura de evidência visual na 2ª infração -->
+  <!-- html2canvas para captura visual de evidência na 2ª infração -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <!-- Fonte Inter -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -19,22 +17,16 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Impede seleção e cópia de texto dentro das trilhas avaliativas */
     .no-select-trail {
       -webkit-user-select: none;
       -moz-user-select: none;
       -ms-user-select: none;
       user-select: none;
     }
-    /* Regras de impressão limpa em A4 exclusivamente para o Relatório Individual do Aluno */
+    /* Impressão limpa A4 exclusivamente para o Dossiê Individual do Aluno */
     @media print {
-      body * {
-        visibility: hidden !important;
-      }
-      #studentReportModal,
-      #studentReportModal * {
-        visibility: visible !important;
-      }
+      body * { visibility: hidden !important; }
+      #studentReportModal, #studentReportModal * { visibility: visible !important; }
       #studentReportModal {
         position: absolute !important;
         inset: 0 !important;
@@ -50,24 +42,22 @@
         width: 100% !important;
         max-height: none !important;
         overflow: visible !important;
-        padding: 12mm !important;
+        padding: 10mm !important;
       }
-      .no-print {
-        display: none !important;
-      }
+      .no-print { display: none !important; }
     }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
   <!-- =========================================================
-       CABEÇALHO INSTITUCIONAL & NAVEGAÇÃO PRINCIPAL
+       CABEÇALHO INSTITUCIONAL & NAVEGAÇÃO
   ========================================================== -->
-  <header class="bg-gradient-to-r from-[#003f75] via-[#005ca9] to-[#0072ce] text-white shadow-lg sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <header class="bg-gradient-to-r from-[#003a70] via-[#004587] to-[#0066CC] text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="bg-white text-[#004b87] font-black px-3 py-1.5 rounded-xl tracking-wider text-sm sm:text-base shadow">
+          <div class="bg-white text-[#004587] font-black px-3 py-1.5 rounded-xl tracking-wider text-sm sm:text-base shadow">
             SENAI
           </div>
           <div>
@@ -75,43 +65,59 @@
             <p class="text-[11px] sm:text-xs text-blue-100">Aprendizagem Profissional • Gestão de Pessoas, ATS & LGPD</p>
           </div>
         </div>
-        <span id="dbStatusBadge" class="md:hidden px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40">
-          Conectando...
-        </span>
+        <!-- Indicador de Status Mobile (Clicável para Diagnóstico) -->
+        <button onclick="abrirModalDiagnostico()" id="dbStatusBadgeMobile" class="lg:hidden px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+          <span>Conectando...</span>
+        </button>
       </div>
 
-      <!-- Abas dos 4 Portais -->
+      <!-- Navegação dos 4 Portais -->
       <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <button onclick="switchPortal('mural', this)" class="nav-btn active px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#004b87] shadow transition flex items-center gap-1.5">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <button onclick="switchPortal('mural', this)" class="nav-btn active px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#004587] shadow transition flex items-center gap-1.5">
+          <span>📌</span>
           <span>Mural Público</span>
         </button>
         <button onclick="switchPortal('candidato', this)" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1.5">
-          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+          <span>🎓</span>
           <span>Portal do Aluno</span>
         </button>
         <button onclick="switchPortal('agencia', this)" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1.5">
-          <i data-lucide="building-2" class="w-4 h-4"></i>
+          <span>🏢</span>
           <span>Portal da Agência</span>
         </button>
         <button onclick="switchPortal('docente', this)" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1.5">
-          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>🛡️</span>
           <span>Portal do Docente</span>
         </button>
-        <span id="dbStatusBadgeDesktop" class="hidden md:inline-flex items-center gap-1.5 ml-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-blue-100 border border-white/20">
-          Conectando...
-        </span>
+        <!-- Indicador de Status Desktop (Clicável para Diagnóstico) -->
+        <button onclick="abrirModalDiagnostico()" id="dbStatusBadgeDesktop" title="Clique para ver o diagnóstico da conexão Firebase" class="hidden lg:inline-flex items-center gap-1.5 ml-1 px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-100 border border-amber-300/40 hover:bg-white/20 transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+          <span>Conectando...</span>
+        </button>
       </nav>
     </div>
   </header>
 
-  <!-- AVISO DISCRETO CASO O FIREBASE AINDA ESTEJA COM CHAVES DE EXEMPLO -->
-  <div id="localFallbackBanner" class="hidden max-w-7xl w-full mx-auto px-4 pt-3">
-    <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div>
-        <strong>Modo Local Ativo (Navegador):</strong> Para sincronizar entre os celulares da turma em tempo real, cole suas credenciais do projeto <code>simulador-rh-senai</code> no objeto <code>firebaseConfig</code> no início do script deste arquivo.
+  <!-- BANNER DE DIAGNÓSTICO AUTOMÁTICO CASO A REDE BLOQUEIE O FIREBASE -->
+  <div id="connectionDiagnosticBanner" class="hidden max-w-7xl w-full mx-auto px-4 pt-3">
+    <div class="bg-amber-50 border-2 border-amber-300 text-amber-950 rounded-2xl px-4 py-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+      <div class="space-y-0.5">
+        <div class="font-extrabold text-amber-900 flex items-center gap-1.5">
+          <span>⚠️ Modo Local Ativo (Contingência Automática)</span>
+        </div>
+        <p id="connectionDiagnosticDetail" class="text-amber-800">
+          O navegador não recebeu resposta do servidor Firebase dentro de 6 segundos (comum em redes Wi-Fi escolares com bloqueio de firewall). O simulador foi liberado localmente para não interromper a aula.
+        </p>
       </div>
-      <span class="px-2.5 py-0.5 rounded-lg bg-amber-200/80 text-amber-950 font-extrabold shrink-0">Preview Pronto para Teste</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="abrirModalDiagnostico()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-400 text-amber-950 font-bold hover:bg-amber-100 transition">
+          Ver Detalhes
+        </button>
+        <button onclick="reconectarFirebase()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold shadow-xs transition">
+          🔄 Tentar Reconectar
+        </button>
+      </div>
     </div>
   </div>
 
@@ -121,8 +127,7 @@
   <section class="max-w-7xl w-full mx-auto px-4 pt-4">
     <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#005ca9] to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-md relative">
-          <!-- Mascote SVG Beto RH -->
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#004587] to-[#0066CC] text-white flex items-center justify-center shrink-0 shadow-md relative">
           <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none">
             <circle cx="32" cy="24" r="13" fill="#FDE68A"/>
             <path d="M19 22C19 14.82 24.82 9 32 9C39.18 9 45 14.82 45 22" fill="#1E293B"/>
@@ -136,7 +141,7 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md bg-blue-100 text-[#004b87] text-[11px] font-extrabold uppercase tracking-wide">Beto RH • Mentor Virtual</span>
+            <span class="px-2 py-0.5 rounded-md bg-blue-100 text-[#004587] text-[11px] font-extrabold uppercase tracking-wide">Beto RH • Mentor Virtual</span>
             <span id="betoPortalTag" class="text-[11px] font-semibold text-slate-400">Mural Público</span>
           </div>
           <p id="betoSpeech" class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
@@ -144,9 +149,8 @@
           </p>
         </div>
       </div>
-      <button onclick="proximaDicaBeto()" class="self-end sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-[#005ca9] font-bold text-xs border border-slate-200 transition flex items-center gap-1.5">
-        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-        <span>Nova Dica</span>
+      <button onclick="proximaDicaBeto()" class="self-end sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-[#004587] font-bold text-xs border border-slate-200 transition">
+        ✨ Nova Dica
       </button>
     </div>
   </section>
@@ -160,11 +164,10 @@
          1. MURAL PÚBLICO DE VAGAS E RESULTADOS
     ========================================================== -->
     <section id="portal-mural" class="fade-in space-y-5">
-      <!-- Indicadores Gerais -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
           <div class="text-xs font-bold text-slate-400 uppercase">Agências Ativas</div>
-          <div id="statAgencias" class="text-2xl sm:text-3xl font-black text-[#004b87] mt-1">0</div>
+          <div id="statAgencias" class="text-2xl sm:text-3xl font-black text-[#004587] mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
           <div class="text-xs font-bold text-slate-400 uppercase">Vagas Abertas</div>
@@ -184,7 +187,7 @@
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
-            <h2 class="text-lg font-extrabold text-[#003f75]">📌 Mural Público de Oportunidades</h2>
+            <h2 class="text-lg font-extrabold text-[#003a70]">📌 Mural Público de Oportunidades</h2>
             <p class="text-xs text-slate-500">Vagas divulgadas pelas agências de RH da turma (Jovem Aprendiz & CLT Padrão).</p>
           </div>
           <select id="muralFiltroContrato" onchange="renderMural()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-slate-50">
@@ -196,29 +199,28 @@
         <div id="muralVagasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- Mural de Contratações & Ranking Público das Agências -->
+      <!-- Status das Agências & Contratações -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-        <h3 class="text-base font-extrabold text-[#003f75] mb-3">🏆 Status das Agências & Contratações Concluídas</h3>
+        <h3 class="text-base font-extrabold text-[#003a70] mb-3">🏆 Status das Agências & Contratações Concluídas</h3>
         <div id="muralAgenciasResumo" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
       </div>
     </section>
 
     <!-- =========================================================
-         2. PORTAL DO CANDIDATO (ALUNO)
+         2. PORTAL DO ALUNO (CANDIDATO)
     ========================================================== -->
     <section id="portal-candidato" class="hidden fade-in space-y-5">
-      <!-- Tela de Login / Cadastro do Aluno -->
+      <!-- Tela de Cadastro / Login do Aluno -->
       <div id="candAuthBox" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
-        <h2 class="text-lg sm:text-xl font-extrabold text-[#003f75] mb-2">🎓 Acesso Individual do Jovem Aprendiz</h2>
-        <div class="bg-blue-50 border-l-4 border-[#005ca9] p-3.5 rounded-xl text-xs sm:text-sm text-slate-700 mb-4">
-          <strong>Instruções de Acesso:</strong> Digite sua <strong>Matrícula</strong> (ou ID definido em sala) e crie/informe um <strong>PIN numérico de 4 dígitos</strong>. No primeiro acesso, preencha seu Nome Completo e selecione a Agência definida pelo professor.
+        <h2 class="text-lg sm:text-xl font-extrabold text-[#003a70] mb-2">🎓 Acesso Individual do Jovem Aprendiz</h2>
+        <div class="bg-blue-50 border-l-4 border-[#0066CC] p-3.5 rounded-xl text-xs sm:text-sm text-slate-700 mb-4">
+          <strong>Instruções de Acesso:</strong> Informe sua <strong>Matrícula ou CPF</strong> e crie/digite uma <strong>Senha de Acesso</strong>. No primeiro acesso, preencha também seu <strong>Nome Completo</strong>, <strong>Turma</strong> e selecione a <strong>Agência</strong> definida pelo professor.
         </div>
 
         <!-- TERMO OBRIGATÓRIO DE INTEGRIDADE ACADÊMICA E PROIBIÇÃO DE IA -->
         <div class="bg-rose-50 border-2 border-rose-300 p-4 rounded-2xl text-xs sm:text-sm text-rose-950 mb-5 space-y-2.5">
           <div class="flex items-center gap-2 font-extrabold text-rose-800 text-sm">
-            <i data-lucide="shield-alert" class="w-5 h-5 text-rose-600 shrink-0"></i>
-            <span>ORIENTAÇÃO OBRIGATÓRIA: PROIBIÇÃO DE USO DE IA E CAPTURA DE TELA</span>
+            <span>🛡️ ORIENTAÇÃO OBRIGATÓRIA: PROIBIÇÃO DE USO DE IA E CAPTURA DE TELA</span>
           </div>
           <ul class="list-disc pl-5 space-y-1.5 text-xs text-rose-900 leading-relaxed">
             <li><strong>Proibição de Inteligência Artificial:</strong> É estritamente proibido utilizar ferramentas de IA (ChatGPT, Gemini, Copilot, Meta AI), pesquisar respostas na internet ou trocar mensagens durante as <strong>Trilhas de Conhecimento</strong>.</li>
@@ -231,61 +233,63 @@
           </label>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Matrícula ou ID *</label>
-            <input type="text" id="candIdInput" placeholder="Ex: 20260145" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#005ca9] outline-none" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Matrícula ou CPF *</label>
+            <input type="text" id="candIdInput" placeholder="Ex: 20260145" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#0066CC] outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">PIN de Acesso (4 dígitos) *</label>
-            <input type="password" id="candPinInput" maxlength="6" placeholder="Ex: 1234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#005ca9] outline-none" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Senha / PIN *</label>
+            <input type="password" id="candPinInput" placeholder="Ex: 1234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#0066CC] outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo (1º acesso)</label>
-            <input type="text" id="candNomeInput" placeholder="Seu nome e sobrenome" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#005ca9] outline-none" />
+            <input type="text" id="candNomeInput" placeholder="Seu nome e sobrenome" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#0066CC] outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Agência da Equipe (1º acesso)</label>
-            <select id="candAgenciaInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-[#005ca9] outline-none">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Turma (1º acesso)</label>
+            <input type="text" id="candTurmaInput" placeholder="Ex: AIP-2026-M1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#0066CC] outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Agência da Equipe *</label>
+            <select id="candAgenciaInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-[#0066CC] outline-none">
               <option value="">Carregando agências...</option>
             </select>
           </div>
         </div>
 
         <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-xs text-slate-500">Já tem cadastro? Basta informar Matrícula, PIN e marcar o termo acima.</span>
-          <button onclick="loginOrRegisterCandidato()" class="px-6 py-3 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-extrabold text-sm shadow transition flex items-center gap-2">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>Entrar / Cadastrar nas Trilhas</span>
+          <span class="text-xs text-slate-500">Já possui cadastro? Informe Matrícula/CPF, Senha e marque o termo obrigatório acima.</span>
+          <button onclick="loginOrRegisterCandidato()" class="px-6 py-3 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-extrabold text-sm shadow transition">
+            🔑 Entrar / Cadastrar nas Trilhas
           </button>
         </div>
       </div>
 
       <!-- Área Logada do Aluno -->
       <div id="candLoggedBox" class="hidden space-y-5">
-        <!-- Cabeçalho do Aluno Logado -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 id="candWelcomeName" class="text-lg font-extrabold text-[#003f75]">Olá, Aprendiz!</h2>
-              <span id="candAgencyBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-[#004b87]">Agência</span>
+              <h2 id="candWelcomeName" class="text-lg font-extrabold text-[#003a70]">Olá, Aprendiz!</h2>
+              <span id="candTurmaBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Turma</span>
+              <span id="candAgencyBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-[#004587]">Agência</span>
               <span id="candStrikeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Integridade: 0/2</span>
             </div>
             <p class="text-xs text-slate-500 mt-1">
               Trilhas Concluídas: <strong id="candProgressText">0/6</strong> •
-              Média Minicursos: <strong id="candAvgGradeText">0.0</strong> •
+              Média Trilhas: <strong id="candAvgGradeText">0.0</strong> •
               Score ATS Currículo: <strong id="candAtsScoreText">0/100 pts</strong>
             </p>
           </div>
-          <button onclick="logoutAluno()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 self-start sm:self-center">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-            <span>Sair da Conta</span>
+          <button onclick="logoutAluno()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs self-start sm:self-center">
+            Sair da Conta
           </button>
         </div>
 
-        <!-- Sub-navegação do Aluno -->
+        <!-- Sub-abas do Aluno -->
         <div class="flex flex-wrap gap-2">
-          <button onclick="switchCandTab('trilhas', this)" class="cand-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#005ca9] text-white shadow">
+          <button onclick="switchCandTab('trilhas', this)" class="cand-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#004587] text-white shadow">
             📚 1. Trilhas de Conhecimento (6 Módulos)
           </button>
           <button onclick="switchCandTab('curriculo', this)" class="cand-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-700 border border-slate-200">
@@ -294,20 +298,23 @@
           <button onclick="switchCandTab('vagas', this)" class="cand-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-700 border border-slate-200">
             💼 3. Candidatar-se a Vagas
           </button>
+          <button onclick="switchCandTab('boletim', this)" class="cand-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-700 border border-slate-200">
+            📊 4. Meu Boletim & Feedbacks
+          </button>
         </div>
 
         <!-- Sub-aba 1: Trilhas de Conhecimento -->
         <div id="cand-tab-trilhas" class="space-y-4 no-select-trail">
-          <div class="bg-gradient-to-r from-[#003f75] via-[#005ca9] to-indigo-700 text-white rounded-2xl p-5 shadow-md">
+          <div class="bg-gradient-to-r from-[#003a70] via-[#004587] to-[#0066CC] text-white rounded-2xl p-5 shadow-md">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h3 class="text-base sm:text-lg font-extrabold">🚀 Onboarding Corporativo: 6 Trilhas de Aprendizagem</h3>
                 <p class="text-xs sm:text-sm text-blue-100 mt-1">
-                  Estude o conteúdo completo de cada tema, compare as regras de <strong>Jovem Aprendiz vs. CLT Padrão</strong> e conclua os 6 módulos para liberar seu Currículo ATS.
+                  Leia atentamente o conteúdo completo de cada módulo, analise o comparativo <strong>Jovem Aprendiz vs. CLT Padrão</strong> e responda às questões sem sair da tela.
                 </p>
               </div>
-              <div class="bg-rose-950/60 border border-rose-300/40 rounded-xl p-3 text-xs text-rose-100 max-w-sm">
-                <strong>🛡️ Monitoramento Anti-IA Ativo:</strong> Não troque de aba, não divida a tela e não tente printar ou copiar questões. Na <strong>2ª infração</strong> a nota é zerada automaticamente.
+              <div class="bg-rose-950/70 border border-rose-300/40 rounded-xl p-3 text-xs text-rose-100 max-w-sm">
+                <strong>🛡️ Monitoramento Anti-IA Ativo:</strong> Não troque de aba, não divida a tela e não tente printar ou copiar questões. Na <strong>2ª infração</strong> a nota é zerada (0,0).
               </div>
             </div>
           </div>
@@ -324,12 +331,12 @@
           <div id="cvFormWrapper" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h3 class="text-base sm:text-lg font-extrabold text-[#003f75]">📄 Construtor de Currículo Estruturado (Simulador ATS)</h3>
-                <p class="text-xs text-slate-500">O algoritmo ATS calcula sua pontuação de 0 a 100 pontos com base na escolaridade, cursos, idiomas e competências técnicas.</p>
+                <h3 class="text-base sm:text-lg font-extrabold text-[#003a70]">📄 Construtor de Currículo Estruturado (Simulador ATS)</h3>
+                <p class="text-xs text-slate-500">O algoritmo ATS calcula sua pontuação base (0 a 100 pts) e cruza suas palavras-chave com os requisitos de cada vaga.</p>
               </div>
               <div class="px-4 py-2 rounded-xl bg-blue-50 border border-blue-200 text-center">
-                <span class="text-[11px] font-bold text-slate-500 block">Pontuação Atual ATS</span>
-                <span id="cvLiveScoreBadge" class="text-xl font-black text-[#005ca9]">0 / 100 pts</span>
+                <span class="text-[11px] font-bold text-slate-500 block">Pontuação Base ATS</span>
+                <span id="cvLiveScoreBadge" class="text-xl font-black text-[#004587]">0 / 100 pts</span>
               </div>
             </div>
 
@@ -370,12 +377,17 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Objetivo Profissional & Resumo de Competências (CHA) *</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Palavras-Chave Técnicas & Competências (separadas por vírgula)</label>
+              <input type="text" id="cvKeywords" placeholder="Ex: Excel, organização, atendimento, comunicação, trabalho em equipe, arquivo, proatividade" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Objetivo Profissional & Resumo de Competências (Matriz CHA) *</label>
               <textarea id="cvResumo" rows="3" placeholder="Descreva seu objetivo profissional, habilidades comportamentais e conhecimentos adquiridos no SENAI..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
             </div>
 
             <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
-              <input type="checkbox" id="cvLgpdConsent" class="mt-0.5 w-4 h-4 rounded text-[#005ca9]" />
+              <input type="checkbox" id="cvLgpdConsent" class="mt-0.5 w-4 h-4 rounded text-[#004587]" />
               <span><strong>Consentimento LGPD (Lei 13.709/2018):</strong> Autorizo o tratamento dos meus dados curriculares exclusivamente para fins didáticos de recrutamento e seleção neste simulador, ciente do descarte ao término da disciplina.</span>
             </label>
 
@@ -388,10 +400,15 @@
         <!-- Sub-aba 3: Vagas Disponíveis para Candidatura -->
         <div id="cand-tab-vagas" class="hidden space-y-4">
           <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-            <h3 class="text-base sm:text-lg font-extrabold text-[#003f75] mb-1">💼 Vagas Abertas para Candidatura</h3>
-            <p class="text-xs text-slate-500 mb-4">Candidate-se às vagas abertas pelas outras agências da turma. Você não pode se candidatar às vagas da própria agência.</p>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#003a70] mb-1">💼 Vagas Abertas para Candidatura</h3>
+            <p class="text-xs text-slate-500 mb-4">Veja sua compatibilidade ATS com cada vaga e candidate-se às oportunidades abertas pelas outras agências da turma.</p>
             <div id="candVagasList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           </div>
+        </div>
+
+        <!-- Sub-aba 4: Boletim do Aluno & Feedbacks Recebidos -->
+        <div id="cand-tab-boletim" class="hidden space-y-4">
+          <div id="candBoletimContainer" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4"></div>
         </div>
       </div>
     </section>
@@ -400,11 +417,10 @@
          3. PORTAL DA AGÊNCIA (EQUIPES DE RH)
     ========================================================== -->
     <section id="portal-agencia" class="hidden fade-in space-y-5">
-      <!-- Login / Definição de Senha Própria da Agência -->
       <div id="agAuthBox" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 max-w-2xl mx-auto">
-        <h2 class="text-lg sm:text-xl font-extrabold text-[#003f75] mb-2">🏢 Acesso da Agência de Empregos (Equipe RH)</h2>
+        <h2 class="text-lg sm:text-xl font-extrabold text-[#003a70] mb-2">🏢 Acesso da Agência de Empregos (Equipe RH)</h2>
         <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-xl text-xs sm:text-sm text-amber-950 mb-4">
-          <strong>Primeiro Acesso da Equipe:</strong> Selecione a agência criada pelo professor. Se a senha ainda não foi definida, digite a senha escolhida pela equipe para cadastrá-la automaticamente.
+          <strong>Acesso da Equipe:</strong> Selecione a agência criada pelo professor. No primeiro acesso, digite a senha escolhida pela equipe para defini-la automaticamente.
         </div>
 
         <div class="space-y-4">
@@ -418,7 +434,7 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Senha da Agência *</label>
             <input type="password" id="agPasswordLogin" placeholder="Digite ou crie a senha da equipe" onkeydown="if(event.key==='Enter') loginOrSetAgencyPassword()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
           </div>
-          <button onclick="loginOrSetAgencyPassword()" class="w-full py-3 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-extrabold text-sm shadow transition">
+          <button onclick="loginOrSetAgencyPassword()" class="w-full py-3 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-extrabold text-sm shadow transition">
             Entrar no Painel da Agência
           </button>
         </div>
@@ -429,7 +445,7 @@
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Agência Conectada</span>
-            <h2 id="agLoggedTitle" class="text-lg sm:text-xl font-extrabold text-[#003f75] mt-1">Nome da Agência</h2>
+            <h2 id="agLoggedTitle" class="text-lg sm:text-xl font-extrabold text-[#003a70] mt-1">Nome da Agência</h2>
             <p id="agLoggedMeta" class="text-xs text-slate-500">Consultores vinculados: 0</p>
           </div>
           <button onclick="logoutAgencia()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs self-start sm:self-center">
@@ -439,7 +455,7 @@
 
         <!-- Publicar Nova Vaga -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-          <h3 class="text-base font-extrabold text-[#003f75]">➕ Publicar Nova Requisição de Vaga</h3>
+          <h3 class="text-base font-extrabold text-[#003a70]">➕ Publicar Nova Requisição de Vaga</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Título do Cargo *</label>
@@ -462,27 +478,31 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">Bolsa / Salário & Jornada</label>
               <input type="text" id="vagaSalarioInput" placeholder="Ex: R$ 980,00 + VT (6h/dia)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold text-slate-700 mb-1">Requisitos & Atividades Principais (Matriz CHA) *</label>
-              <input type="text" id="vagaDescInput" placeholder="Ex: Organização de arquivos, atendimento, Excel básico, boa comunicação..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Palavras-Chave ATS (vírgula)</label>
+              <input type="text" id="vagaKeywordsInput" placeholder="Ex: Excel, arquivo, atendimento, organização" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Atividades & Requisitos (Matriz CHA) *</label>
+              <input type="text" id="vagaDescInput" placeholder="Ex: Organização documental, planilhas, suporte administrativo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
-          <button onclick="publicarVagaAgencia()" class="px-5 py-2.5 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-bold text-xs sm:text-sm shadow">
+          <button onclick="publicarVagaAgencia()" class="px-5 py-2.5 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-xs sm:text-sm shadow">
             🚀 Publicar Vaga no Mural
           </button>
         </div>
 
-        <!-- Triagem ATS & Candidatos Inscritos -->
+        <!-- Triagem ATS & Processo Seletivo -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-          <h3 class="text-base font-extrabold text-[#003f75]">📊 Triagem ATS & Processo Seletivo da Agência</h3>
+          <h3 class="text-base font-extrabold text-[#003a70]">📊 Triagem ATS, Entrevista & Parecer de Seleção</h3>
           <div id="agVagasTriagemContainer" class="space-y-4"></div>
         </div>
 
         <!-- Avaliação 360° entre Pares da Equipe -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <div>
-            <h3 class="text-base font-extrabold text-[#003f75]">🤝 Avaliação 360° da Equipe (Coavaliação & Parecer Qualitativo)</h3>
-            <p class="text-xs text-slate-500">Avalie Postura Ética, Trabalho em Equipe, Comunicação e Entregas (nota de 0 a 10) e registre o parecer qualitativo que constará no dossiê individual do aluno.</p>
+            <h3 class="text-base font-extrabold text-[#003a70]">🤝 Avaliação 360° da Equipe (Nota & Parecer Qualitativo)</h3>
+            <p class="text-xs text-slate-500">Avalie Postura Ética, Trabalho em Equipe, Comunicação e Entregas (0 a 10) e registre o parecer qualitativo que constará no dossiê individual do aluno.</p>
           </div>
           <div id="agPeerEvalList" class="space-y-3"></div>
         </div>
@@ -493,20 +513,19 @@
          4. PORTAL DO DOCENTE (PROFESSOR)
     ========================================================== -->
     <section id="portal-docente" class="hidden fade-in space-y-5">
-      <!-- Login do Docente (SEM DICA DE SENHA NA TELA) -->
       <div id="profAuthBox" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-md mx-auto space-y-4">
-        <div class="flex items-center gap-2.5 text-[#003f75]">
-          <i data-lucide="lock" class="w-6 h-6"></i>
+        <div class="flex items-center gap-2.5 text-[#003a70]">
+          <span class="text-2xl">🔒</span>
           <h2 class="text-lg font-extrabold">Acesso Restrito ao Docente</h2>
         </div>
         <p class="text-xs text-slate-600">
-          Insira a credencial institucional do professor para gerenciar as agências da turma, auditar bloqueios de integridade, emitir dossiês e lançar avaliações.
+          Insira a credencial institucional do professor para gerenciar as agências da turma, auditar bloqueios de integridade, emitir dossiês individuais e lançar avaliações.
         </p>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Senha Mestra do Docente</label>
-          <input type="password" id="profPasswordInput" placeholder="Digite a senha do professor" onkeydown="if(event.key==='Enter') loginProfessor()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#005ca9] outline-none" />
+          <input type="password" id="profPasswordInput" placeholder="Digite a senha do professor" onkeydown="if(event.key==='Enter') loginProfessor()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#0066CC] outline-none" />
         </div>
-        <button onclick="loginProfessor()" class="w-full py-3 rounded-xl bg-[#003f75] hover:bg-[#00294d] text-white font-extrabold text-sm shadow transition">
+        <button onclick="loginProfessor()" class="w-full py-3 rounded-xl bg-[#003a70] hover:bg-[#002850] text-white font-extrabold text-sm shadow transition">
           Acessar Painel de Controle
         </button>
       </div>
@@ -516,16 +535,14 @@
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Modo Docente Ativo</span>
-            <h2 class="text-lg sm:text-xl font-extrabold text-[#003f75] mt-1">Gestão de Turma, Integridade & Notas 360°</h2>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#003a70] mt-1">Gestão de Turma, Integridade & Notas 360°</h2>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="exportarNotasCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>Exportar Boletim (CSV)</span>
+            <button onclick="exportarNotasCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow">
+              📥 Exportar Boletim (CSV)
             </button>
-            <button onclick="abrirModalResetSistema()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shadow">
-              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-              <span>Reiniciar Sistema / Nova Turma</span>
+            <button onclick="abrirModalResetSistema()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow">
+              🔄 Reiniciar Sistema / Nova Turma
             </button>
             <button onclick="logoutProfessor()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
               Sair
@@ -533,29 +550,29 @@
           </div>
         </div>
 
-        <!-- ALERTA DE AUDITORIA DE INTEGRIDADE (ALUNOS BLOQUEADOS - 2 STRIKES) -->
+        <!-- ALERTA DE AUDITORIA DE INTEGRIDADE (2 STRIKES) -->
         <div id="profBlockedAlertBox" class="bg-rose-50 border-2 border-rose-400 rounded-2xl p-5 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 text-rose-800 font-extrabold text-base">
-              <i data-lucide="siren" class="w-5 h-5 text-rose-600"></i>
-              <span>🚨 Auditoria de Integridade — Alunos Bloqueados (Strike 2/2)</span>
+              <span>🚨 Auditoria de Integridade — Alunos Bloqueados & Ocorrências (2 Strikes)</span>
             </div>
             <span id="profBlockedCountBadge" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-black">0 bloqueados</span>
           </div>
           <p class="text-xs text-rose-900">
-            Alunos que atingiram a 2ª infração (troca de aba para IA, divisão de tela ou tentativa de print) têm a nota zerada e aparecem abaixo com a evidência capturada.
+            Alunos que atingiram a 2ª infração (troca de aba para IA, divisão de tela ou tentativa de print) têm a nota zerada (0,0) e aparecem abaixo com a evidência capturada.
           </p>
           <div id="profBlockedList" class="space-y-2.5"></div>
         </div>
 
         <!-- Criação e Gestão de Agências -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-          <h3 class="text-base font-extrabold text-[#003f75]">🏢 Cadastrar & Gerenciar Agências da Turma</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <h3 class="text-base font-extrabold text-[#003a70]">🏢 Cadastrar & Gerenciar Agências da Turma</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
             <input type="text" id="profNewAgName" placeholder="Nome da Agência (ex: Talentos RH)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            <input type="text" id="profNewAgSector" placeholder="Setor / Foco (ex: Indústria / Comércio)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            <input type="number" id="profNewAgLimit" min="2" max="15" value="6" placeholder="Limite de integrantes" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            <button onclick="criarAgenciaProfessor()" class="px-4 py-2.5 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-bold text-sm shadow">
+            <input type="text" id="profNewAgCnpj" placeholder="CNPJ Fictício (ex: 12.345.678/0001-90)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="profNewAgSector" placeholder="Setor / Foco (ex: Indústria)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" id="profNewAgLimit" min="2" max="15" value="6" placeholder="Limite alunos" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <button onclick="criarAgenciaProfessor()" class="px-4 py-2.5 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-sm shadow">
               + Criar Agência
             </button>
           </div>
@@ -564,11 +581,9 @@
 
         <!-- Tabela Geral de Notas 360° dos Aprendizes -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-extrabold text-[#003f75]">📋 Boletim Consolidado 360° dos Aprendizes</h3>
-              <p class="text-xs text-slate-500">Média Final = (Minicursos × 40%) + (Avaliação Pares × 30%) + (Nota Docente × 30%).</p>
-            </div>
+          <div>
+            <h3 class="text-base font-extrabold text-[#003a70]">📋 Boletim Consolidado 360° dos Aprendizes</h3>
+            <p class="text-xs text-slate-500">Média Final = (Trilhas × 40%) + (Avaliação Pares × 30%) + (Nota Docente × 30%).</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -576,7 +591,7 @@
                 <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
                   <th class="p-3 font-extrabold">Aprendiz / Matrícula</th>
                   <th class="p-3 font-extrabold">Agência</th>
-                  <th class="p-3 font-extrabold">Status / Strikes</th>
+                  <th class="p-3 font-extrabold">Integridade</th>
                   <th class="p-3 font-extrabold">ATS</th>
                   <th class="p-3 font-extrabold">Trilhas (40%)</th>
                   <th class="p-3 font-extrabold">Pares (30%)</th>
@@ -591,8 +606,25 @@
         </div>
       </div>
     </section>
-
   </main>
+
+  <!-- =========================================================
+       MODAL DE DIAGNÓSTICO DA CONEXÃO FIREBASE
+  ========================================================== -->
+  <div id="diagnosticModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-[#003a70]">🩺 Diagnóstico de Conexão Firebase</h3>
+        <button onclick="document.getElementById('diagnosticModal').classList.add('hidden')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Fechar</button>
+      </div>
+      <div id="diagnosticModalContent" class="space-y-2.5 text-xs text-slate-700"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button onclick="reconectarFirebase(); document.getElementById('diagnosticModal').classList.add('hidden');" class="px-4 py-2 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-xs shadow">
+          🔄 Testar Conexão Novamente
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- =========================================================
        OVERLAY DE BLOQUEIO TOTAL (STRIKE 2/2)
@@ -683,20 +715,17 @@
   ========================================================== -->
   <div id="studentReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div id="studentReportPrintable" class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 fade-in max-h-[92vh] overflow-y-auto">
-      <!-- Barra de Ações (Oculta na impressão A4) -->
       <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#004b87] font-extrabold text-xs">Dossiê Individual de Desempenho • SENAI</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#004587] font-extrabold text-xs">Dossiê Individual de Desempenho • SENAI</span>
         <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-bold text-xs shadow flex items-center gap-1.5">
-            <span>🖨️ Imprimir / Salvar PDF</span>
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-xs shadow">
+            🖨️ Imprimir / Salvar PDF
           </button>
           <button onclick="document.getElementById('studentReportModal').classList.add('hidden')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
             Fechar
           </button>
         </div>
       </div>
-
-      <!-- Conteúdo Dinâmico do Relatório Institucional -->
       <div id="studentReportBody" class="space-y-4"></div>
     </div>
   </div>
@@ -712,23 +741,24 @@
       </div>
       <p id="modalBody" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
       <div id="modalActions" class="flex justify-end gap-2 pt-2">
-        <button onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-bold text-xs sm:text-sm">Entendi</button>
+        <button onclick="closeCustomModal()" class="px-5 py-2 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-xs sm:text-sm">Entendi</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       SCRIPT PRINCIPAL (FIREBASE FIRESTORE v11 + FALLBACK LOCAL + LÓGICA)
+       SCRIPT PRINCIPAL (FIREBASE SDK v10.14.1 + LONG POLLING + TIMEOUT)
   ========================================================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
-      getFirestore, collection, doc, setDoc, getDocs,
+      initializeFirestore, collection, doc, setDoc, getDocs,
       updateDoc, deleteDoc, onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     // =========================================================
-    // CONFIGURAÇÃO DO FIREBASE (PROJETO: simulador-rh-senai)
+    // CONFIGURAÇÃO DO PROJETO FIREBASE: simulador-rh-senai
     // =========================================================
     const firebaseConfig = {
       apiKey: "AIzaSyBJ_yIblUesFR3hmPoR6H2-I8Z-9VCrmWQ",
@@ -740,6 +770,1854 @@
       appId: "1:1097996040665:web:1811f6b0a1cb25100941c8"
     };
 
+    const PROF_PASS = "SENAI2026";
+    const LOCAL_KEY = "senai_rh_sim_v4_data";
+
+    let app = null;
+    let auth = null;
     let db = null;
-    let isDemoMode = false;
-// ... existing code ... -->
+    let isLocalMode = false;
+    let unsubscribers = [];
+
+    const diagState = {
+      mode: "connecting",
+      authStatus: "Aguardando...",
+      firestoreStatus: "Aguardando...",
+      longPolling: "Ativado (experimentalAutoDetectLongPolling: true)",
+      lastError: "Nenhum erro registrado.",
+      lastAttempt: new Date().toLocaleTimeString("pt-BR")
+    };
+
+    // Estado central reativo
+    const state = {
+      agencies: [],
+      students: [],
+      jobs: [],
+      applications: [],
+      evaluations: [],
+      integrityLogs: [],
+      currentPortal: "mural",
+      loggedStudentId: null,
+      loggedAgencyId: null,
+      loggedProf: false,
+      betoTipIdx: 0
+    };
+
+    // =========================================================
+    // CURRÍCULO PEDAGÓGICO COMPLETO (6 TRILHAS APROFUNDADAS)
+    // =========================================================
+    const MODULOS_TRILHA = [
+      {
+        id: "mod1",
+        titulo: "Módulo 1: Legislação Trabalhista — Jovem Aprendiz vs. CLT Padrão",
+        resumo: "Domine a Lei da Aprendizagem (Lei 10.097/2000), a CLT e as diferenças legais entre contratação de aprendiz e trabalhador efetivo.",
+        conteudo: `
+          <p class="mb-2.5">No Brasil, a relação formal de trabalho é regida pela <strong>Consolidação das Leis do Trabalho (CLT)</strong>. Contudo, para promover a inserção qualificada de jovens de 14 a 24 anos incompletos no mercado (sem limite máximo de idade para Pessoas com Deficiência - PcD), a <strong>Lei nº 10.097/2000 (Lei da Aprendizagem)</strong> estabelece um contrato especial de trabalho por prazo determinado de até 2 anos, obrigatoriamente vinculado a um curso de formação técnico-profissional metódica, como os programas do <strong>SENAI</strong>.</p>
+          <p class="mb-2.5">É fundamental que o profissional de RH saiba diferenciar as regras de jornada, encargos e direitos entre o <strong>Jovem Aprendiz</strong> e o trabalhador contratado na <strong>CLT Padrão</strong>, garantindo segurança jurídica à empresa e proteção integral ao estudante:</p>
+          <div class="overflow-x-auto my-3">
+            <table class="w-full text-left border-collapse text-xs border border-slate-300 bg-white">
+              <thead>
+                <tr class="bg-[#004587] text-white">
+                  <th class="p-2.5 border border-slate-300">Critério Legal</th>
+                  <th class="p-2.5 border border-slate-300">Jovem Aprendiz (Lei 10.097/2000)</th>
+                  <th class="p-2.5 border border-slate-300">CLT Padrão (Contrato Efetivo)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50">Duração do Contrato</td>
+                  <td class="p-2">Prazo determinado (máximo de 2 anos, exceto PcD).</td>
+                  <td class="p-2">Prazo indeterminado (após experiência de até 90 dias).</td>
+                </tr>
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50">Jornada de Trabalho</td>
+                  <td class="p-2">Até 6h/dia (Ensino Fundamental) ou até 8h/dia (Ensino Médio completo, computadas horas teóricas no SENAI). Proibidas horas extras.</td>
+                  <td class="p-2">Até 8h/dia e 44h semanais, permitindo horas extras (acréscimo mínimo de 50%) ou banco de horas.</td>
+                </tr>
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50">Remuneração</td>
+                  <td class="p-2">Salário-mínimo hora proporcional às horas trabalhadas + Vale-Transporte.</td>
+                  <td class="p-2">Salário-mínimo mensal integral ou piso salarial da categoria + benefícios.</td>
+                </tr>
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50">Depósito de FGTS</td>
+                  <td class="p-2">Alíquota reduzida de <strong>2%</strong> sobre a remuneração.</td>
+                  <td class="p-2">Alíquota integral de <strong>8%</strong> sobre a remuneração.</td>
+                </tr>
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50">Férias e 13º Salário</td>
+                  <td class="p-2">13º integral; férias devem coincidir obrigatoriamente com as férias escolares para menores de 18 anos.</td>
+                  <td class="p-2">13º integral; férias de 30 dias após 12 meses, definidas conforme escala da empresa.</td>
+                </tr>
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50">Cota Obrigatória</td>
+                  <td class="p-2">Empresas de médio/grande porte devem contratar de 5% a 15% de aprendizes.</td>
+                  <td class="p-2">Contratação livre conforme necessidade operacional da empresa.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Atenção no RH:</strong> A falta injustificada às aulas teóricas no SENAI impacta diretamente a frequência contratual do aprendiz, podendo gerar desconto salarial e, em casos graves de evasão escolar, a rescisão antecipada do contrato.</p>
+        `,
+        perguntas: [
+          {
+            q: "Qual é a alíquota mensal de depósito do FGTS recolhida pela empresa para o Jovem Aprendiz em comparação à CLT Padrão?",
+            opcoes: ["2% para Jovem Aprendiz e 8% para CLT Padrão.", "8% para ambos os contratos.", "5% para Jovem Aprendiz e 10% para CLT Padrão."],
+            correta: 0
+          },
+          {
+            q: "Sobre horas extras e férias do Jovem Aprendiz menor de 18 anos, a Lei 10.097/2000 determina que:",
+            opcoes: ["Pode fazer até 2 horas extras diárias e tirar férias a qualquer mês.", "São proibidas horas extras e as férias devem coincidir com as férias escolares.", "Não possui direito a 13º salário nem a férias remuneradas."],
+            correta: 1
+          },
+          {
+            q: "Qual é o prazo máximo de duração de um contrato de Jovem Aprendiz (regra geral, exceto PcD)?",
+            opcoes: ["6 meses improrrogáveis.", "Até 2 anos, vinculado obrigatoriamente à formação técnico-profissional.", "5 anos consecutivos."],
+            correta: 1
+          }
+        ]
+      },
+      {
+        id: "mod2",
+        titulo: "Módulo 2: Recrutamento, Seleção & Filtros ATS (Applicant Tracking Systems)",
+        resumo: "Entenda como funcionam os sistemas de triagem automatizada de currículos, palavras-chave e etapas do processo seletivo.",
+        conteudo: `
+          <p class="mb-2.5">O processo de <strong>Recrutamento e Seleção (R&S)</strong> começa com a abertura da <em>Requisição de Vaga</em> pelo gestor solicitante, definindo o perfil técnico e comportamental por meio da <strong>Matriz CHA (Conhecimentos, Habilidades e Atitudes)</strong>. O recrutamento pode ser <strong>interno</strong> (valorizando colaboradores atuais), <strong>externo</strong> (buscando talentos no mercado) ou <strong>misto</strong>.</p>
+          <p class="mb-2.5">Atualmente, mais de 85% das médias e grandes empresas utilizam plataformas digitais chamadas <strong>ATS (Applicant Tracking Systems)</strong> — como Gupy, Kenoby, Pandapé e Sólides — para gerenciar milhares de candidaturas. O software ATS realiza a leitura estruturada dos currículos e calcula um <strong>Score de Aderência</strong> comparando as palavras-chave da descrição da vaga com os termos presentes no currículo do candidato.</p>
+          <p class="mb-2.5">Para não ser reprovado automaticamente na triagem digital, o candidato deve estruturar o currículo com títulos claros (Objetivo, Formação, Cursos, Experiências/Projetos), evitar tabelas complexas ou gráficos que embaralham a leitura do robô e incluir <strong>palavras-chave reais</strong> exigidas na vaga (ex.: <em>Excel, organização documental, atendimento ao cliente, proatividade</em>).</p>
+          <p>Após o filtro ATS, o RH conduz as etapas humanas: <strong>triagem técnica</strong>, <strong>dinâmica de grupo</strong>, <strong>entrevista por competências</strong> e <strong>entrevista final com o gestor</strong>, assegurando feedback respeitoso a todos os participantes.</p>
+        `,
+        perguntas: [
+          {
+            q: "O que significa a sigla ATS e qual é sua principal função no Recrutamento e Seleção moderno?",
+            opcoes: ["Sistema de Rastreamento de Candidatos que organiza processos e ranqueia currículos por aderência de palavras-chave.", "Software exclusivo para cálculo de folha de pagamento e férias.", "Aplicativo de ponto eletrônico facial."],
+            correta: 0
+          },
+          {
+            q: "O que compõe a Matriz CHA utilizada na definição do perfil de uma vaga?",
+            opcoes: ["Cargos, Horários e Atestados.", "Conhecimentos (saber), Habilidades (saber fazer) e Atitudes (querer fazer).", "Contratos, Homologações e Acordos."],
+            correta: 1
+          },
+          {
+            q: "Qual prática aumenta a pontuação de um currículo em filtros ATS?",
+            opcoes: ["Usar imagens decorativas no lugar de texto.", "Inserir palavras-chave compatíveis com os requisitos da vaga e manter estrutura limpa.", "Omitir cursos técnicos e escolaridade."],
+            correta: 1
+          }
+        ]
+      },
+      {
+        id: "mod3",
+        titulo: "Módulo 3: Elaboração de Currículo Profissional & Comunicação Corporativa",
+        resumo: "Aprenda a construir um currículo objetivo mesmo sem experiência prévia e a se comunicar com etiqueta profissional.",
+        conteudo: `
+          <p class="mb-2.5">O <strong>currículo</strong> é o cartão de visitas profissional e deve ser objetivo, verdadeiro e livre de erros ortográficos (preferencialmente em 1 página para jovens em início de carreira). Nunca inclua documentos sensíveis como número de CPF, RG, título de eleitor ou foto (salvo se explicitamente solicitado para vagas específicas), protegendo sua segurança e evitando vieses inconscientes.</p>
+          <p class="mb-2.5">Para candidatos ao <strong>primeiro emprego ou Jovem Aprendiz</strong>, a ausência de experiência formal deve ser compensada pelo destaque em: <strong>formação técnica no SENAI</strong>, cursos complementares de informática (Word, Excel, PowerPoint), participação em projetos escolares, feiras tecnológicas, grêmio estudantil ou trabalho voluntário.</p>
+          <p class="mb-2.5">No campo <strong>Objetivo Profissional</strong>, seja específico: informe a área ou cargo desejado (ex.: <em>"Atuar como Jovem Aprendiz na área Administrativa ou Logística"</em>) em vez de frases genéricas como <em>"Estou à disposição da empresa para qualquer função"</em>.</p>
+          <p>Na <strong>comunicação corporativa</strong> (e-mail, WhatsApp profissional ou LinkedIn), utilize sempre saudação cordial, assunto claro ao enviar currículos anexados em PDF e foto de perfil adequada ao ambiente organizacional.</p>
+        `,
+        perguntas: [
+          {
+            q: "Qual informação NÃO deve constar no cabeçalho de um currículo moderno por questões de segurança e LGPD?",
+            opcoes: ["Nome completo, cidade/bairro, telefone e e-mail profissional.", "Números de CPF, RG e documentos pessoais.", "Link para perfil profissional (LinkedIn) ou portfólio."],
+            correta: 1
+          },
+          {
+            q: "Como um estudante sem experiência formal anterior deve valorizar seu currículo?",
+            opcoes: ["Inventando empresas fictícias para preencher espaço.", "Destacando a formação no SENAI, cursos de informática, projetos escolares e voluntariado.", "Deixando o currículo em branco com apenas o telefone."],
+            correta: 1
+          },
+          {
+            q: "Qual é a melhor forma de redigir o Objetivo Profissional no currículo?",
+            opcoes: ["Escrever 'Qualquer vaga que aparecer'.", "Indicar claramente o cargo ou área pretendida (ex.: Jovem Aprendiz Administrativo).", "Copiar um texto longo da internet sem relação com a vaga."],
+            correta: 1
+          }
+        ]
+      },
+      {
+        id: "mod4",
+        titulo: "Módulo 4: Entrevista por Competências (Método STAR) & Postura Ética",
+        resumo: "Domine a técnica STAR para responder perguntas comportamentais com evidências reais e conheça os critérios de postura ética.",
+        conteudo: `
+          <p class="mb-2.5">Na <strong>Entrevista por Competências</strong>, o selecionador parte do princípio de que o comportamento passado é o melhor indicador do desempenho futuro. Em vez de perguntas hipotéticas (<em>"O que você faria se..."</em>), o recrutador solicita exemplos concretos vivenciados pelo candidato na escola, no SENAI ou em projetos.</p>
+          <p class="mb-2.5">Para estruturar respostas claras e convincentes, utiliza-se a <strong>Metodologia STAR</strong>: <strong>S (Situação)</strong> — contextualize o cenário ou desafio enfrentado; <strong>T (Tarefa)</strong> — explique qual era a sua responsabilidade específica; <strong>A (Ação)</strong> — detalhe as atitudes práticas que você tomou; e <strong>R (Resultado)</strong> — apresente o desfecho alcançado ou o aprendizado obtido.</p>
+          <p class="mb-2.5">Além do domínio técnico, avalia-se rigorosamente a <strong>Postura Ética e Profissional</strong>: pontualidade (chegar com 10 a 15 minutos de antecedência ou testar câmera/microfone antes de entrevistas online), vestimenta alinhada à cultura da empresa, escuta ativa sem interromper o entrevistador, honestidade sobre pontos de melhoria e ausência de críticas negativas a antigos professores ou colegas.</p>
+          <p>Pesquisar previamente sobre a missão, os produtos e os valores da empresa contratante demonstra interesse genuíno e diferencia o candidato na etapa final.</p>
+        `,
+        perguntas: [
+          {
+            q: "O que representam as quatro letras da Metodologia STAR usada em entrevistas por competências?",
+            opcoes: ["Salário, Tempo, Atestado e Remuneração.", "Situação, Tarefa, Ação e Resultado.", "Seleção, Triagem, Avaliação e Recrutamento."],
+            correta: 1
+          },
+          {
+            q: "Qual atitude demonstra postura ética e preparo em uma entrevista de emprego?",
+            opcoes: ["Chegar atrasado sem avisar e usar gírias excessivas.", "Pesquisar previamente sobre a empresa, ser pontual e responder com honestidade.", "Falar mal de antigos colegas de turma para parecer superior."],
+            correta: 1
+          },
+          {
+            q: "Por que os recrutadores pedem exemplos reais de situações vividas pelo candidato?",
+            opcoes: ["Porque comportamentos concretos demonstram como o candidato age na prática diante de desafios.", "Apenas para preencher o tempo da entrevista.", "Para testar a memória fotográfica do candidato."],
+            correta: 0
+          }
+        ]
+      },
+      {
+        id: "mod5",
+        titulo: "Módulo 5: LGPD no RH (Lei 13.709/2018) & Sigilo de Dados",
+        resumo: "Compreenda as obrigações legais da área de Recursos Humanos no tratamento, armazenamento e descarte de dados de candidatos.",
+        conteudo: `
+          <p class="mb-2.5">A <strong>Lei Geral de Proteção de Dados Pessoais (LGPD — Lei nº 13.709/2018)</strong> regula o tratamento de dados pessoais em meios físicos e digitais no Brasil. Como o setor de <strong>Recursos Humanos</strong> lida diariamente com currículos, documentos admissionais, exames médicos ocupacionais (ASO) e dados bancários, o cumprimento da LGPD é um pilar ético e legal indispensável.</p>
+          <p class="mb-2.5">A lei distingue <strong>Dados Pessoais</strong> (informações que identificam uma pessoa, como nome, e-mail, telefone e endereço) de <strong>Dados Pessoais Sensíveis</strong> (origem racial ou étnica, convicção religiosa, opinião política, filiação sindical, dados referentes à saúde ou orientação sexual), que exigem proteção redobrada e nunca podem ser usados de forma discriminatória na seleção.</p>
+          <p class="mb-2.5">Os princípios fundamentais da LGPD no RH incluem: <strong>Finalidade</strong> (usar o currículo apenas para o processo seletivo informado), <strong>Necessidade</strong> (coletar apenas dados estritamente necessários para a etapa), <strong>Transparência</strong> (informar claramente ao candidato como seus dados serão tratados) e <strong>Segurança</strong> (não compartilhar currículos em grupos públicos de WhatsApp nem deixá-los expostos sobre mesas).</p>
+          <p>Encerrado o processo seletivo, os dados de candidatos não aprovados devem ser eliminados ou mantidos em banco de talentos somente mediante <strong>consentimento expresso</strong> do titular.</p>
+        `,
+        perguntas: [
+          {
+            q: "De acordo com a LGPD (Lei 13.709/2018), qual conduta da equipe de RH viola a proteção de dados de um candidato?",
+            opcoes: ["Solicitar consentimento expresso para manter o currículo no banco de talentos.", "Compartilhar currículos com telefone e endereço de candidatos em grupos abertos sem autorização.", "Restringir o acesso aos currículos apenas aos recrutadores responsáveis pela vaga."],
+            correta: 1
+          },
+          {
+            q: "O que o princípio da 'Necessidade' na LGPD determina durante o recrutamento?",
+            opcoes: ["Coletar o máximo possível de documentos desde a primeira inscrição.", "Coletar apenas os dados estritamente indispensáveis para a finalidade daquela etapa.", "Exigir dados bancários antes mesmo da entrevista."],
+            correta: 1
+          },
+          {
+            q: "Qual dos exemplos abaixo é classificado pela LGPD como Dado Pessoal Sensível?",
+            opcoes: ["Data de emissão do currículo.", "Informações referentes à saúde, origem racial ou convicção religiosa.", "Nome da cidade onde o candidato reside."],
+            correta: 1
+          }
+        ]
+      },
+      {
+        id: "mod6",
+        titulo: "Módulo 6: Onboarding, Cultura Organizacional & Avaliação 360°",
+        resumo: "Saiba como integrar novos colaboradores à cultura da empresa e como funciona a avaliação de desempenho 360 graus.",
+        conteudo: `
+          <p class="mb-2.5">A contratação não termina na assinatura do contrato: o processo de <strong>Onboarding (Integração)</strong> é responsável por acolher o novo colaborador, apresentar a <strong>Cultura Organizacional</strong> (Missão, Visão, Valores e Código de Conduta), explicar normas de Segurança do Trabalho (uso de EPIs e prevenção de acidentes) e designar um mentor ou padrinho na equipe.</p>
+          <p class="mb-2.5">Um bom programa de onboarding reduz a rotatividade (<em>turnover</em>) nos primeiros 90 dias, acelera a curva de aprendizagem e fortalece o sentimento de pertencimento do Jovem Aprendiz na organização.</p>
+          <p class="mb-2.5">Para acompanhar o desenvolvimento contínuo dos profissionais, as empresas modernas utilizam a <strong>Avaliação de Desempenho 360°</strong>. Diferente do modelo tradicional (em que apenas o chefe avalia o subordinado), na Avaliação 360° o colaborador recebe feedbacks estruturados de múltiplas fontes: <strong>autoavaliação, colegas de equipe (pares), gestores e clientes internos</strong>.</p>
+          <p>O objetivo da Avaliação 360° não é punitivo, mas sim identificar fortalezas e oportunidades de melhoria, embasando o <strong>PDI (Plano de Desenvolvimento Individual)</strong> com foco em comunicação, trabalho em equipe, responsabilidade e entregas.</p>
+        `,
+        perguntas: [
+          {
+            q: "Qual é o principal objetivo do programa de Onboarding (Integração) nas empresas?",
+            opcoes: ["Acolher o novo colaborador, apresentar a cultura e normas de segurança e acelerar sua adaptação.", "Aplicar provas eliminatórias após a assinatura da carteira.", "Substituir o pagamento do primeiro salário."],
+            correta: 0
+          },
+          {
+            q: "Como funciona a Avaliação de Desempenho 360°?",
+            opcoes: ["Apenas o diretor da empresa atribui uma nota secreta.", "O profissional é avaliado por múltiplas perspectivas: gestor, pares de equipe, autoavaliação e clientes.", "Avalia exclusivamente a velocidade de digitação."],
+            correta: 1
+          },
+          {
+            q: "Qual ferramenta é construída a partir dos feedbacks da Avaliação 360° para orientar o crescimento do colaborador?",
+            opcoes: ["PDI — Plano de Desenvolvimento Individual.", "Aviso Prévio Indenizado.", "Contrato de Experiência."],
+            correta: 0
+          }
+        ]
+      }
+    ];
+
+    const BETO_DICAS = {
+      mural: [
+        "No Mural Público, toda a turma acompanha em tempo real as vagas abertas (Jovem Aprendiz e CLT Padrão) e o placar de contratações das agências.",
+        "Clique no indicador de status no canto superior direito a qualquer momento para visualizar o diagnóstico da conexão com o banco de dados."
+      ],
+      candidato: [
+        "Lembre-se do Termo de Integridade: realize as 6 trilhas com atenção e sem sair da aba. Na 2ª infração o sistema aplica bloqueio automático e nota zero!",
+        "Estude a tabela comparativa entre Jovem Aprendiz (FGTS 2%, até 6h/8h, férias escolares) e CLT Padrão (FGTS 8%, 44h semanais) no Módulo 1."
+      ],
+      agencia: [
+        "Ao avaliar candidatos inscritos nas vagas da sua agência, preencha o Parecer Qualitativo da Equipe — esse feedback aparecerá no dossiê individual do aluno!",
+        "Na Avaliação 360° da Equipe, avalie com ética seus colegas de agência e registre observações construtivas sobre trabalho em equipe e entregas."
+      ],
+      docente: [
+        "Você pode clicar em '📄 Relatório Individual' na tabela de notas para visualizar e imprimir em A4 o dossiê completo de cada aprendiz com todos os pareceres.",
+        "Ao iniciar uma nova turma ou repetir a dinâmica, utilize '🔄 Reiniciar Sistema / Nova Turma' no topo do painel para zerar o ambiente com segurança."
+      ]
+    };
+
+    // =========================================================
+    // CONEXÃO BLINDADA FIREBASE (LONG POLLING + TIMEOUT + DIAGNÓSTICO)
+    // =========================================================
+    function updateStatusBadges(mode, label) {
+      const mobileEl = document.getElementById("dbStatusBadgeMobile");
+      const desktopEl = document.getElementById("dbStatusBadgeDesktop");
+      const bannerEl = document.getElementById("connectionDiagnosticBanner");
+
+      let classes = "";
+      let dot = "";
+      if (mode === "online") {
+        classes = "bg-emerald-500/25 text-emerald-100 border-emerald-300/50";
+        dot = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>`;
+        bannerEl.classList.add("hidden");
+      } else if (mode === "local") {
+        classes = "bg-amber-400/25 text-amber-100 border-amber-300/50";
+        dot = `<span class="w-2 h-2 rounded-full bg-amber-300"></span>`;
+        bannerEl.classList.remove("hidden");
+      } else {
+        classes = "bg-amber-400/20 text-amber-100 border-amber-300/40";
+        dot = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>`;
+      }
+
+      if (mobileEl) {
+        mobileEl.className = `lg:hidden px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1.5 ${classes}`;
+        mobileEl.innerHTML = `${dot}<span>${label}</span>`;
+      }
+      if (desktopEl) {
+        desktopEl.className = `hidden lg:inline-flex items-center gap-1.5 ml-1 px-3 py-1.5 rounded-full text-[11px] font-bold border hover:bg-white/20 transition cursor-pointer ${classes}`;
+        desktopEl.innerHTML = `${dot}<span>${label}</span>`;
+      }
+    }
+
+    function withTimeout(promise, ms, label) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`Tempo limite esgotado (${ms / 1000}s) em ${label}.`)), ms)
+        )
+      ]);
+    }
+
+    async function initFirebaseConnection() {
+      diagState.lastAttempt = new Date().toLocaleTimeString("pt-BR");
+      diagState.mode = "connecting";
+      updateStatusBadges("connecting", "Conectando...");
+
+      try {
+        if (!app) {
+          app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          // Força auto-detecção de Long-Polling para atravessar firewalls de Wi-Fi escolar
+          db = initializeFirestore(app, {
+            experimentalAutoDetectLongPolling: true
+          });
+        }
+
+        // 1. Tenta Auth Anônimo com timeout de 4 segundos (sem travar o Firestore se falhar)
+        try {
+          await withTimeout(signInAnonymously(auth), 4000, "Firebase Auth");
+          diagState.authStatus = "Conectado (Sessão Anônima Ativa)";
+        } catch (authErr) {
+          diagState.authStatus = `Aviso Auth: ${authErr.message} (Prosseguindo direto ao Firestore)`;
+        }
+
+        // 2. Testa leitura/listener em tempo real no Firestore com timeout de 6 segundos
+        await withTimeout(
+          new Promise((resolve, reject) => {
+            const testUnsub = onSnapshot(
+              collection(db, "agencies"),
+              () => {
+                testUnsub();
+                resolve(true);
+              },
+              (err) => {
+                testUnsub();
+                reject(err);
+              }
+            );
+          }),
+          6000,
+          "Cloud Firestore"
+        );
+
+        // Conectou com sucesso!
+        isLocalMode = false;
+        diagState.mode = "online";
+        diagState.firestoreStatus = "Conectado em Tempo Real (simulador-rh-senai)";
+        diagState.lastError = "Nenhum erro — sincronização ativa.";
+        updateStatusBadges("online", "Online (Firebase)");
+        iniciarListenersFirestore();
+      } catch (err) {
+        console.warn("Ativando Modo Local por falha/bloqueio de rede no Firebase:", err);
+        isLocalMode = true;
+        diagState.mode = "local";
+        diagState.firestoreStatus = "Sem resposta / Bloqueado pela rede";
+        diagState.lastError = `${err.code ? `[${err.code}] ` : ""}${err.message || err}`;
+        updateStatusBadges("local", "Modo Local (Offline)");
+
+        const detailEl = document.getElementById("connectionDiagnosticDetail");
+        if (detailEl) {
+          detailEl.innerHTML = `Motivo técnico: <strong>${escapeHtml(diagState.lastError)}</strong>. O sistema entrou automaticamente em <strong>Modo Local</strong> neste navegador para que a aula continue normalmente.`;
+        }
+        carregarDadosLocais();
+      }
+    }
+
+    window.reconectarFirebase = async function () {
+      unsubscribers.forEach(u => { try { u(); } catch (_) {} });
+      unsubscribers = [];
+      await initFirebaseConnection();
+    };
+
+    window.abrirModalDiagnostico = function () {
+      const box = document.getElementById("diagnosticModalContent");
+      box.innerHTML = `
+        <div class="p-3 rounded-xl ${diagState.mode === "online" ? "bg-emerald-50 border border-emerald-200 text-emerald-900" : "bg-amber-50 border border-amber-200 text-amber-950"}">
+          <strong>Status Atual:</strong> ${diagState.mode === "online" ? "🟢 Online (Sincronizado com Firestore)" : "🟡 Modo Local (Armazenamento do Navegador)"}
+        </div>
+        <div class="space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div><strong>Projeto Firebase:</strong> <code>${firebaseConfig.projectId}</code></div>
+          <div><strong>Transporte Rede:</strong> ${diagState.longPolling}</div>
+          <div><strong>Status Auth:</strong> ${escapeHtml(diagState.authStatus)}</div>
+          <div><strong>Status Firestore:</strong> ${escapeHtml(diagState.firestoreStatus)}</div>
+          <div><strong>Última Tentativa:</strong> ${diagState.lastAttempt}</div>
+          <div class="pt-1 border-t border-slate-200 text-rose-700"><strong>Detalhe/Erro:</strong> ${escapeHtml(diagState.lastError)}</div>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Dica: Se estiver no Wi-Fi da escola e aparecer <em>Tempo limite esgotado</em>, o firewall da rede institucional bloqueia servidores externos do Google Cloud. Você pode usar o 4G/roteador ou operar em Modo Local.
+        </p>
+      `;
+      document.getElementById("diagnosticModal").classList.remove("hidden");
+    };
+
+    function iniciarListenersFirestore() {
+      unsubscribers.forEach(u => { try { u(); } catch (_) {} });
+      unsubscribers = [];
+
+      const collectionsMap = [
+        { name: "agencies", key: "agencies" },
+        { name: "students", key: "students" },
+        { name: "jobs", key: "jobs" },
+        { name: "applications", key: "applications" },
+        { name: "evaluations", key: "evaluations" },
+        { name: "integrity_logs", key: "integrityLogs" }
+      ];
+
+      collectionsMap.forEach(({ name, key }) => {
+        const unsub = onSnapshot(collection(db, name), (snap) => {
+          state[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          salvarCacheLocal();
+          renderAll();
+        }, (err) => {
+          console.error(`Erro no listener ${name}:`, err);
+        });
+        unsubscribers.push(unsub);
+      });
+    }
+
+    function salvarCacheLocal() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({
+          agencies: state.agencies,
+          students: state.students,
+          jobs: state.jobs,
+          applications: state.applications,
+          evaluations: state.evaluations,
+          integrityLogs: state.integrityLogs
+        }));
+      } catch (_) {}
+    }
+
+    function carregarDadosLocais() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.agencies = parsed.agencies || [];
+          state.students = parsed.students || [];
+          state.jobs = parsed.jobs || [];
+          state.applications = parsed.applications || [];
+          state.evaluations = parsed.evaluations || [];
+          state.integrityLogs = parsed.integrityLogs || [];
+        }
+      } catch (_) {}
+
+      // Semente demonstrativa apenas se estiver 100% vazio no modo local para facilitar visualização imediata
+      if (state.agencies.length === 0) {
+        state.agencies = [
+          { id: "ag_demo_1", name: "Conecta Talentos RH", cnpj: "14.892.310/0001-44", sector: "Indústria & Logística", limit: 6, password: "" },
+          { id: "ag_demo_2", name: "Impulso Carreira SENAI", cnpj: "27.410.905/0001-19", sector: "Administração & TI", limit: 6, password: "" }
+        ];
+        state.jobs = [
+          {
+            id: "job_demo_1",
+            agencyId: "ag_demo_1",
+            agencyName: "Conecta Talentos RH",
+            title: "Jovem Aprendiz Administrativo",
+            company: "Metalúrgica Paraná S/A",
+            contractType: "Jovem Aprendiz",
+            salary: "R$ 960,00 + VT (6h/dia)",
+            keywords: "Excel, arquivo, atendimento, organização, comunicação",
+            description: "Apoio nas rotinas de arquivo digital, atendimento interno, planilhas básicas e organização documental.",
+            status: "Aberta"
+          },
+          {
+            id: "job_demo_2",
+            agencyId: "ag_demo_2",
+            agencyName: "Impulso Carreira SENAI",
+            title: "Assistente de Logística Júnior",
+            company: "TransSul Logística",
+            contractType: "CLT Padrão",
+            salary: "R$ 1.890,00 + Benefícios (8h/dia)",
+            keywords: "Excel, estoque, notas fiscais, ERP, expedição",
+            description: "Conferência de notas fiscais, controle de estoque em sistema ERP e suporte à expedição.",
+            status: "Aberta"
+          }
+        ];
+        salvarCacheLocal();
+      }
+      renderAll();
+    }
+
+    // Camada unificada de persistência (Firestore ou LocalStorage)
+    async function dbSet(colName, docId, data) {
+      if (!isLocalMode && db) {
+        await setDoc(doc(db, colName, docId), data, { merge: true });
+      } else {
+        const keyMap = {
+          agencies: "agencies",
+          students: "students",
+          jobs: "jobs",
+          applications: "applications",
+          evaluations: "evaluations",
+          integrity_logs: "integrityLogs"
+        };
+        const arr = state[keyMap[colName]];
+        const idx = arr.findIndex(item => item.id === docId);
+        if (idx >= 0) arr[idx] = { ...arr[idx], ...data, id: docId };
+        else arr.push({ ...data, id: docId });
+        salvarCacheLocal();
+        renderAll();
+      }
+    }
+
+    async function dbDelete(colName, docId) {
+      if (!isLocalMode && db) {
+        await deleteDoc(doc(db, colName, docId));
+      } else {
+        const keyMap = {
+          agencies: "agencies",
+          students: "students",
+          jobs: "jobs",
+          applications: "applications",
+          evaluations: "evaluations",
+          integrity_logs: "integrityLogs"
+        };
+        state[keyMap[colName]] = state[keyMap[colName]].filter(item => item.id !== docId);
+        salvarCacheLocal();
+        renderAll();
+      }
+    }
+
+    // =========================================================
+    // UTILITÁRIOS DE INTERFACE & MODAL CUSTOMIZADO
+    // =========================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.showModal = function (title, bodyHtml, icon = "ℹ️") {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = bodyHtml;
+      document.getElementById("modalIcon").textContent = icon;
+      document.getElementById("customModal").classList.remove("hidden");
+    };
+
+    window.closeCustomModal = function () {
+      document.getElementById("customModal").classList.add("hidden");
+    };
+
+    window.switchPortal = function (portalName, btnEl) {
+      state.currentPortal = portalName;
+      ["mural", "candidato", "agencia", "docente"].forEach(p => {
+        document.getElementById(`portal-${p}`).classList.add("hidden");
+      });
+      document.getElementById(`portal-${portalName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.remove("bg-white", "text-[#004587]", "shadow");
+        b.classList.add("bg-white/15", "text-white");
+      });
+      if (btnEl) {
+        btnEl.classList.remove("bg-white/15", "text-white");
+        btnEl.classList.add("bg-white", "text-[#004587]", "shadow");
+      }
+
+      const tags = {
+        mural: "Mural Público",
+        candidato: "Portal do Aluno",
+        agencia: "Portal da Agência",
+        docente: "Portal do Docente"
+      };
+      document.getElementById("betoPortalTag").textContent = tags[portalName] || "";
+      state.betoTipIdx = 0;
+      atualizarFalaBeto();
+      renderAll();
+    };
+
+    function atualizarFalaBeto() {
+      const list = BETO_DICAS[state.currentPortal] || BETO_DICAS.mural;
+      document.getElementById("betoSpeech").innerHTML = list[state.betoTipIdx % list.length];
+    }
+
+    window.proximaDicaBeto = function () {
+      state.betoTipIdx++;
+      atualizarFalaBeto();
+    };
+
+    // =========================================================
+    // SISTEMA ANTI-IA / ANTI-PRINT EM 2 STRIKES + CAPTURA DE TELA
+    // =========================================================
+    let lastStrikeTimestamp = 0;
+
+    function isStudentInActiveTrail() {
+      if (state.currentPortal !== "candidato") return false;
+      if (!state.loggedStudentId) return false;
+      const trailsTab = document.getElementById("cand-tab-trilhas");
+      if (!trailsTab || trailsTab.classList.contains("hidden")) return false;
+      const student = state.students.find(s => s.id === state.loggedStudentId);
+      if (!student || student.blocked) return false;
+      const completedCount = Object.keys(student.moduleGrades || {}).length;
+      return completedCount < MODULOS_TRILHA.length;
+    }
+
+    async function registrarInfracaoIntegridade(motivo) {
+      const now = Date.now();
+      if (now - lastStrikeTimestamp < 2500) return; // Evita disparo duplo simultâneo (blur + visibilitychange)
+      lastStrikeTimestamp = now;
+
+      const student = state.students.find(s => s.id === state.loggedStudentId);
+      if (!student || student.blocked) return;
+
+      const currentStrikes = (student.strikes || 0) + 1;
+      const timestampStr = new Date().toLocaleString("pt-BR");
+
+      if (currentStrikes === 1) {
+        await dbSet("students", student.id, {
+          strikes: 1,
+          lastInfraction: `${motivo} (${timestampStr})`
+        });
+        showModal(
+          "🚨 ADVERTÊNCIA DE INTEGRIDADE (STRIKE 1 DE 2)",
+          `<strong>Infração detectada:</strong> ${escapeHtml(motivo)}.<br><br>
+          É estritamente proibido sair desta aba, dividir a tela, usar ferramentas de IA ou capturar a tela durante as Trilhas de Conhecimento.<br><br>
+          <span class="text-rose-700 font-bold">ATENÇÃO: Na próxima tentativa (Strike 2/2), sua nota será ZERADA (0,0) e seu acesso será bloqueado!</span>`,
+          "⚠️"
+        );
+      } else {
+        // STRIKE 2/2: Captura evidência visual + Zera notas + Bloqueia aluno
+        let evidenceImage = "";
+        try {
+          if (window.html2canvas) {
+            const canvas = await html2canvas(document.body, { scale: 0.45, useCORS: true, logging: false });
+            evidenceImage = canvas.toDataURL("image/jpeg", 0.55);
+          }
+        } catch (_) {
+          evidenceImage = "";
+        }
+
+        const logId = `log_${student.id}_${Date.now()}`;
+        await dbSet("integrity_logs", logId, {
+          studentId: student.id,
+          studentName: student.name,
+          agencyName: student.agencyName || "Sem Agência",
+          reason: motivo,
+          timestamp: timestampStr,
+          evidenceImage: evidenceImage,
+          userAgent: navigator.userAgent
+        });
+
+        await dbSet("students", student.id, {
+          strikes: 2,
+          blocked: true,
+          blockedReason: motivo,
+          blockedAt: timestampStr,
+          moduleGrades: {},
+          trailAvg: 0
+        });
+
+        document.getElementById("lockoutReasonText").textContent =
+          `Infração registrada em ${timestampStr}: ${motivo}. Como você já possuía 1 advertência, sua atividade foi encerrada com Nota Zero (0,0).`;
+        document.getElementById("lockoutOverlay").classList.remove("hidden");
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isStudentInActiveTrail()) {
+        registrarInfracaoIntegridade("Troca de aba ou minimização do navegador durante a trilha");
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (isStudentInActiveTrail()) {
+        registrarInfracaoIntegridade("Perda de foco da janela / Divisão de tela (Split-Screen)");
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "PrintScreen" && isStudentInActiveTrail()) {
+        registrarInfracaoIntegridade("Tentativa de captura de tela (Tecla PrintScreen)");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!isStudentInActiveTrail()) return;
+      if ((e.ctrlKey || e.metaKey) && ["c", "p", "u", "s"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        registrarInfracaoIntegridade(`Atalho bloqueado (${e.ctrlKey ? "Ctrl" : "Cmd"}+${e.key.toUpperCase()})`);
+      }
+      if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "s"].includes(e.key.toLowerCase()))) {
+        e.preventDefault();
+        registrarInfracaoIntegridade("Tentativa de abrir ferramentas de inspeção / captura");
+      }
+    });
+
+    document.addEventListener("contextmenu", (e) => {
+      if (isStudentInActiveTrail()) {
+        e.preventDefault();
+        registrarInfracaoIntegridade("Abertura de menu de contexto (Botão Direito / Toque Longo)");
+      }
+    });
+
+    window.sairDoBloqueioParaMural = function () {
+      document.getElementById("lockoutOverlay").classList.add("hidden");
+      state.loggedStudentId = null;
+      switchPortal("mural", document.querySelector(".nav-btn"));
+    };
+
+    // =========================================================
+    // 1. RENDERIZAÇÃO DO MURAL PÚBLICO
+    // =========================================================
+    window.renderMural = function () {
+      document.getElementById("statAgencias").textContent = state.agencies.length;
+      document.getElementById("statVagas").textContent = state.jobs.filter(j => j.status === "Aberta").length;
+      document.getElementById("statAlunos").textContent = state.students.length;
+      document.getElementById("statContratados").textContent = state.applications.filter(a => a.status === "Contratado").length;
+
+      const filtro = document.getElementById("muralFiltroContrato").value;
+      const vagasFiltradas = state.jobs.filter(j => filtro === "TODOS" || j.contractType === filtro);
+      const grid = document.getElementById("muralVagasGrid");
+
+      if (vagasFiltradas.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs sm:text-sm text-slate-400">Nenhuma vaga publicada para este filtro no momento.</div>`;
+      } else {
+        grid.innerHTML = vagasFiltradas.map(v => {
+          const inscritos = state.applications.filter(a => a.jobId === v.id).length;
+          const badgeClass = v.contractType === "Jovem Aprendiz"
+            ? "bg-indigo-100 text-indigo-800"
+            : "bg-emerald-100 text-emerald-800";
+          return `
+            <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/70 hover:bg-white hover:shadow-md transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${badgeClass}">${escapeHtml(v.contractType)}</span>
+                  <span class="text-[11px] font-bold text-slate-500">${inscritos} inscrito(s)</span>
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-base leading-snug">${escapeHtml(v.title)}</h3>
+                <p class="text-xs font-semibold text-[#004587] mt-0.5">${escapeHtml(v.company)} • via ${escapeHtml(v.agencyName)}</p>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">${escapeHtml(v.description)}</p>
+              </div>
+              <div class="pt-2.5 border-t border-slate-200 flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-700">${escapeHtml(v.salary || "A combinar")}</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold">${escapeHtml(v.status || "Aberta")}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const agResumo = document.getElementById("muralAgenciasResumo");
+      if (state.agencies.length === 0) {
+        agResumo.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma agência cadastrada pelo docente ainda.</div>`;
+      } else {
+        agResumo.innerHTML = state.agencies.map(ag => {
+          const membros = state.students.filter(s => s.agencyId === ag.id);
+          const contratacoes = state.applications.filter(a => a.agencyId === ag.id && a.status === "Contratado");
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-[#003a70] text-sm">${escapeHtml(ag.name)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-[#004587] text-[11px] font-bold">${membros.length}/${ag.limit || 6} membros</span>
+              </div>
+              <p class="text-xs text-slate-500">Setor: ${escapeHtml(ag.sector || "Geral")} • Contratações: <strong>${contratacoes.length}</strong></p>
+              ${contratacoes.length > 0 ? `<div class="text-[11px] text-emerald-700 font-semibold pt-1">Contratados: ${contratacoes.map(c => escapeHtml(c.studentName)).join(", ")}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+      }
+    };
+
+    // =========================================================
+    // 2. PORTAL DO ALUNO (LOGIN, TRILHAS, ATS, CANDIDATURA)
+    // =========================================================
+    window.loginOrRegisterCandidato = async function () {
+      const accepted = document.getElementById("candIntegrityCheck").checked;
+      if (!accepted) {
+        showModal(
+          "Aceite Obrigatório",
+          "Antes de acessar ou cadastrar-se, você precisa ler e marcar a caixa de <strong>compromisso contra o uso de Inteligência Artificial, pesquisas externas e captura de tela</strong>.",
+          "🛡️"
+        );
+        return;
+      }
+
+      const rawId = document.getElementById("candIdInput").value.trim().replace(/\s+/g, "");
+      const pin = document.getElementById("candPinInput").value.trim();
+      const nome = document.getElementById("candNomeInput").value.trim();
+      const turma = document.getElementById("candTurmaInput").value.trim();
+      const agencyId = document.getElementById("candAgenciaInput").value;
+
+      if (!rawId || !pin) {
+        showModal("Campos Obrigatórios", "Informe sua <strong>Matrícula/CPF</strong> e sua <strong>Senha/PIN</strong>.", "⚠️");
+        return;
+      }
+
+      const existing = state.students.find(s => s.id === rawId);
+      if (existing) {
+        if (existing.pin !== pin) {
+          showModal("Senha Incorreta", "A senha informada não confere com esta matrícula. Verifique ou peça auxílio ao professor.", "🔒");
+          return;
+        }
+        state.loggedStudentId = existing.id;
+        if (existing.blocked) {
+          document.getElementById("lockoutReasonText").textContent =
+            `Seu acesso está bloqueado por infração às regras de integridade (${existing.blockedReason || "Strike 2/2"}). Solicite desbloqueio ao professor.`;
+          document.getElementById("lockoutOverlay").classList.remove("hidden");
+          return;
+        }
+      } else {
+        if (!nome || !agencyId) {
+          showModal("Primeiro Acesso", "Como é seu primeiro acesso, preencha seu <strong>Nome Completo</strong> e selecione a <strong>Agência da Equipe</strong>.", "📝");
+          return;
+        }
+        const ag = state.agencies.find(a => a.id === agencyId);
+        const membrosAtuais = state.students.filter(s => s.agencyId === agencyId).length;
+        if (ag && membrosAtuais >= (ag.limit || 6)) {
+          showModal("Agência Lotada", `A agência <strong>${escapeHtml(ag.name)}</strong> já atingiu o limite de ${ag.limit || 6} integrantes. Escolha outra agência orientada pelo professor.`, "🚫");
+          return;
+        }
+
+        const newStudent = {
+          id: rawId,
+          pin: pin,
+          name: nome,
+          turma: turma || "SENAI-2026",
+          agencyId: agencyId,
+          agencyName: ag ? ag.name : "Agência",
+          integrityAccepted: true,
+          integrityAcceptedAt: new Date().toLocaleString("pt-BR"),
+          strikes: 0,
+          blocked: false,
+          moduleGrades: {},
+          trailAvg: 0,
+          atsScore: 0,
+          cv: null,
+          teacherGrade: null
+        };
+        await dbSet("students", rawId, newStudent);
+        state.loggedStudentId = rawId;
+      }
+
+      renderCandidatoArea();
+    };
+
+    window.logoutAluno = function () {
+      state.loggedStudentId = null;
+      document.getElementById("candLoggedBox").classList.add("hidden");
+      document.getElementById("candAuthBox").classList.remove("hidden");
+    };
+
+    window.switchCandTab = function (tabName, btnEl) {
+      ["trilhas", "curriculo", "vagas", "boletim"].forEach(t => {
+        document.getElementById(`cand-tab-${t}`).classList.add("hidden");
+      });
+      document.getElementById(`cand-tab-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".cand-tab-btn").forEach(b => {
+        b.classList.remove("bg-[#004587]", "text-white", "shadow");
+        b.classList.add("bg-white", "text-slate-700", "border", "border-slate-200");
+      });
+      if (btnEl) {
+        btnEl.classList.remove("bg-white", "text-slate-700", "border", "border-slate-200");
+        btnEl.classList.add("bg-[#004587]", "text-white", "shadow");
+      }
+      renderCandidatoArea();
+    };
+
+    function renderCandidatoArea() {
+      // Atualiza select de agências no login
+      const sel = document.getElementById("candAgenciaInput");
+      const currentVal = sel.value;
+      sel.innerHTML = `<option value="">Selecione a agência...</option>` + state.agencies.map(ag => {
+        const count = state.students.filter(s => s.agencyId === ag.id).length;
+        return `<option value="${ag.id}">${escapeHtml(ag.name)} (${count}/${ag.limit || 6})</option>`;
+      }).join("");
+      if (currentVal) sel.value = currentVal;
+
+      if (!state.loggedStudentId) {
+        document.getElementById("candAuthBox").classList.remove("hidden");
+        document.getElementById("candLoggedBox").classList.add("hidden");
+        return;
+      }
+
+      const student = state.students.find(s => s.id === state.loggedStudentId);
+      if (!student) {
+        logoutAluno();
+        return;
+      }
+
+      if (student.blocked) {
+        document.getElementById("lockoutOverlay").classList.remove("hidden");
+        return;
+      }
+
+      document.getElementById("candAuthBox").classList.add("hidden");
+      document.getElementById("candLoggedBox").classList.remove("hidden");
+
+      const grades = student.moduleGrades || {};
+      const completedCount = Object.keys(grades).length;
+      const avgTrail = calcularMediaTrilhas(student);
+
+      document.getElementById("candWelcomeName").textContent = `Olá, ${student.name}!`;
+      document.getElementById("candTurmaBadge").textContent = student.turma || "SENAI";
+      document.getElementById("candAgencyBadge").textContent = student.agencyName || "Agência";
+      document.getElementById("candProgressText").textContent = `${completedCount}/${MODULOS_TRILHA.length}`;
+      document.getElementById("candAvgGradeText").textContent = avgTrail.toFixed(1);
+      document.getElementById("candAtsScoreText").textContent = `${student.atsScore || 0}/100 pts`;
+
+      const strikeBadge = document.getElementById("candStrikeBadge");
+      if ((student.strikes || 0) === 0) {
+        strikeBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+        strikeBadge.textContent = "Integridade: 0/2 (Regular)";
+      } else {
+        strikeBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800";
+        strikeBadge.textContent = `⚠️ Advertência: ${student.strikes}/2`;
+      }
+
+      // Renderizar os 6 módulos das trilhas
+      const trilhasBox = document.getElementById("trilhasContainer");
+      trilhasBox.innerHTML = MODULOS_TRILHA.map((mod, idx) => {
+        const notaMod = grades[mod.id];
+        const concluido = notaMod !== undefined;
+        return `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border ${concluido ? "border-emerald-300" : "border-slate-200"} space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0066CC]">Trilha ${idx + 1} de ${MODULOS_TRILHA.length}</span>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(mod.titulo)}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(mod.resumo)}</p>
+              </div>
+              ${concluido
+                ? `<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs shrink-0">✅ Concluído • Nota: ${Number(notaMod).toFixed(1)}</span>`
+                : `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs shrink-0">⏳ Pendente</span>`
+              }
+            </div>
+
+            <!-- Conteúdo Didático Completo -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              ${mod.conteudo}
+            </div>
+
+            <!-- Quiz Avaliativo -->
+            <div class="space-y-3 pt-1">
+              <div class="text-xs font-extrabold text-[#003a70] uppercase">📝 Verificação de Aprendizagem (3 Questões)</div>
+              ${mod.perguntas.map((perg, qIdx) => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+                  <p class="text-xs sm:text-sm font-bold text-slate-800">${qIdx + 1}. ${escapeHtml(perg.q)}</p>
+                  <div class="space-y-1.5">
+                    ${perg.opcoes.map((opt, optIdx) => `
+                      <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer p-1.5 rounded-lg hover:bg-blue-50">
+                        <input type="radio" name="${mod.id}_q${qIdx}" value="${optIdx}" ${concluido && optIdx === perg.correta ? "checked" : ""} ${concluido ? "disabled" : ""} class="mt-0.5 text-[#004587]" />
+                        <span>${escapeHtml(opt)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+
+              ${!concluido ? `
+                <button onclick="finalizarModuloTrilha('${mod.id}')" class="px-5 py-2.5 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-extrabold text-xs sm:text-sm shadow transition">
+                  ✔️ Enviar Respostas deste Módulo
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Desbloqueio do Currículo ATS
+      const lockNotice = document.getElementById("cvLockNotice");
+      if (completedCount >= MODULOS_TRILHA.length) {
+        lockNotice.className = "bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-xl text-xs sm:text-sm text-emerald-900";
+        lockNotice.innerHTML = "<strong>Parabéns!</strong> Você concluiu todas as 6 trilhas obrigatórias. Seu Currículo ATS está liberado para edição e envio às vagas!";
+      } else {
+        lockNotice.className = "bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl text-xs sm:text-sm text-amber-900";
+        lockNotice.innerHTML = `<strong>Atenção:</strong> Conclua todos os <strong>6 módulos obrigatórios</strong> (${completedCount}/6 concluídos) para desbloquear a candidatura às vagas!`;
+      }
+
+      if (student.cv) {
+        document.getElementById("cvEscolaridade").value = student.cv.escolaridade || "medio_cursando";
+        document.getElementById("cvIdiomas").value = student.cv.idiomas || "nenhum";
+        document.getElementById("cvCursos").value = student.cv.cursos || "basico";
+        document.getElementById("cvExperiencia").value = student.cv.experiencia || "primeira";
+        document.getElementById("cvKeywords").value = student.cv.keywords || "";
+        document.getElementById("cvResumo").value = student.cv.resumo || "";
+        document.getElementById("cvLgpdConsent").checked = !!student.cv.lgpdConsent;
+      }
+      previewAtsScore();
+
+      // Renderizar Vagas para Candidatura
+      const vagasList = document.getElementById("candVagasList");
+      const openJobs = state.jobs.filter(j => j.status === "Aberta");
+      if (openJobs.length === 0) {
+        vagasList.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma vaga aberta no momento.</div>`;
+      } else {
+        vagasList.innerHTML = openJobs.map(v => {
+          const isOwnAgency = v.agencyId === student.agencyId;
+          const alreadyApplied = state.applications.find(a => a.jobId === v.id && a.studentId === student.id);
+          const matchScore = calcularMatchAtsVaga(student, v);
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-[#004587]">${escapeHtml(v.contractType)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800">Aderência ATS: ${matchScore}%</span>
+                </div>
+                <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">${escapeHtml(v.title)}</h4>
+                <p class="text-xs text-[#004587] font-semibold">${escapeHtml(v.company)} • Agência: ${escapeHtml(v.agencyName)}</p>
+                <p class="text-xs text-slate-600 mt-1.5">${escapeHtml(v.description)}</p>
+              </div>
+              <div class="pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">${escapeHtml(v.salary || "")}</span>
+                ${isOwnAgency
+                  ? `<span class="text-[11px] font-bold text-slate-400">Vaga da sua própria agência</span>`
+                  : alreadyApplied
+                    ? `<span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs">✅ Inscrito (${escapeHtml(alreadyApplied.status)})</span>`
+                    : `<button onclick="candidatarVaga('${v.id}')" class="px-4 py-2 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-xs shadow">Candidatar-se</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Renderizar Boletim & Feedbacks Recebidos
+      renderBoletimAluno(student);
+    }
+
+    window.finalizarModuloTrilha = async function (modId) {
+      const student = state.students.find(s => s.id === state.loggedStudentId);
+      if (!student || student.blocked) return;
+      const mod = MODULOS_TRILHA.find(m => m.id === modId);
+      if (!mod) return;
+
+      let acertos = 0;
+      for (let i = 0; i < mod.perguntas.length; i++) {
+        const selected = document.querySelector(`input[name="${modId}_q${i}"]:checked`);
+        if (!selected) {
+          showModal("Questão em Branco", `Responda todas as ${mod.perguntas.length} questões deste módulo antes de enviar.`, "📝");
+          return;
+        }
+        if (Number(selected.value) === mod.perguntas[i].correta) acertos++;
+      }
+
+      const nota = Number(((acertos / mod.perguntas.length) * 10).toFixed(1));
+      const updatedGrades = { ...(student.moduleGrades || {}), [modId]: nota };
+      const tempStudent = { ...student, moduleGrades: updatedGrades };
+      const newAvg = calcularMediaTrilhas(tempStudent);
+
+      await dbSet("students", student.id, {
+        moduleGrades: updatedGrades,
+        trailAvg: newAvg
+      });
+
+      showModal(
+        "Módulo Concluído!",
+        `Você acertou <strong>${acertos} de ${mod.perguntas.length}</strong> questões e obteve nota <strong>${nota.toFixed(1)}</strong> neste módulo.`,
+        "🎉"
+      );
+    };
+
+    window.previewAtsScore = function () {
+      const escMap = { fundamental: 10, medio_cursando: 20, medio_completo: 30, superior: 35 };
+      const idiMap = { nenhum: 5, intermediario: 15, avancado: 25 };
+      const curMap = { basico: 10, intermediario: 20, avancado: 25 };
+      const expMap = { primeira: 5, voluntario: 10, previa: 15 };
+
+      const score =
+        (escMap[document.getElementById("cvEscolaridade").value] || 0) +
+        (idiMap[document.getElementById("cvIdiomas").value] || 0) +
+        (curMap[document.getElementById("cvCursos").value] || 0) +
+        (expMap[document.getElementById("cvExperiencia").value] || 0);
+
+      document.getElementById("cvLiveScoreBadge").textContent = `${score} / 100 pts`;
+      return score;
+    };
+
+    window.salvarCurriculoAluno = async function () {
+      const student = state.students.find(s => s.id === state.loggedStudentId);
+      if (!student) return;
+
+      const completedCount = Object.keys(student.moduleGrades || {}).length;
+      if (completedCount < MODULOS_TRILHA.length) {
+        showModal("Trilhas Incompletas", `Conclua os 6 módulos das Trilhas de Conhecimento antes de publicar seu currículo (${completedCount}/6 concluídos).`, "📚");
+        return;
+      }
+
+      const resumo = document.getElementById("cvResumo").value.trim();
+      const lgpd = document.getElementById("cvLgpdConsent").checked;
+      if (!resumo) {
+        showModal("Resumo Obrigatório", "Preencha seu Objetivo Profissional e Resumo de Competências (CHA).", "📝");
+        return;
+      }
+      if (!lgpd) {
+        showModal("Consentimento LGPD", "Marque o termo de consentimento LGPD para autorizar o uso didático do seu currículo no simulador.", "🔒");
+        return;
+      }
+
+      const atsScore = previewAtsScore();
+      const cvData = {
+        escolaridade: document.getElementById("cvEscolaridade").value,
+        idiomas: document.getElementById("cvIdiomas").value,
+        cursos: document.getElementById("cvCursos").value,
+        experiencia: document.getElementById("cvExperiencia").value,
+        keywords: document.getElementById("cvKeywords").value.trim(),
+        resumo: resumo,
+        lgpdConsent: true,
+        updatedAt: new Date().toLocaleString("pt-BR")
+      };
+
+      await dbSet("students", student.id, { cv: cvData, atsScore: atsScore });
+      showModal("Currículo Publicado!", `Seu currículo foi salvo com pontuação base ATS de <strong>${atsScore}/100 pontos</strong> e já pode ser enviado às vagas!`, "✅");
+    };
+
+    function calcularMatchAtsVaga(student, job) {
+      const base = student.atsScore || 40;
+      const jobKeys = (job.keywords || "").toLowerCase().split(",").map(k => k.trim()).filter(Boolean);
+      if (jobKeys.length === 0) return Math.min(100, base);
+
+      const candText = `${student.cv?.keywords || ""} ${student.cv?.resumo || ""}`.toLowerCase();
+      let hits = 0;
+      jobKeys.forEach(k => { if (candText.includes(k)) hits++; });
+      const bonus = Math.round((hits / jobKeys.length) * 30);
+      return Math.min(100, Math.round(base * 0.7 + bonus));
+    }
+
+    window.candidatarVaga = async function (jobId) {
+      const student = state.students.find(s => s.id === state.loggedStudentId);
+      if (!student) return;
+      if (!student.cv) {
+        showModal("Currículo Pendente", "Preencha e salve seu Currículo ATS na aba '2. Meu Currículo ATS' antes de se candidatar.", "📄");
+        return;
+      }
+      const job = state.jobs.find(j => j.id === jobId);
+      if (!job) return;
+
+      const matchScore = calcularMatchAtsVaga(student, job);
+      const appId = `app_${jobId}_${student.id}`;
+      await dbSet("applications", appId, {
+        jobId: job.id,
+        jobTitle: job.title,
+        agencyId: job.agencyId,
+        agencyName: job.agencyName,
+        studentId: student.id,
+        studentName: student.name,
+        studentAgencyName: student.agencyName,
+        atsMatch: matchScore,
+        status: "Em Triagem ATS",
+        teamFeedback: "",
+        appliedAt: new Date().toLocaleString("pt-BR")
+      });
+
+      showModal("Candidatura Enviada!", `Seu currículo foi enviado para a vaga <strong>${escapeHtml(job.title)}</strong> (${escapeHtml(job.agencyName)}) com aderência ATS de <strong>${matchScore}%</strong>.`, "🚀");
+    };
+
+    function renderBoletimAluno(student) {
+      const box = document.getElementById("candBoletimContainer");
+      const notas = calcularNotasConsolidadas(student);
+      const apps = state.applications.filter(a => a.studentId === student.id);
+      const peerEvals = state.evaluations.filter(e => e.targetStudentId === student.id);
+
+      box.innerHTML = `
+        <h3 class="text-base sm:text-lg font-extrabold text-[#003a70]">📊 Meu Boletim Individual & Pareceres Recebidos</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="text-[11px] font-bold text-slate-500 block">Trilhas (40%)</span>
+            <span class="text-xl font-black text-[#004587]">${notas.trailAvg.toFixed(1)}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+            <span class="text-[11px] font-bold text-slate-500 block">Avaliação Pares (30%)</span>
+            <span class="text-xl font-black text-indigo-700">${notas.peerAvg.toFixed(1)}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+            <span class="text-[11px] font-bold text-slate-500 block">Nota Docente (30%)</span>
+            <span class="text-xl font-black text-purple-700">${notas.teacherGrade !== null ? notas.teacherGrade.toFixed(1) : "Pendente"}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-[11px] font-bold text-slate-500 block">Média Final 360°</span>
+            <span class="text-xl font-black text-emerald-700">${notas.finalAvg.toFixed(1)}</span>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <h4 class="text-xs font-extrabold uppercase text-slate-600">Minhas Candidaturas & Retorno das Agências</h4>
+          ${apps.length === 0
+            ? `<p class="text-xs text-slate-400">Você ainda não se candidatou a nenhuma vaga.</p>`
+            : apps.map(a => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
+                <div class="flex justify-between font-bold">
+                  <span>${escapeHtml(a.jobTitle)} (${escapeHtml(a.agencyName)})</span>
+                  <span class="text-[#004587]">${escapeHtml(a.status)}</span>
+                </div>
+                ${a.teamFeedback ? `<p class="text-slate-600"><strong>Parecer da Agência:</strong> ${escapeHtml(a.teamFeedback)}</p>` : ""}
+              </div>
+            `).join("")}
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <h4 class="text-xs font-extrabold uppercase text-slate-600">Feedbacks 360° da Equipe</h4>
+          ${peerEvals.length === 0
+            ? `<p class="text-xs text-slate-400">Nenhuma avaliação de pares registrada ainda.</p>`
+            : peerEvals.map(e => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                <div class="font-bold text-slate-800">Nota Recebida: ${Number(e.score).toFixed(1)} / 10</div>
+                <p class="text-slate-600 mt-0.5">${escapeHtml(e.comment || "Sem observações adicionais.")}</p>
+              </div>
+            `).join("")}
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 3. PORTAL DA AGÊNCIA (EQUIPES DE RH)
+    // =========================================================
+    window.loginOrSetAgencyPassword = async function () {
+      const agId = document.getElementById("agSelectLogin").value;
+      const pass = document.getElementById("agPasswordLogin").value.trim();
+      if (!agId || !pass) {
+        showModal("Dados Incompletos", "Selecione sua agência e informe a senha da equipe.", "⚠️");
+        return;
+      }
+      const ag = state.agencies.find(a => a.id === agId);
+      if (!ag) return;
+
+      if (!ag.password) {
+        await dbSet("agencies", ag.id, { password: pass });
+        showModal("Senha Definida!", `Senha da equipe cadastrada com sucesso para a agência <strong>${escapeHtml(ag.name)}</strong>.`, "🔑");
+      } else if (ag.password !== pass) {
+        showModal("Senha Incorreta", "A senha digitada não confere com a senha desta agência.", "🔒");
+        return;
+      }
+
+      state.loggedAgencyId = ag.id;
+      renderAgenciaArea();
+    };
+
+    window.logoutAgencia = function () {
+      state.loggedAgencyId = null;
+      document.getElementById("agLoggedBox").classList.add("hidden");
+      document.getElementById("agAuthBox").classList.remove("hidden");
+    };
+
+    window.publicarVagaAgencia = async function () {
+      const ag = state.agencies.find(a => a.id === state.loggedAgencyId);
+      if (!ag) return;
+
+      const title = document.getElementById("vagaTituloInput").value.trim();
+      const company = document.getElementById("vagaEmpresaInput").value.trim();
+      const contractType = document.getElementById("vagaContratoInput").value;
+      const salary = document.getElementById("vagaSalarioInput").value.trim();
+      const keywords = document.getElementById("vagaKeywordsInput").value.trim();
+      const description = document.getElementById("vagaDescInput").value.trim();
+
+      if (!title || !company || !description) {
+        showModal("Campos Obrigatórios", "Informe o <strong>Título do Cargo</strong>, <strong>Empresa Cliente</strong> e <strong>Atividades/Requisitos</strong>.", "📝");
+        return;
+      }
+
+      const jobId = `job_${Date.now()}`;
+      await dbSet("jobs", jobId, {
+        agencyId: ag.id,
+        agencyName: ag.name,
+        title,
+        company,
+        contractType,
+        salary: salary || "A combinar",
+        keywords,
+        description,
+        status: "Aberta",
+        createdAt: new Date().toLocaleString("pt-BR")
+      });
+
+      document.getElementById("vagaTituloInput").value = "";
+      document.getElementById("vagaEmpresaInput").value = "";
+      document.getElementById("vagaSalarioInput").value = "";
+      document.getElementById("vagaKeywordsInput").value = "";
+      document.getElementById("vagaDescInput").value = "";
+      showModal("Vaga Publicada!", `A oportunidade <strong>${escapeHtml(title)}</strong> já está visível no Mural Público!`, "🚀");
+    };
+
+    window.atualizarCandidaturaAgencia = async function (appId, newStatus) {
+      const noteInput = document.getElementById(`note_${appId}`);
+      const feedback = noteInput ? noteInput.value.trim() : "";
+      await dbSet("applications", appId, {
+        status: newStatus,
+        teamFeedback: feedback,
+        updatedAt: new Date().toLocaleString("pt-BR")
+      });
+      showModal("Parecer Registrado!", `Status atualizado para <strong>${escapeHtml(newStatus)}</strong> com parecer salvo no dossiê do candidato.`, "✅");
+    };
+
+    window.salvarAvaliacao360Equipe = async function (targetId) {
+      const ag = state.agencies.find(a => a.id === state.loggedAgencyId);
+      if (!ag) return;
+
+      const scoreEl = document.getElementById(`peer_score_${targetId}`);
+      const commentEl = document.getElementById(`peer_comment_${targetId}`);
+      const score = Number(scoreEl.value);
+      const comment = commentEl.value.trim();
+
+      if (isNaN(score) || score < 0 || score > 10) {
+        showModal("Nota Inválida", "Informe uma nota numérica entre 0,0 e 10,0.", "⚠️");
+        return;
+      }
+      if (!comment) {
+        showModal("Parecer Obrigatório", "Registre uma breve observação qualitativa da equipe sobre o desempenho do integrante.", "📝");
+        return;
+      }
+
+      const evalId = `eval_${ag.id}_${targetId}`;
+      await dbSet("evaluations", evalId, {
+        agencyId: ag.id,
+        agencyName: ag.name,
+        targetStudentId: targetId,
+        score: score,
+        comment: comment,
+        updatedAt: new Date().toLocaleString("pt-BR")
+      });
+
+      showModal("Avaliação 360° Salva!", "A nota e o parecer qualitativo da equipe foram registrados no boletim e no dossiê individual do aluno.", "🤝");
+    };
+
+    function renderAgenciaArea() {
+      const sel = document.getElementById("agSelectLogin");
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">Selecione sua agência...</option>` + state.agencies.map(ag =>
+        `<option value="${ag.id}">${escapeHtml(ag.name)} (${escapeHtml(ag.sector || "Geral")})</option>`
+      ).join("");
+      if (cur) sel.value = cur;
+
+      if (!state.loggedAgencyId) {
+        document.getElementById("agAuthBox").classList.remove("hidden");
+        document.getElementById("agLoggedBox").classList.add("hidden");
+        return;
+      }
+
+      const ag = state.agencies.find(a => a.id === state.loggedAgencyId);
+      if (!ag) {
+        logoutAgencia();
+        return;
+      }
+
+      document.getElementById("agAuthBox").classList.add("hidden");
+      document.getElementById("agLoggedBox").classList.remove("hidden");
+
+      const membros = state.students.filter(s => s.agencyId === ag.id);
+      document.getElementById("agLoggedTitle").textContent = `${ag.name} ${ag.cnpj ? `• CNPJ: ${ag.cnpj}` : ""}`;
+      document.getElementById("agLoggedMeta").textContent = `Consultores vinculados: ${membros.length}/${ag.limit || 6} • Setor: ${ag.sector || "Geral"}`;
+
+      // Triagem de Candidatos por Vaga da Agência
+      const myJobs = state.jobs.filter(j => j.agencyId === ag.id);
+      const triagemBox = document.getElementById("agVagasTriagemContainer");
+      if (myJobs.length === 0) {
+        triagemBox.innerHTML = `<p class="text-xs text-slate-400">Sua agência ainda não publicou vagas.</p>`;
+      } else {
+        triagemBox.innerHTML = myJobs.map(v => {
+          const apps = state.applications
+            .filter(a => a.jobId === v.id)
+            .sort((a, b) => (b.atsMatch || 0) - (a.atsMatch || 0));
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(v.title)}</span>
+                  <span class="text-xs text-slate-500"> • ${escapeHtml(v.company)} (${escapeHtml(v.contractType)})</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-[#004587] text-xs font-bold">${apps.length} candidato(s)</span>
+              </div>
+              ${apps.length === 0
+                ? `<p class="text-xs text-slate-400">Aguardando inscrições de candidatos...</p>`
+                : apps.map(a => `
+                  <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong class="text-xs sm:text-sm text-slate-900">${escapeHtml(a.studentName)}</strong>
+                        <span class="text-xs text-slate-500"> (${escapeHtml(a.studentAgencyName || "")})</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-extrabold text-[11px]">ATS: ${a.atsMatch || 0}%</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHtml(a.status)}</span>
+                      </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input type="text" id="note_${a.id}" value="${escapeHtml(a.teamFeedback || "")}" placeholder="Anotação / Parecer da entrevista (postura, comunicação, perfil)..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                      <div class="flex gap-1.5">
+                        <button onclick="atualizarCandidaturaAgencia('${a.id}', 'Entrevistado')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs">Entrevistar</button>
+                        <button onclick="atualizarCandidaturaAgencia('${a.id}', 'Contratado')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Contratar</button>
+                        <button onclick="atualizarCandidaturaAgencia('${a.id}', 'Feedback Enviado')" class="px-3 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white font-bold text-xs">Feedback</button>
+                      </div>
+                    </div>
+                  </div>
+                `).join("")}
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Avaliação 360° da Equipe
+      const peerBox = document.getElementById("agPeerEvalList");
+      if (membros.length === 0) {
+        peerBox.innerHTML = `<p class="text-xs text-slate-400">Nenhum aluno vinculado a esta agência ainda.</p>`;
+      } else {
+        peerBox.innerHTML = membros.map(m => {
+          const existingEval = state.evaluations.find(e => e.agencyId === ag.id && e.targetStudentId === m.id);
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col md:flex-row md:items-center gap-3">
+              <div class="md:w-1/4">
+                <div class="font-extrabold text-slate-900 text-xs sm:text-sm">${escapeHtml(m.name)}</div>
+                <div class="text-[11px] text-slate-500">Matrícula: ${escapeHtml(m.id)}</div>
+              </div>
+              <div class="w-28">
+                <label class="block text-[10px] font-bold text-slate-500">Nota (0 a 10)</label>
+                <input type="number" id="peer_score_${m.id}" min="0" max="10" step="0.5" value="${existingEval ? existingEval.score : ""}" placeholder="0 a 10" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+              </div>
+              <div class="flex-1">
+                <label class="block text-[10px] font-bold text-slate-500">Parecer / Anotação Qualitativa da Equipe *</label>
+                <input type="text" id="peer_comment_${m.id}" value="${existingEval ? escapeHtml(existingEval.comment) : ""}" placeholder="Ex: Excelente postura ética, proativo na triagem ATS e colaborativo..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+              </div>
+              <button onclick="salvarAvaliacao360Equipe('${m.id}')" class="px-4 py-2 rounded-xl bg-[#004587] hover:bg-[#003366] text-white font-bold text-xs shrink-0 self-end md:self-center">
+                Salvar 360°
+              </button>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    // =========================================================
+    // 4. PORTAL DO DOCENTE (AUDITORIA, RESET, DOSSIÊ INDIVIDUAL)
+    // =========================================================
+    window.loginProfessor = function () {
+      const pass = document.getElementById("profPasswordInput").value.trim();
+      if (pass !== PROF_PASS) {
+        showModal("Acesso Negado", "Senha institucional do docente incorreta.", "🔒");
+        return;
+      }
+      state.loggedProf = true;
+      document.getElementById("profPasswordInput").value = "";
+      renderDocenteArea();
+    };
+
+    window.logoutProfessor = function () {
+      state.loggedProf = false;
+      document.getElementById("profLoggedBox").classList.add("hidden");
+      document.getElementById("profAuthBox").classList.remove("hidden");
+    };
+
+    window.criarAgenciaProfessor = async function () {
+      const name = document.getElementById("profNewAgName").value.trim();
+      const cnpj = document.getElementById("profNewAgCnpj").value.trim();
+      const sector = document.getElementById("profNewAgSector").value.trim();
+      const limit = Number(document.getElementById("profNewAgLimit").value) || 6;
+
+      if (!name) {
+        showModal("Nome Obrigatório", "Digite o nome da nova agência da turma.", "🏢");
+        return;
+      }
+
+      const id = `ag_${Date.now()}`;
+      await dbSet("agencies", id, {
+        name,
+        cnpj: cnpj || "00.000.000/0001-00",
+        sector: sector || "Geral",
+        limit,
+        password: ""
+      });
+
+      document.getElementById("profNewAgName").value = "";
+      document.getElementById("profNewAgCnpj").value = "";
+      document.getElementById("profNewAgSector").value = "";
+      showModal("Agência Criada!", `A agência <strong>${escapeHtml(name)}</strong> já está disponível para seleção dos alunos.`, "✅");
+    };
+
+    window.excluirAgenciaProfessor = async function (agId) {
+      await dbDelete("agencies", agId);
+    };
+
+    window.salvarNotaDocente = async function (studentId) {
+      const inp = document.getElementById(`prof_grade_${studentId}`);
+      const val = Number(inp.value);
+      if (isNaN(val) || val < 0 || val > 10) {
+        showModal("Nota Inválida", "Digite uma nota entre 0,0 e 10,0.", "⚠️");
+        return;
+      }
+      await dbSet("students", studentId, { teacherGrade: val });
+      showModal("Nota Lançada!", "A avaliação do docente foi atualizada na média final 360°.", "✅");
+    };
+
+    window.desbloquearAlunoProfessor = async function (studentId) {
+      await dbSet("students", studentId, {
+        blocked: false,
+        strikes: 0,
+        blockedReason: ""
+      });
+      showModal("Aluno Desbloqueado!", "O acesso do aprendiz foi restaurado e os strikes foram zerados para retomada da atividade.", "🔓");
+    };
+
+    window.verEvidenciaIntegridade = function (studentId) {
+      const log = state.integrityLogs
+        .filter(l => l.studentId === studentId)
+        .sort((a, b) => (b.id > a.id ? 1 : -1))[0];
+      const student = state.students.find(s => s.id === studentId);
+
+      document.getElementById("evidenceDetailsBox").innerHTML = `
+        <div><strong>Aluno:</strong> ${escapeHtml(student?.name || log?.studentName || studentId)} (Matrícula: ${escapeHtml(studentId)})</div>
+        <div><strong>Agência:</strong> ${escapeHtml(student?.agencyName || log?.agencyName || "-")}</div>
+        <div><strong>Motivo do Bloqueio:</strong> ${escapeHtml(log?.reason || student?.blockedReason || "Infração de integridade (2 Strikes)")}</div>
+        <div><strong>Data/Hora:</strong> ${escapeHtml(log?.timestamp || student?.blockedAt || "-")}</div>
+      `;
+
+      const visualBox = document.getElementById("evidenceVisualContainer");
+      if (log && log.evidenceImage) {
+        visualBox.innerHTML = `<img src="${log.evidenceImage}" alt="Captura de tela no momento da infração" class="max-h-96 mx-auto rounded-lg shadow" />`;
+      } else {
+        visualBox.innerHTML = `<div class="p-6 text-xs text-slate-600">Captura gráfica não suportada pelo navegador do dispositivo, mas o evento foi auditado via metadados do sistema (${escapeHtml(log?.userAgent || "Navegador Móvel/Desktop")}).</div>`;
+      }
+
+      document.getElementById("evidenceModal").classList.remove("hidden");
+    };
+
+    // Relatório Individual / Dossiê Completo do Aluno (Imprimível em A4)
+    window.abrirRelatorioIndividual = function (studentId) {
+      const s = state.students.find(st => st.id === studentId);
+      if (!s) return;
+
+      const notas = calcularNotasConsolidadas(s);
+      const apps = state.applications.filter(a => a.studentId === s.id);
+      const peerEvals = state.evaluations.filter(e => e.targetStudentId === s.id);
+      const logs = state.integrityLogs.filter(l => l.studentId === s.id);
+
+      document.getElementById("studentReportBody").innerHTML = `
+        <div class="border-b-2 border-[#004587] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black uppercase tracking-wider text-[#004587]">SENAI • Serviço Nacional de Aprendizagem Industrial</div>
+            <h2 class="text-xl font-black text-slate-900 mt-0.5">Dossiê Individual de Desempenho — Simulador de RH</h2>
+            <p class="text-xs text-slate-500">Emitido em ${new Date().toLocaleString("pt-BR")}</p>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-800">
+            Média Final 360°: <span class="text-[#004587] text-base">${notas.finalAvg.toFixed(1)}</span>
+          </div>
+        </div>
+
+        <!-- Identificação -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+          <div><span class="text-slate-400 block font-bold">Aprendiz</span><strong class="text-slate-900">${escapeHtml(s.name)}</strong></div>
+          <div><span class="text-slate-400 block font-bold">Matrícula / ID</span><strong class="text-slate-900">${escapeHtml(s.id)}</strong></div>
+          <div><span class="text-slate-400 block font-bold">Turma</span><strong class="text-slate-900">${escapeHtml(s.turma || "-")}</strong></div>
+          <div><span class="text-slate-400 block font-bold">Agência RH</span><strong class="text-slate-900">${escapeHtml(s.agencyName || "-")}</strong></div>
+        </div>
+
+        <!-- Composição de Notas -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-[#004587] mb-2">1. Composição da Nota Final 360°</h3>
+          <div class="grid grid-cols-4 gap-2 text-center text-xs">
+            <div class="p-3 rounded-xl border border-slate-200">
+              <span class="text-slate-500 block">Trilhas (40%)</span>
+              <strong class="text-base text-slate-900">${notas.trailAvg.toFixed(1)}</strong>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200">
+              <span class="text-slate-500 block">Pares (30%)</span>
+              <strong class="text-base text-slate-900">${notas.peerAvg.toFixed(1)}</strong>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200">
+              <span class="text-slate-500 block">Docente (30%)</span>
+              <strong class="text-base text-slate-900">${notas.teacherGrade !== null ? notas.teacherGrade.toFixed(1) : "0.0"}</strong>
+            </div>
+            <div class="p-3 rounded-xl border border-blue-300 bg-blue-50">
+              <span class="text-[#004587] font-bold block">Média Final</span>
+              <strong class="text-base text-[#004587]">${notas.finalAvg.toFixed(1)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desempenho por Módulo -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-[#004587] mb-2">2. Aproveitamento nas Trilhas de Conhecimento</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            ${MODULOS_TRILHA.map(m => {
+              const g = (s.moduleGrades || {})[m.id];
+              return `
+                <div class="p-2.5 rounded-lg border border-slate-200 flex justify-between items-center">
+                  <span class="truncate pr-2">${escapeHtml(m.titulo)}</span>
+                  <strong class="${g !== undefined ? "text-emerald-700" : "text-slate-400"}">${g !== undefined ? Number(g).toFixed(1) : "Pendente"}</strong>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Currículo ATS -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-[#004587] mb-2">3. Currículo Estruturado & Score ATS (${s.atsScore || 0}/100 pts)</h3>
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
+            ${s.cv
+              ? `<div><strong>Palavras-chave:</strong> ${escapeHtml(s.cv.keywords || "-")}</div>
+                 <div><strong>Resumo CHA:</strong> ${escapeHtml(s.cv.resumo || "-")}</div>`
+              : `<span class="text-slate-400">Currículo ainda não preenchido pelo aluno.</span>`
+            }
+          </div>
+        </div>
+
+        <!-- Avaliações e Anotações das Equipes -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-[#004587] mb-2">4. Pareceres & Anotações Recebidas das Equipes</h3>
+          <div class="space-y-2 text-xs">
+            ${peerEvals.map(e => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <strong>[Coavaliação 360° • ${escapeHtml(e.agencyName)}] Nota ${Number(e.score).toFixed(1)}:</strong> ${escapeHtml(e.comment)}
+              </div>
+            `).join("")}
+            ${apps.filter(a => a.teamFeedback).map(a => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <strong>[Processo Seletivo • ${escapeHtml(a.agencyName)} • ${escapeHtml(a.status)}]:</strong> ${escapeHtml(a.teamFeedback)}
+              </div>
+            `).join("")}
+            ${peerEvals.length === 0 && apps.filter(a => a.teamFeedback).length === 0
+              ? `<p class="text-slate-400">Nenhuma anotação qualitativa registrada pelas equipes até o momento.</p>`
+              : ""}
+          </div>
+        </div>
+
+        <!-- Histórico de Integridade -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-[#004587] mb-2">5. Registro de Integridade Acadêmica</h3>
+          <div class="p-3 rounded-xl border ${s.blocked || logs.length > 0 ? "border-rose-300 bg-rose-50 text-rose-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"} text-xs">
+            ${logs.length === 0 && !s.blocked
+              ? "✅ Nenhuma ocorrência de violação registrada. Termo Anti-IA aceito em " + escapeHtml(s.integrityAcceptedAt || "-")
+              : `⚠️ Ocorrências registradas (${logs.length}): ` + logs.map(l => `${escapeHtml(l.reason)} em ${escapeHtml(l.timestamp)}`).join(" | ")
+            }
+          </div>
+        </div>
+      `;
+
+      document.getElementById("studentReportModal").classList.remove("hidden");
+    };
+
+    // Modal & Execução do Reset Total do Sistema
+    window.abrirModalResetSistema = function () {
+      document.getElementById("resetConfirmPasswordInput").value = "";
+      document.getElementById("resetSystemModal").classList.remove("hidden");
+    };
+
+    window.fecharModalResetSistema = function () {
+      document.getElementById("resetSystemModal").classList.add("hidden");
+    };
+
+    window.executarResetTotalSistema = async function () {
+      const pass = document.getElementById("resetConfirmPasswordInput").value.trim();
+      if (pass !== PROF_PASS) {
+        showModal("Senha Incorreta", "A senha mestra digitada não confere. O reset foi cancelado por segurança.", "🔒");
+        return;
+      }
+
+      const btn = document.getElementById("btnConfirmarResetTotal");
+      btn.disabled = true;
+      btn.textContent = "Limpando banco de dados...";
+
+      try {
+        if (!isLocalMode && db) {
+          const cols = ["agencies", "students", "jobs", "applications", "evaluations", "integrity_logs"];
+          for (const c of cols) {
+            const snap = await getDocs(collection(db, c));
+            for (const d of snap.docs) {
+              await deleteDoc(doc(db, c, d.id));
+            }
+          }
+        }
+        localStorage.removeItem(LOCAL_KEY);
+        state.agencies = [];
+        state.students = [];
+        state.jobs = [];
+        state.applications = [];
+        state.evaluations = [];
+        state.integrityLogs = [];
+        state.loggedStudentId = null;
+        state.loggedAgencyId = null;
+
+        fecharModalResetSistema();
+        renderAll();
+        showModal("Sistema Reiniciado!", "Todos os registros da turma anterior foram removidos. O ambiente está limpo para começar uma nova atividade!", "✨");
+      } catch (err) {
+        showModal("Erro ao Limpar", `Não foi possível concluir a limpeza completa: ${escapeHtml(err.message)}`, "⚠️");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🗑️ Confirmar Limpeza Total";
+      }
+    };
+
+    window.exportarNotasCSV = function () {
+      const headers = ["Matricula", "Nome", "Turma", "Agencia", "Strikes", "Bloqueado", "ATS_Score", "Media_Trilhas", "Media_Pares", "Nota_Docente", "Media_Final"];
+      const rows = state.students.map(s => {
+        const n = calcularNotasConsolidadas(s);
+        return [
+          `"${s.id}"`,
+          `"${s.name}"`,
+          `"${s.turma || ""}"`,
+          `"${s.agencyName || ""}"`,
+          s.strikes || 0,
+          s.blocked ? "SIM" : "NAO",
+          s.atsScore || 0,
+          n.trailAvg.toFixed(1),
+          n.peerAvg.toFixed(1),
+          n.teacherGrade !== null ? n.teacherGrade.toFixed(1) : "0.0",
+          n.finalAvg.toFixed(1)
+        ].join(";");
+      });
+
+      const csvContent = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `boletim_simulador_rh_senai_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    function renderDocenteArea() {
+      if (!state.loggedProf) {
+        document.getElementById("profAuthBox").classList.remove("hidden");
+        document.getElementById("profLoggedBox").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("profAuthBox").classList.add("hidden");
+      document.getElementById("profLoggedBox").classList.remove("hidden");
+
+      // Alunos Bloqueados (2 Strikes)
+      const blockedStudents = state.students.filter(s => s.blocked);
+      document.getElementById("profBlockedCountBadge").textContent = `${blockedStudents.length} bloqueado(s)`;
+      const blockedList = document.getElementById("profBlockedList");
+
+      if (blockedStudents.length === 0) {
+        blockedList.innerHTML = `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 p-3 rounded-xl font-semibold">✅ Nenhum aluno bloqueado por violação de integridade no momento.</div>`;
+      } else {
+        blockedList.innerHTML = blockedStudents.map(s => `
+          <div class="p-3.5 rounded-xl bg-white border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs">
+              <strong class="text-rose-900 text-sm">${escapeHtml(s.name)}</strong> (Matrícula: ${escapeHtml(s.id)} • ${escapeHtml(s.agencyName || "")})
+              <div class="text-rose-700 mt-0.5">Motivo: ${escapeHtml(s.blockedReason || "Strike 2/2")} • ${escapeHtml(s.blockedAt || "")}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="verEvidenciaIntegridade('${s.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold text-xs">
+                📸 Ver Evidência / Print
+              </button>
+              <button onclick="desbloquearAlunoProfessor('${s.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow">
+                🔓 Desbloquear Aluno
+              </button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Agências Cadastradas
+      const agGrid = document.getElementById("profAgenciasGrid");
+      agGrid.innerHTML = state.agencies.map(ag => {
+        const count = state.students.filter(s => s.agencyId === ag.id).length;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div>
+              <div class="font-extrabold text-sm text-[#003a70]">${escapeHtml(ag.name)}</div>
+              <div class="text-[11px] text-slate-500">Setor: ${escapeHtml(ag.sector || "Geral")} • ${count}/${ag.limit || 6} alunos</div>
+            </div>
+            <button onclick="excluirAgenciaProfessor('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs">Excluir</button>
+          </div>
+        `;
+      }).join("");
+
+      // Boletim Consolidado
+      const tbody = document.getElementById("profNotasTableBody");
+      if (state.students.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">Nenhum aprendiz cadastrado ainda.</td></tr>`;
+      } else {
+        tbody.innerHTML = state.students.map(s => {
+          const n = calcularNotasConsolidadas(s);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3">
+                <div class="font-bold text-slate-900">${escapeHtml(s.name)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(s.id)} • ${escapeHtml(s.turma || "")}</div>
+              </td>
+              <td class="p-3 text-xs font-semibold text-slate-700">${escapeHtml(s.agencyName || "-")}</td>
+              <td class="p-3">
+                ${s.blocked
+                  ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">🚫 Bloqueado</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">${s.strikes || 0}/2 Strikes</span>`
+                }
+              </td>
+              <td class="p-3 font-bold text-xs">${s.atsScore || 0} pts</td>
+              <td class="p-3 font-bold text-xs">${n.trailAvg.toFixed(1)}</td>
+              <td class="p-3 font-bold text-xs">${n.peerAvg.toFixed(1)}</td>
+              <td class="p-3">
+                <div class="flex items-center gap-1">
+                  <input type="number" id="prof_grade_${s.id}" min="0" max="10" step="0.5" value="${s.teacherGrade !== null && s.teacherGrade !== undefined ? s.teacherGrade : ""}" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs" />
+                  <button onclick="salvarNotaDocente('${s.id}')" class="px-2 py-1 rounded-lg bg-[#004587] text-white font-bold text-[11px]">OK</button>
+                </div>
+              </td>
+              <td class="p-3 font-black text-sm text-[#004587]">${n.finalAvg.toFixed(1)}</td>
+              <td class="p-3 text-right">
+                <button onclick="abrirRelatorioIndividual('${s.id}')" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#004587] font-bold text-xs border border-blue-200">
+                  📄 Relatório Individual
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    // =========================================================
+    // CÁLCULO DE MÉDIAS CONSOLIDADAS (360°)
+    // =========================================================
+    function calcularMediaTrilhas(student) {
+      if (student.blocked) return 0;
+      const grades = Object.values(student.moduleGrades || {});
+      if (grades.length === 0) return 0;
+      const sum = grades.reduce((acc, v) => acc + Number(v), 0);
+      return sum / MODULOS_TRILHA.length;
+    }
+
+    function calcularNotasConsolidadas(student) {
+      const trailAvg = calcularMediaTrilhas(student);
+      const evals = state.evaluations.filter(e => e.targetStudentId === student.id);
+      const peerAvg = evals.length > 0
+        ? evals.reduce((acc, e) => acc + Number(e.score), 0) / evals.length
+        : 0;
+      const teacherGrade = (student.teacherGrade !== null && student.teacherGrade !== undefined)
+        ? Number(student.teacherGrade)
+        : null;
+      const finalAvg = (trailAvg * 0.4) + (peerAvg * 0.3) + ((teacherGrade || 0) * 0.3);
+      return { trailAvg, peerAvg, teacherGrade, finalAvg };
+    }
+
+    function renderAll() {
+      renderMural();
+      renderCandidatoArea();
+      renderAgenciaArea();
+      renderDocenteArea();
+    }
+
+    // Inicialização ao carregar a página
+    window.addEventListener("DOMContentLoaded", () => {
+      initFirebaseConnection();
+    });
+  </script>
+</body>
+</html>

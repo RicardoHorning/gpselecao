@@ -33,15 +33,20 @@
       user-select: none;
     }
 
-    /* Formatação exclusiva para Impressão / PDF A4 do Dossiê Individual */
+    /* Formatação exclusiva para Impressão / PDF A4 (Dossiê Individual e Relatório de Equipe) */
     @media print {
       body * {
         visibility: hidden !important;
       }
-      #dossierModal, #dossierModal * {
+      body.printing-individual #dossierModal,
+      body.printing-individual #dossierModal * {
         visibility: visible !important;
       }
-      #dossierModal {
+      body.printing-team #teamReportModal,
+      body.printing-team #teamReportModal * {
+        visibility: visible !important;
+      }
+      #dossierModal, #teamReportModal {
         position: absolute !important;
         left: 0 !important;
         top: 0 !important;
@@ -52,13 +57,13 @@
         box-shadow: none !important;
         overflow: visible !important;
       }
-      #dossierPrintableSheet {
+      #dossierPrintableSheet, #teamPrintableSheet {
         box-shadow: none !important;
         border: none !important;
         max-width: 100% !important;
         width: 100% !important;
         margin: 0 !important;
-        padding: 12mm !important;
+        padding: 10mm !important;
       }
       .no-print {
         display: none !important;
@@ -454,7 +459,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Escolaridade / Nível de Ensino *</label>
-                  <select id="cvNivelEnsino" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+                  <select id="cvNivelEnsino" onchange="renderDraftCursosAndIdiomas()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
                     <option value="Ensino Fundamental">Ensino Fundamental (Cursando/Concluído)</option>
                     <option value="Ensino Médio Cursando">Ensino Médio Cursando</option>
                     <option value="Ensino Médio Completo">Ensino Médio Completo</option>
@@ -537,12 +542,12 @@
               <div class="space-y-3">
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Competências Técnicas e Comportamentais (Matriz CHA) *</label>
-                  <input type="text" id="cvCompetencias" placeholder="Ex: Pacote Office, organização documental, comunicação assertiva, proatividade"
+                  <input type="text" id="cvCompetencias" oninput="renderDraftCursosAndIdiomas()" placeholder="Ex: Pacote Office, organização documental, comunicação assertiva, proatividade"
                     class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Experiências, Voluntariado ou Projetos Escolares *</label>
-                  <textarea id="cvResumo" rows="3" placeholder="Descreva projetos práticos no SENAI, feiras tecnológicas, monitoria ou experiências anteriores..."
+                  <textarea id="cvResumo" rows="3" oninput="renderDraftCursosAndIdiomas()" placeholder="Descreva projetos práticos no SENAI, feiras tecnológicas, monitoria ou experiências anteriores..."
                     class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm"></textarea>
                 </div>
               </div>
@@ -808,40 +813,72 @@
     </section>
 
     <!-- ===================================================================
-         PORTAL 4: PORTAL DO DOCENTE (SENHA: SENAI2026)
+         PORTAL 4: PORTAL DO DOCENTE (MÚLTIPLOS PROFESSORES + EDITAR/EXCLUIR EQUIPES + RELATÓRIOS A4)
     ==================================================================== -->
     <section id="section-docente" class="hidden fade-in space-y-5">
 
-      <!-- Tela de Login do Docente -->
-      <div id="docenteLoginCard" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-md mx-auto space-y-4">
-        <div class="flex items-center gap-3 text-[#003366]">
-          <div class="w-10 h-10 rounded-xl bg-blue-100 text-[#004785] flex items-center justify-center text-lg">
-            <i class="fa-solid fa-lock"></i>
+      <!-- Tela de Login Multi-Docente -->
+      <div id="docenteLoginCard" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-2xl mx-auto space-y-5">
+        <div class="flex items-center gap-3 text-[#003366] border-b border-slate-100 pb-3">
+          <div class="w-11 h-11 rounded-xl bg-blue-100 text-[#004785] flex items-center justify-center text-xl">
+            <i class="fa-solid fa-chalkboard-user"></i>
           </div>
           <div>
-            <h2 class="text-lg font-extrabold">Portal do Docente</h2>
-            <p class="text-xs text-slate-500">Acesso exclusivo ao professor mediador da turma.</p>
+            <h2 class="text-lg sm:text-xl font-extrabold">Portal Multi-Docente SENAI</h2>
+            <p class="text-xs text-slate-500">
+              Identifique-se com seu perfil docente ou utilize o código institucional para que suas avaliações, pareceres e relatórios saiam assinados com seu nome.
+            </p>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Senha Institucional do Docente</label>
-          <input type="password" id="docenteSenhaInput" placeholder="Digite a senha do docente"
-            onkeydown="if(event.key==='Enter') handleDocenteLogin()"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do(a) Professor(a) *</label>
+            <input type="text" id="docenteNomeInput" placeholder="Ex: Prof. Ricardo Horning"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">E-mail Institucional / Login *</label>
+            <input type="email" id="docenteEmailInput" placeholder="Ex: ricardo.horning@sistemafiep.org.br"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Unidade Curricular / Disciplina</label>
+            <input type="text" id="docenteDisciplinaInput" placeholder="Ex: Gestão de Pessoas & Rotinas de RH"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Senha Pessoal ou Código Institucional *</label>
+            <input type="password" id="docenteSenhaInput" placeholder="Sua senha ou código da unidade"
+              onkeydown="if(event.key==='Enter') handleDocenteLogin()"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+          </div>
         </div>
+
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950">
+          <strong>Primeiro acesso de um novo docente:</strong> Preencha seu Nome, E-mail, Disciplina e informe o código institucional (<code>SENAI2026</code>) ou crie sua senha pessoal — seu perfil ficará salvo na lista de docentes da turma!
+        </div>
+
         <button onclick="handleDocenteLogin()"
-          class="w-full py-3 rounded-xl bg-[#003366] hover:bg-[#002244] text-white font-extrabold text-sm shadow transition cursor-pointer">
-          Acessar Painel Executivo
+          class="w-full py-3 rounded-xl bg-[#003366] hover:bg-[#002244] text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Acessar Painel Executivo Docente</span>
         </button>
       </div>
 
       <!-- Painel Executivo do Docente -->
       <div id="docenteDashboard" class="hidden space-y-5">
-        <!-- Barra Superior do Docente -->
+        <!-- Barra Superior do Docente Logado -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800">Painel Executivo Docente</span>
-            <h2 class="text-lg sm:text-xl font-extrabold text-[#003366] mt-1">Gestão de Agências, Avaliação 360°, Integridade &amp; Dossiês</h2>
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800">
+                <i class="fa-solid fa-user-tie mr-1"></i>Docente Ativo
+              </span>
+              <h2 id="docenteHeaderNome" class="text-lg font-extrabold text-[#003366]">Professor(a)</h2>
+              <span id="docenteHeaderDisciplina" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#004785] border border-blue-200">Unidade Curricular</span>
+            </div>
+            <p id="docenteHeaderEmail" class="text-xs text-slate-500">professor@senai.br</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="exportTurmaCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow cursor-pointer">
@@ -856,6 +893,38 @@
           </div>
         </div>
 
+        <!-- Corpo Docente Ativo na Plataforma (Multi-Professores) -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-[#003366] flex items-center gap-2">
+              <i class="fa-solid fa-users-rectangle text-indigo-600"></i>
+              <span>Corpo Docente Registrado nesta Simulação (Multi-Professores)</span>
+            </h3>
+            <span id="docentesCountBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 text-xs font-bold">1 docente</span>
+          </div>
+          <div id="docentesListContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- GERENCIADOR DE VÍDEOS (NOTEBOOKLM) & CURSOS COMPLEMENTARES SENAI DAS 6 TRILHAS -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase">
+                Curadoria Multimídia &amp; Cursos EAD SENAI
+              </span>
+              <h3 class="text-base font-extrabold text-[#003366] mt-1 flex items-center gap-2">
+                <i class="fa-solid fa-photo-film text-indigo-600"></i>
+                <span>Vídeos das Trilhas (NotebookLM / YouTube / Drive) &amp; Cursos Complementares SENAI</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Cole o link do vídeo gerado no NotebookLM (hospedado no YouTube Não Listado, Google Drive ou arquivo .mp4) e indique um curso gratuito do SENAI/EAD para cada trilha. Os alunos visualizarão imediatamente nas abas de estudo.
+              </p>
+            </div>
+          </div>
+
+          <div id="docenteTrilhasMidiaList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </div>
+
         <!-- GERADOR DE AGÊNCIAS (INDIVIDUAL OU EM LOTE COM NOMES AUTOMÁTICOS E LIMITE DE ALUNOS) -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 space-y-4">
           <div>
@@ -866,7 +935,7 @@
               Gerador de Agências de RH (Individual ou em Lote com Limite de Integrantes)
             </h3>
             <p class="text-xs text-slate-500">
-              Gere automaticamente as agências da turma definindo quantos alunos podem ingressar em cada equipe. Os nomes corporativos são gerados automaticamente se deixados em branco.
+              Crie novas agências individualmente ou em lote. Abaixo você também pode <strong>editar, excluir ou imprimir o relatório pedagógico completo</strong> de cada equipe.
             </p>
           </div>
 
@@ -900,41 +969,29 @@
           </div>
         </div>
 
-        <!-- Auditoria de Integridade (2 Strikes) -->
-        <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-5 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-rose-900 flex items-center gap-2">
-              <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
-              <span>Auditoria de Integridade Acadêmica (Strike 1 &amp; Strike 2)</span>
-            </h3>
-            <span id="docenteOcorrenciasCount" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-black">0 ocorrência(s)</span>
-          </div>
-          <div id="docenteOcorrenciasList" class="space-y-2.5"></div>
-        </div>
-
-        <!-- Avaliação & Parecer Qualitativo das Equipes / Agências (Nota da Equipe + Média da Plateia) -->
+        <!-- Gestão, Edição, Exclusão & Relatório Pedagógico das Equipes / Agências -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <div>
             <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
               <i class="fa-solid fa-ranking-star text-amber-500"></i>
-              <span>Avaliação das Equipes / Agências (Nota da Equipe + Avaliação da Plateia)</span>
+              <span>Gestão das Equipes / Agências (Editar, Excluir, Nota, Parecer &amp; Relatório A4)</span>
             </h3>
             <p class="text-xs text-slate-500">
-              Atribua a nota da equipe (0 a 10) e o parecer qualitativo. Essa nota compõe a média final dos integrantes da agência!
+              Edite integrantes ou dados da equipe, exclua equipes se necessário, registre a nota/parecer qualitativo ou imprima o <strong>Relatório Pedagógico da Equipe</strong>.
             </p>
           </div>
           <div id="docenteEquipesAvaliacaoList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- Tabela Consolidada 360° de Alunos & Nota Individual do Docente + Dossiê A4 -->
+        <!-- Tabela Consolidada 360° de Alunos & Relatório Pedagógico Individual A4 -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <div>
             <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
               <i class="fa-solid fa-table-list text-[#004785]"></i>
-              <span>Matriz de Avaliação 360° dos Aprendizes &amp; Dossiê Individual A4</span>
+              <span>Matriz de Avaliação 360° dos Aprendizes &amp; Relatório Pedagógico Individual A4</span>
             </h3>
             <p class="text-xs text-slate-500">
-              Fórmula da Média Geral 360°: <strong>Currículo (20%) + Trilhas (20%) + Avaliação Agência &amp; Plateia (20%) + Nota Equipe (20%) + Nota Individual Docente (20%)</strong>.
+              Fórmula da Média Geral 360°: <strong>Currículo (20%) + Trilhas (20%) + Avaliação Agência &amp; Plateia (20%) + Nota Equipe (20%) + Nota Individual Docente (20%)</strong>. Clique em <strong>Relatório A4</strong> para registrar observações pedagógicas e imprimir.
             </p>
           </div>
 
@@ -950,12 +1007,24 @@
                   <th class="p-3 font-extrabold">Nota Equipe</th>
                   <th class="p-3 font-extrabold">Nota Indiv. Docente</th>
                   <th class="p-3 font-extrabold">Média 360°</th>
-                  <th class="p-3 font-extrabold text-right">Dossiê A4</th>
+                  <th class="p-3 font-extrabold text-right">Relatório Individual</th>
                 </tr>
               </thead>
               <tbody id="docenteAlunosTableBody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Auditoria de Integridade (2 Strikes) -->
+        <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-rose-900 flex items-center gap-2">
+              <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+              <span>Auditoria de Integridade Acadêmica (Strike 1 &amp; Strike 2)</span>
+            </h3>
+            <span id="docenteOcorrenciasCount" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-black">0 ocorrência(s)</span>
+          </div>
+          <div id="docenteOcorrenciasList" class="space-y-2.5"></div>
         </div>
       </div>
     </section>
@@ -1003,28 +1072,138 @@
   </div>
 
   <!-- =====================================================================
-       MODAL 3: DOSSIÊ INDIVIDUAL DO ALUNO (IMPRESSÃO / PDF A4)
+       MODAL 3: RELATÓRIO PEDAGÓGICO INDIVIDUAL DO ALUNO (IMPRESSÃO / PDF A4)
   ====================================================================== -->
   <div id="dossierModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div id="dossierPrintableSheet" class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 fade-in max-h-[92vh] overflow-y-auto">
+    <div id="dossierPrintableSheet" class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
       <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <span class="px-3 py-1 rounded-lg bg-blue-50 text-[#004785] font-extrabold text-xs">
-          Visualização de Dossiê Individual • Formato A4
+          Relatório Pedagógico Individual • Formato A4
         </span>
         <div class="flex items-center gap-2">
-          <button onclick="window.print()"
-            class="px-4 py-2 rounded-xl bg-[#004785] hover:bg-[#003366] text-white font-bold text-xs shadow flex items-center gap-1.5">
+          <button onclick="printA4Document('individual')"
+            class="px-4 py-2 rounded-xl bg-[#004785] hover:bg-[#003366] text-white font-bold text-xs shadow flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-print"></i>
-            <span>Imprimir / Salvar PDF</span>
+            <span>Imprimir / Salvar PDF A4</span>
           </button>
           <button onclick="document.getElementById('dossierModal').classList.add('hidden')"
-            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
             Fechar
           </button>
         </div>
       </div>
 
       <div id="dossierContent" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3B: RELATÓRIO PEDAGÓGICO DA EQUIPE / AGÊNCIA (IMPRESSÃO / PDF A4)
+  ====================================================================== -->
+  <div id="teamReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="teamPrintableSheet" class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-extrabold text-xs">
+          Relatório Pedagógico da Equipe / Agência • Formato A4
+        </span>
+        <div class="flex items-center gap-2">
+          <button onclick="printA4Document('team')"
+            class="px-4 py-2 rounded-xl bg-[#004785] hover:bg-[#003366] text-white font-bold text-xs shadow flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-print"></i>
+            <span>Imprimir Relatório da Equipe</span>
+          </button>
+          <button onclick="document.getElementById('teamReportModal').classList.add('hidden')"
+            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+            Fechar
+          </button>
+        </div>
+      </div>
+
+      <div id="teamReportContent" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3C: EDITAR EQUIPE / AGÊNCIA (DOCENTE)
+  ====================================================================== -->
+  <div id="editTeamModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-[#004785]"></i>
+          <span>Editar Equipe / Agência de RH</span>
+        </h3>
+        <button onclick="document.getElementById('editTeamModal').classList.add('hidden')"
+          class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Fechar</button>
+      </div>
+
+      <input type="hidden" id="editTeamId" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nome da Agência *</label>
+          <input type="text" id="editTeamNome" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Empresa Cliente / Parceira</label>
+          <input type="text" id="editTeamEmpresa" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Limite Máximo de Integrantes</label>
+          <input type="number" id="editTeamMaxMembros" min="1" max="15" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Senha de Acesso da Agência</label>
+          <input type="text" id="editTeamSenha" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+      </div>
+
+      <!-- Gestão de Integrantes da Equipe -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+        <label class="block font-extrabold text-slate-800">Integrantes Vinculados a esta Equipe:</label>
+        <div id="editTeamMembersList" class="space-y-1.5"></div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200">
+          <select id="editTeamAddStudentSelect" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs">
+            <option value="">-- Selecionar aprendiz cadastrado para adicionar --</option>
+          </select>
+          <button type="button" onclick="addMemberToEditingTeam()"
+            class="px-3.5 py-2 rounded-lg bg-[#004785] hover:bg-[#003366] text-white font-bold text-xs shrink-0 cursor-pointer">
+            + Adicionar Aluno
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button onclick="document.getElementById('editTeamModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button onclick="saveEditedTeam()"
+          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow cursor-pointer">
+          Salvar Alterações da Equipe
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3D: CONFIRMAR EXCLUSÃO DE EQUIPE / AGÊNCIA (DOCENTE)
+  ====================================================================== -->
+  <div id="deleteTeamModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-rose-400 space-y-4 fade-in">
+      <div class="flex items-center gap-3 text-rose-700">
+        <i class="fa-solid fa-trash-can text-2xl"></i>
+        <h3 class="text-base font-black text-rose-900">Excluir Equipe / Agência</h3>
+      </div>
+      <input type="hidden" id="deleteTeamId" />
+      <p id="deleteTeamText" class="text-xs text-slate-700 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('deleteTeamModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button onclick="confirmDeleteTeam()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow cursor-pointer">
+          Sim, Excluir Equipe
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1046,8 +1225,8 @@
       </p>
 
       <div>
-        <label class="block text-xs font-extrabold text-slate-800 mb-1">1. Digite novamente a senha do docente (<code>SENAI2026</code>):</label>
-        <input type="password" id="resetPassConfirm" placeholder="Senha do docente"
+        <label class="block text-xs font-extrabold text-slate-800 mb-1">1. Digite novamente o código institucional (<code>SENAI2026</code>):</label>
+        <input type="password" id="resetPassConfirm" placeholder="Código institucional"
           class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
       </div>
 
@@ -1089,7 +1268,7 @@
   </div>
 
   <!-- =====================================================================
-       SCRIPT PRINCIPAL (FIREBASE SDK v11.0.2 + LÓGICA COMPLETA 360°)
+       SCRIPT PRINCIPAL (FIREBASE SDK v11.0.2 + MULTI-DOCENTE + RELATÓRIOS A4)
   ====================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -1110,10 +1289,11 @@
       appId: "1:1097996040665:web:1811f6b0a1cb25100941c8"
     };
 
-    const DOCENTE_PASSWORD = "SENAI2026";
-    const LOCAL_STORAGE_KEY = "senai_simulador_rh_360_v2";
+    const DOCENTE_MASTER_CODE = "SENAI2026";
+    const LOCAL_STORAGE_KEY = "senai_simulador_rh_360_v3";
     const SESSION_ALUNO_KEY = "senai_sim_aluno_email_session";
     const SESSION_AGENCIA_KEY = "senai_sim_agencia_id_session";
+    const SESSION_DOCENTE_KEY = "senai_sim_docente_session";
 
     let app = null;
     let auth = null;
@@ -1121,9 +1301,9 @@
     let isLocalFallback = false;
     let activeListeners = [];
 
-    // Buffer temporário para edição de cursos e idiomas do currículo antes de salvar
     let draftCursos = [];
     let draftIdiomas = [];
+    let editingTeamMembersDraft = [];
 
     const connectionDiag = {
       status: "connecting",
@@ -1134,6 +1314,12 @@
       lastCheck: new Date().toLocaleTimeString("pt-BR")
     };
 
+    let savedDocenteSession = null;
+    try {
+      const rawDoc = localStorage.getItem(SESSION_DOCENTE_KEY);
+      if (rawDoc) savedDocenteSession = JSON.parse(rawDoc);
+    } catch (_) {}
+
     const store = {
       agencias: [],
       vagas: [],
@@ -1142,11 +1328,13 @@
       ocorrencias: [],
       equipes_avaliacao: [],
       plateia_votos: [],
+      docentes: [],
+      trilhas_midia: [],
       activeMainTab: "mural",
       activeAlunoSubTab: "trilha_1",
       loggedAlunoId: localStorage.getItem(SESSION_ALUNO_KEY) || null,
       loggedAgenciaId: localStorage.getItem(SESSION_AGENCIA_KEY) || null,
-      loggedDocente: false,
+      currentDocente: savedDocenteSession,
       betoTipIndex: 0
     };
 
@@ -1618,8 +1806,8 @@
         "📋 <strong>Avaliação Justa:</strong> Analise os cursos complementares no currículo dos candidatos, atribua uma nota de 0 a 10 e envie o convite por E-mail ou WhatsApp."
       ],
       docente: [
-        "🎓 <strong>Painel Executivo Docente:</strong> Use o <em>Gerador de Agências</em> para criar equipes automaticamente com limite de integrantes e acompanhe a Média Geral 360° da turma.",
-        "🖨️ <strong>Dossiê Individual A4:</strong> Clique em <em>Dossiê A4</em> na tabela de alunos para gerar o boletim completo pronto para salvar em PDF."
+        "🎓 <strong>Painel Multi-Docente:</strong> Você pode editar ou excluir equipes, atribuir notas individuais e imprimir relatórios pedagógicos A4 completos tanto de cada aluno quanto de cada equipe!",
+        "✍️ <strong>Assinatura Docente:</strong> Todas as observações pedagógicas registradas nos relatórios individuais e de equipe ficam vinculadas ao docente ativo."
       ]
     };
 
@@ -1758,7 +1946,9 @@
         "candidaturas",
         "ocorrencias",
         "equipes_avaliacao",
-        "plateia_votos"
+        "plateia_votos",
+        "docentes",
+        "trilhas_midia"
       ];
 
       collections.forEach(colName => {
@@ -1787,7 +1977,9 @@
           candidaturas: store.candidaturas,
           ocorrencias: store.ocorrencias,
           equipes_avaliacao: store.equipes_avaliacao,
-          plateia_votos: store.plateia_votos
+          plateia_votos: store.plateia_votos,
+          docentes: store.docentes,
+          trilhas_midia: store.trilhas_midia
         }));
       } catch (_) {}
     }
@@ -1804,6 +1996,8 @@
           store.ocorrencias = data.ocorrencias || [];
           store.equipes_avaliacao = data.equipes_avaliacao || [];
           store.plateia_votos = data.plateia_votos || [];
+          store.docentes = data.docentes || [];
+          store.trilhas_midia = data.trilhas_midia || [];
         }
       } catch (_) {}
 
@@ -1879,6 +2073,16 @@
       }
     }
 
+    async function removeRecord(colName, docId) {
+      if (!isLocalFallback && db) {
+        await deleteDoc(doc(db, colName, docId));
+      } else {
+        store[colName] = store[colName].filter(item => item.id !== docId);
+        persistLocalCache();
+        renderAllViews();
+      }
+    }
+
     // ===================================================================
     // UTILITÁRIOS DE INTERFACE, NAVEGAÇÃO & CÁLCULOS 360°
     // ===================================================================
@@ -1900,6 +2104,12 @@
 
     window.closeMsgModal = function () {
       document.getElementById("msgModal").classList.add("hidden");
+    };
+
+    window.printA4Document = function (mode) {
+      document.body.classList.remove("printing-individual", "printing-team");
+      document.body.classList.add(mode === "team" ? "printing-team" : "printing-individual");
+      window.print();
     };
 
     window.switchMainTab = function (tabName) {
@@ -1941,7 +2151,7 @@
       } else if (store.activeMainTab === "agencia") {
         label = "Portal da Agência de RH";
       } else if (store.activeMainTab === "docente") {
-        label = "Portal Executivo Docente";
+        label = "Portal Executivo Multi-Docente";
       }
 
       document.getElementById("betoContextLabel").textContent = label;
@@ -1954,12 +2164,10 @@
       updateBetoContextAndTip();
     };
 
-    // Cálculo automático da Nota do Currículo (0 a 10) valorizando Cursos Complementares & Idiomas
     function calculateCurriculumScore(cv) {
       if (!cv) return 0;
       let pts = 0;
 
-      // 1. Escolaridade (até 2,0 pts)
       const nivel = cv.nivelEnsino || "";
       if (nivel.includes("Superior")) pts += 2.0;
       else if (nivel.includes("Técnico") || nivel.includes("SENAI")) pts += 2.0;
@@ -1967,26 +2175,21 @@
       else if (nivel.includes("Médio Cursando")) pts += 1.3;
       else pts += 1.0;
 
-      // 2. Cursos Complementares (+1,0 pt por curso, até 4,0 pts)
       const cursos = Array.isArray(cv.cursos) ? cv.cursos : [];
       pts += Math.min(4.0, cursos.length * 1.0);
 
-      // 3. Idiomas (+1,0 pt por idioma, até 2,0 pts)
       const idiomas = Array.isArray(cv.idiomas) ? cv.idiomas : [];
       pts += Math.min(2.0, idiomas.length * 1.0);
 
-      // 4. Competências & Projetos (até 2,0 pts)
       if ((cv.competencias || "").trim().length >= 10) pts += 1.0;
       if ((cv.resumo || "").trim().length >= 15) pts += 1.0;
 
       return Number(Math.min(10, pts).toFixed(1));
     }
 
-    // Cálculo consolidado das notas 360° de um aluno
     function getStudentMetrics360(aluno) {
       const notaCV = aluno.curriculo ? calculateCurriculumScore(aluno.curriculo) : 0;
 
-      // Média das 6 trilhas (cada trilha concluída tem sua nota de 0 a 10)
       const notasTrilhasObj = aluno.notasTrilhas || {};
       let somaTrilhas = 0;
       TRILHAS_ESTUDO.forEach(t => {
@@ -1998,19 +2201,16 @@
         ? 0
         : Number((somaTrilhas / TRILHAS_ESTUDO.length).toFixed(1));
 
-      // Notas recebidas das Agências nas candidaturas
       const candsAluno = store.candidaturas.filter(c => c.alunoId === aluno.id && typeof c.notaAgencia === "number");
       const mediaAgencia = candsAluno.length > 0
         ? candsAluno.reduce((acc, c) => acc + Number(c.notaAgencia), 0) / candsAluno.length
         : null;
 
-      // Notas recebidas da Plateia (colegas assistindo)
       const votosPlateia = store.plateia_votos.filter(v => v.tipo === "candidato" && v.alvoId === aluno.id);
       const mediaPlateia = votosPlateia.length > 0
         ? votosPlateia.reduce((acc, v) => acc + Number(v.nota), 0) / votosPlateia.length
         : null;
 
-      // Combinação Agência + Plateia
       let notaSelecao360 = 0;
       if (mediaAgencia !== null && mediaPlateia !== null) {
         notaSelecao360 = Number(((mediaAgencia + mediaPlateia) / 2).toFixed(1));
@@ -2020,7 +2220,6 @@
         notaSelecao360 = Number(mediaPlateia.toFixed(1));
       }
 
-      // Agência à qual o aluno pertence (como membro da equipe de RH)
       const agenciaDoAluno = store.agencias.find(ag =>
         Array.isArray(ag.membros) && ag.membros.some(m => m.toLowerCase() === aluno.nome.toLowerCase())
       );
@@ -2029,10 +2228,8 @@
         : null;
       const notaEquipe = eqAval && typeof eqAval.nota === "number" ? Number(eqAval.nota) : 0;
 
-      // Nota individual atribuída pelo Docente
       const notaIndivDocente = typeof aluno.notaIndividualDocente === "number" ? Number(aluno.notaIndividualDocente) : 0;
 
-      // Média Geral 360° (5 pilares iguais de 20%)
       const mediaGeral360 = Number(((notaCV + mediaTrilhas + notaSelecao360 + notaEquipe + notaIndivDocente) / 5).toFixed(1));
 
       return {
@@ -2041,6 +2238,7 @@
         mediaAgencia,
         mediaPlateia,
         notaSelecao360,
+        agenciaId: agenciaDoAluno ? agenciaDoAluno.id : null,
         agenciaNome: agenciaDoAluno ? agenciaDoAluno.nome : "Sem Agência",
         notaEquipe,
         notaIndivDocente,
@@ -2112,7 +2310,6 @@
         }).join("");
       }
 
-      // Placar das Agências & Avaliação da Plateia
       const boardEl = document.getElementById("muralAgenciasBoard");
       if (store.agencias.length === 0) {
         boardEl.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma agência gerada ainda.</div>`;
@@ -2292,7 +2489,6 @@
         : "px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700";
       strikesEl.textContent = `Integridade: ${strikes}/2 Strikes`;
 
-      // Alterna exibição entre Trilha Individual, Currículo & Ranking, ou Vagas & Plateia
       const trilhaView = document.getElementById("alunoTrilhaSingleView");
       const cvView = document.getElementById("alunoCurriculoView");
       const vagasView = document.getElementById("alunoVagasPlateiaView");
@@ -2313,13 +2509,16 @@
       }
     }
 
-    // Renderiza Conteúdo Teórico + Atividade Avaliativa da Trilha NA MESMA ABA
     function renderSingleTrilhaWithActivity(aluno, trilhaId) {
       const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId) || TRILHAS_ESTUDO[0];
       const container = document.getElementById("alunoTrilhaSingleView");
       const concluida = (aluno.trilhasConcluidas || []).includes(trilha.id);
       const notaTrilha = (aluno.notasTrilhas || {})[trilha.id];
       const respTrilha = (aluno.respostasTrilhas || {})[trilha.id] || {};
+      const midia = store.trilhas_midia.find(m => m.trilhaId === trilha.id) || {};
+
+      const videoEmbedHtml = buildVideoEmbedHtml(midia.videoUrl, trilha.titulo);
+      const cursoSenaiHtml = buildCursoSenaiCardHtml(midia);
 
       let activityHtml = "";
 
@@ -2412,7 +2611,6 @@
       }
 
       container.innerHTML = `
-        <!-- Bloco 1: Conteúdo Teórico da Trilha -->
         <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
           <div class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -2424,11 +2622,12 @@
             </div>
           </div>
 
+          ${videoEmbedHtml}
+          ${cursoSenaiHtml}
           ${trilha.conteudoHtml}
         </div>
 
-        <!-- Bloco 2: Atividade Avaliativa da Mesma Trilha -->
-        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-indigo-200 space-y-4">
+        <div id="trilhaActivityAnchor" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-indigo-200 space-y-4">
           <h3 class="text-base sm:text-lg font-extrabold text-[#003366] flex items-center gap-2">
             <i class="fa-solid fa-pen-to-square text-indigo-600"></i>
             <span>Atividade Prática de Fixação — Módulo 0${trilha.numero}</span>
@@ -2438,44 +2637,164 @@
       `;
     }
 
-    window.submitTrilhaActivity = async function (trilhaId) {
-      const aluno = store.alunos.find(a => a.id === store.loggedAlunoId);
-      const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId);
-      if (!aluno || !trilha || aluno.avaliacaoBloqueada) return;
+    // ===================================================================
+    // CONVERSOR DE VÍDEOS (NOTEBOOKLM / YOUTUBE / DRIVE / MP4) & CURSO SENAI
+    // ===================================================================
+    function parseVideoEmbedInfo(rawUrl) {
+      const url = (rawUrl || "").trim();
+      if (!url) return null;
 
-      const respostas = {};
-      let acertos = 0;
-
-      for (let i = 0; i < trilha.questoes.length; i++) {
-        const q = trilha.questoes[i];
-        const checked = document.querySelector(`input[name="act_${q.id}"]:checked`);
-        if (!checked) {
-          showMsgModal("Atividade Incompleta", `Por favor, responda a <strong>Questão ${i + 1}</strong> antes de enviar.`, "fa-list-check");
-          return;
-        }
-        const val = Number(checked.value);
-        respostas[q.id] = val;
-        if (val === q.correta) acertos++;
+      // YouTube (watch, youtu.be, shorts, embed)
+      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch && ytMatch[1]) {
+        return {
+          type: "iframe",
+          src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`,
+          sourceLabel: "YouTube / NotebookLM"
+        };
       }
 
-      const nota = Number(((acertos / trilha.questoes.length) * 10).toFixed(1));
-      const concluidasSet = new Set(aluno.trilhasConcluidas || []);
-      concluidasSet.add(trilha.id);
+      // Google Drive (/file/d/ID/...)
+      const gdMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (gdMatch && gdMatch[1]) {
+        return {
+          type: "iframe",
+          src: `https://drive.google.com/file/d/${gdMatch[1]}/preview`,
+          sourceLabel: "Google Drive / NotebookLM"
+        };
+      }
 
-      const notasTrilhas = { ...(aluno.notasTrilhas || {}), [trilha.id]: nota };
-      const respostasTrilhas = { ...(aluno.respostasTrilhas || {}), [trilha.id]: respostas };
+      // Arquivo MP4 / WebM direto
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+        return {
+          type: "video",
+          src: url,
+          sourceLabel: "Vídeo Direto MP4"
+        };
+      }
 
-      await saveRecord("alunos", aluno.id, {
-        trilhasConcluidas: Array.from(concluidasSet),
-        notasTrilhas,
-        respostasTrilhas
+      // Outros embeds HTTPS
+      if (url.startsWith("http://") || url.startsWith("https://")) {
+        return {
+          type: "iframe",
+          src: url,
+          sourceLabel: "Mídia Externa"
+        };
+      }
+
+      return null;
+    }
+
+    function buildVideoEmbedHtml(videoUrl, trilhaTitulo) {
+      const parsed = parseVideoEmbedInfo(videoUrl);
+      if (!parsed) return "";
+
+      const mediaTag = parsed.type === "video"
+        ? `<video controls preload="metadata" class="w-full h-full rounded-xl bg-black"><source src="${esc(parsed.src)}" type="video/mp4">Seu navegador não suporta vídeo HTML5.</video>`
+        : `<iframe src="${esc(parsed.src)}" title="${esc(trilhaTitulo)}" class="w-full h-full rounded-xl border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+
+      return `
+        <div class="rounded-2xl bg-slate-900 p-3.5 sm:p-4 text-white space-y-2.5 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 font-extrabold text-amber-300">
+              <i class="fa-solid fa-circle-play text-base"></i>
+              <span>Resumo Audiovisual da Trilha (Gerado no NotebookLM)</span>
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 text-[11px] font-semibold">
+              ${esc(parsed.sourceLabel)}
+            </span>
+          </div>
+          <div class="aspect-video w-full max-w-3xl mx-auto overflow-hidden rounded-xl bg-black">
+            ${mediaTag}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildCursoSenaiCardHtml(midia) {
+      const url = (midia.cursoUrl || "").trim();
+      const nome = (midia.cursoTitulo || "").trim();
+      const horas = (midia.cursoHoras || "").trim();
+      if (!url || !nome) return "";
+
+      return `
+        <div class="rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
+                <i class="fa-solid fa-graduation-cap mr-1"></i>Curso Complementar SENAI / EAD Recomendado
+              </span>
+              ${horas ? `<span class="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-900 text-[11px] font-bold">Carga: ${esc(horas)}</span>` : ""}
+            </div>
+            <h4 class="font-extrabold text-emerald-950 text-sm">${esc(nome)}</h4>
+            <p class="text-xs text-emerald-900">
+              Conclua este curso complementar e cadastre o certificado na aba <strong>Meu Currículo &amp; Ranking</strong> para ganhar <strong>+1,0 ponto extra</strong>!
+            </p>
+          </div>
+          <a href="${esc(url)}" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition inline-flex items-center justify-center gap-1.5">
+            <span>Acessar Curso SENAI</span>
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </div>
+      `;
+    }
+
+    window.saveTrilhaMidiaDocente = async function (trilhaId, trilhaTitulo) {
+      const videoUrl = document.getElementById(`midia_video_${trilhaId}`).value.trim();
+      const cursoTitulo = document.getElementById(`midia_curso_nome_${trilhaId}`).value.trim();
+      const cursoHoras = document.getElementById(`midia_curso_horas_${trilhaId}`).value.trim();
+      const cursoUrl = document.getElementById(`midia_curso_url_${trilhaId}`).value.trim();
+      const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+
+      if (videoUrl && !parseVideoEmbedInfo(videoUrl)) {
+        showMsgModal(
+          "Link de Vídeo Inválido",
+          "Insira um link válido do <strong>YouTube</strong>, <strong>Google Drive</strong> (compartilhado publicamente) ou endereço direto <strong>.mp4</strong>.",
+          "fa-circle-exclamation"
+        );
+        return;
+      }
+
+      if (cursoUrl && !/^https?:\/\//i.test(cursoUrl)) {
+        showMsgModal(
+          "Link de Curso Inválido",
+          "O endereço do curso complementar SENAI deve começar com <code>https://</code> ou <code>http://</code>.",
+          "fa-circle-exclamation"
+        );
+        return;
+      }
+
+      await saveRecord("trilhas_midia", trilhaId, {
+        trilhaId,
+        trilhaTitulo,
+        videoUrl,
+        cursoTitulo,
+        cursoHoras,
+        cursoUrl,
+        atualizadoPor: docenteNome,
+        atualizadoEm: new Date().toLocaleString("pt-BR")
       });
 
       showMsgModal(
-        "Atividade Registrada!",
-        `Você acertou <strong>${acertos} de ${trilha.questoes.length}</strong> questões e obteve nota <strong>${nota.toFixed(1)}</strong> na <strong>${esc(trilha.titulo)}</strong>!`,
-        "fa-award"
+        "Mídia & Curso Salvos!",
+        `As configurações de vídeo e curso complementar da <strong>${esc(trilhaTitulo)}</strong> já estão disponíveis no Portal do Aluno!`,
+        "fa-circle-check"
       );
+    };
+
+    window.previewTrilhaVideoDocente = function (trilhaId) {
+      const videoUrl = document.getElementById(`midia_video_${trilhaId}`).value.trim();
+      if (!videoUrl) {
+        showMsgModal("Sem Link de Vídeo", "Cole primeiro o link do vídeo do YouTube, Google Drive ou MP4 no campo correspondente.", "fa-circle-info");
+        return;
+      }
+      const html = buildVideoEmbedHtml(videoUrl, "Pré-visualização do Vídeo da Trilha");
+      if (!html) {
+        showMsgModal("Link Não Reconhecido", "Verifique se o endereço começa com https:// e aponta para YouTube, Google Drive ou .mp4.", "fa-circle-exclamation");
+        return;
+      }
+      showMsgModal("Pré-visualização do Player", html, "fa-circle-play");
     };
 
     // ===================================================================
@@ -2527,7 +2846,7 @@
       renderDraftCursosAndIdiomas();
     };
 
-    function renderDraftCursosAndIdiomas() {
+    window.renderDraftCursosAndIdiomas = function () {
       const cursosEl = document.getElementById("cvCursosList");
       if (draftCursos.length === 0) {
         cursosEl.innerHTML = `<p class="text-[11px] text-slate-400">Nenhum curso complementar adicionado ainda (+1,0 pt por curso).</p>`;
@@ -2552,7 +2871,6 @@
         `).join("");
       }
 
-      // Atualiza prévia da nota em tempo real
       const previewScore = calculateCurriculumScore({
         nivelEnsino: document.getElementById("cvNivelEnsino").value,
         cursos: draftCursos,
@@ -2561,7 +2879,7 @@
         resumo: document.getElementById("cvResumo").value
       });
       document.getElementById("cvLiveScoreBadge").textContent = `Pontuação Prevista: ${previewScore.toFixed(1)} / 10`;
-    }
+    };
 
     function renderCurriculoERanking(aluno) {
       document.getElementById("cvReadOnlyEmail").textContent = aluno.email;
@@ -2579,7 +2897,6 @@
 
       renderDraftCursosAndIdiomas();
 
-      // Ranking Comparativo entre todos os alunos cadastrados
       const ranked = [...store.alunos]
         .map(a => ({
           ...a,
@@ -2710,7 +3027,6 @@
         }).join("");
       }
 
-      // Popula selects da Avaliação da Plateia (colegas e agências)
       const outrosAlunos = store.alunos.filter(a => a.id !== aluno.id);
       document.getElementById("plateiaCandSelect").innerHTML =
         `<option value="">-- Selecione um colega em avaliação --</option>` +
@@ -2823,7 +3139,14 @@
       if (!store.loggedAlunoId) return false;
       const aluno = store.alunos.find(a => a.id === store.loggedAlunoId);
       if (!aluno || aluno.avaliacaoBloqueada) return false;
-      return !(aluno.trilhasConcluidas || []).includes(store.activeAlunoSubTab);
+      if ((aluno.trilhasConcluidas || []).includes(store.activeAlunoSubTab)) return false;
+
+      // Só aciona o monitoramento se o aluno já iniciou a marcação de alguma questão da atividade
+      // (evita penalizar enquanto assiste ao vídeo ou abre o link do curso SENAI em nova aba)
+      const trilha = TRILHAS_ESTUDO.find(t => t.id === store.activeAlunoSubTab);
+      if (!trilha) return false;
+      const hasStartedAnswering = trilha.questoes.some(q => document.querySelector(`input[name="act_${q.id}"]:checked`));
+      return hasStartedAnswering;
     }
 
     function generateVisualEvidenceSnapshot(aluno, motivo, timestampStr) {
@@ -3096,7 +3419,6 @@
     };
 
     function renderAgenciaPortal() {
-      // Atualiza lista de agências disponíveis no login
       const quickSel = document.getElementById("agenciaQuickSelect");
       quickSel.innerHTML = `<option value="">-- Selecione a agência da sua equipe --</option>` +
         store.agencias.map(ag => {
@@ -3153,7 +3475,6 @@
       document.getElementById("agHeaderMeta").textContent =
         `Equipe: ${membros.join(", ") || "Sem integrantes"} • Empresa Parceira: ${ag.empresaParceira || "Corporativa SENAI"}`;
 
-      // Renderiza Kit de Metodologias & Dinâmicas
       document.getElementById("metodologiasGrid").innerHTML = METODOLOGIAS_DINAMICAS.map(m => `
         <div class="p-3.5 rounded-xl border ${m.cor} shadow-xs flex flex-col justify-between gap-2 text-xs">
           <div class="space-y-1.5">
@@ -3175,7 +3496,6 @@
         `<option value="${esc(m.titulo)}">${esc(m.titulo)}</option>`
       ).join("");
 
-      // Lista de Vagas & Candidatos da Agência
       const minhasVagas = store.vagas.filter(v => v.agenciaId === ag.id);
       const container = document.getElementById("agenciaVagasECandidatos");
 
@@ -3267,21 +3587,56 @@
     }
 
     // ===================================================================
-    // 4. PORTAL DO DOCENTE (GERADOR DE AGÊNCIAS + AVALIAÇÃO 360° + DOSSIÊ A4)
+    // 4. PORTAL MULTI-DOCENTE (LOGIN INDIVIDUAL + EDITAR/EXCLUIR EQUIPES + RELATÓRIOS A4)
     // ===================================================================
-    window.handleDocenteLogin = function () {
+    window.handleDocenteLogin = async function () {
+      const nome = document.getElementById("docenteNomeInput").value.trim();
+      const email = document.getElementById("docenteEmailInput").value.trim().toLowerCase();
+      const disciplina = document.getElementById("docenteDisciplinaInput").value.trim() || "Aprendizagem Industrial & RH";
       const pass = document.getElementById("docenteSenhaInput").value.trim();
-      if (pass !== DOCENTE_PASSWORD) {
-        showMsgModal("Acesso Negado", "Senha institucional do docente incorreta.", "fa-lock");
+
+      if (!nome || !email || !pass) {
+        showMsgModal("Campos Obrigatórios", "Informe seu <strong>Nome Completo</strong>, <strong>E-mail</strong> e <strong>Senha / Código Institucional</strong>.", "fa-circle-exclamation");
         return;
       }
-      store.loggedDocente = true;
+
+      const docId = email.replace(/[^a-z0-9@._-]/g, "_");
+      const existingDoc = store.docentes.find(d => d.id === docId || (d.email && d.email.toLowerCase() === email));
+
+      if (existingDoc) {
+        if (existingDoc.senha !== pass && pass !== DOCENTE_MASTER_CODE) {
+          showMsgModal("Senha Incorreta", "A senha informada não confere com este cadastro docente.", "fa-lock");
+          return;
+        }
+        const updatedProfile = {
+          ...existingDoc,
+          nome,
+          disciplina,
+          ultimoAcesso: new Date().toLocaleString("pt-BR")
+        };
+        await saveRecord("docentes", existingDoc.id, updatedProfile);
+        store.currentDocente = updatedProfile;
+      } else {
+        const newProfile = {
+          id: docId,
+          nome,
+          email,
+          disciplina,
+          senha: pass === DOCENTE_MASTER_CODE ? DOCENTE_MASTER_CODE : pass,
+          ultimoAcesso: new Date().toLocaleString("pt-BR")
+        };
+        await saveRecord("docentes", docId, newProfile);
+        store.currentDocente = newProfile;
+      }
+
+      localStorage.setItem(SESSION_DOCENTE_KEY, JSON.stringify(store.currentDocente));
       document.getElementById("docenteSenhaInput").value = "";
       renderDocentePortal();
     };
 
     window.logoutDocente = function () {
-      store.loggedDocente = false;
+      store.currentDocente = null;
+      localStorage.removeItem(SESSION_DOCENTE_KEY);
       document.getElementById("docenteDashboard").classList.add("hidden");
       document.getElementById("docenteLoginCard").classList.remove("hidden");
     };
@@ -3291,6 +3646,7 @@
       const maxMembros = Math.max(1, Math.min(15, Number(document.getElementById("genAgMaxMembros").value) || 4));
       const customName = document.getElementById("genAgNomeCustom").value.trim();
       const senha = document.getElementById("genAgSenha").value.trim() || "RH2026";
+      const docenteResp = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
 
       const existingNames = new Set(store.agencias.map(a => a.nome.toLowerCase()));
       let createdCount = 0;
@@ -3319,6 +3675,7 @@
           maxMembros,
           membros: [],
           empresaParceira: `Empresa Parceira #${store.agencias.length + createdCount + 1}`,
+          criadaPor: docenteResp,
           criadaEm: new Date().toLocaleString("pt-BR")
         });
         createdCount++;
@@ -3327,14 +3684,118 @@
       document.getElementById("genAgNomeCustom").value = "";
       showMsgModal(
         "Agências Geradas!",
-        `Foram criadas <strong>${createdCount} agência(s)</strong> com limite de <strong>${maxMembros} integrantes</strong> cada e senha <code>${esc(senha)}</code>. Os alunos já podem ingressar no Portal da Agência!`,
+        `Foram criadas <strong>${createdCount} agência(s)</strong> com limite de <strong>${maxMembros} integrantes</strong> cada e senha <code>${esc(senha)}</code>.`,
         "fa-building-circle-check"
       );
     };
 
+    // EDITAR EQUIPE / AGÊNCIA
+    window.openEditTeamModal = function (agId) {
+      const ag = store.agencias.find(a => a.id === agId);
+      if (!ag) return;
+
+      document.getElementById("editTeamId").value = ag.id;
+      document.getElementById("editTeamNome").value = ag.nome || "";
+      document.getElementById("editTeamEmpresa").value = ag.empresaParceira || "";
+      document.getElementById("editTeamMaxMembros").value = ag.maxMembros || 4;
+      document.getElementById("editTeamSenha").value = ag.senha || "";
+
+      editingTeamMembersDraft = Array.isArray(ag.membros) ? [...ag.membros] : [];
+      renderEditTeamMembersUI();
+      document.getElementById("editTeamModal").classList.remove("hidden");
+    };
+
+    function renderEditTeamMembersUI() {
+      const listEl = document.getElementById("editTeamMembersList");
+      if (editingTeamMembersDraft.length === 0) {
+        listEl.innerHTML = `<p class="text-[11px] text-slate-400">Nenhum integrante vinculado a esta equipe.</p>`;
+      } else {
+        listEl.innerHTML = editingTeamMembersDraft.map((m, idx) => `
+          <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+            <span class="font-bold text-slate-800">${esc(m)}</span>
+            <button type="button" onclick="removeMemberFromEditingTeam(${idx})" class="text-rose-600 hover:text-rose-800 font-bold text-xs cursor-pointer">
+              Remover
+            </button>
+          </div>
+        `).join("");
+      }
+
+      const selEl = document.getElementById("editTeamAddStudentSelect");
+      const disponiveis = store.alunos.filter(a => !editingTeamMembersDraft.some(m => m.toLowerCase() === a.nome.toLowerCase()));
+      selEl.innerHTML = `<option value="">-- Selecionar aprendiz cadastrado para adicionar --</option>` +
+        disponiveis.map(a => `<option value="${esc(a.nome)}">${esc(a.nome)} (${esc(a.turma)})</option>`).join("");
+    }
+
+    window.removeMemberFromEditingTeam = function (idx) {
+      editingTeamMembersDraft.splice(idx, 1);
+      renderEditTeamMembersUI();
+    };
+
+    window.addMemberToEditingTeam = function () {
+      const val = document.getElementById("editTeamAddStudentSelect").value;
+      if (!val) return;
+      editingTeamMembersDraft.push(val);
+      renderEditTeamMembersUI();
+    };
+
+    window.saveEditedTeam = async function () {
+      const agId = document.getElementById("editTeamId").value;
+      const nome = document.getElementById("editTeamNome").value.trim();
+      const empresaParceira = document.getElementById("editTeamEmpresa").value.trim();
+      const maxMembros = Math.max(1, Math.min(15, Number(document.getElementById("editTeamMaxMembros").value) || 4));
+      const senha = document.getElementById("editTeamSenha").value.trim();
+
+      if (!nome) {
+        showMsgModal("Nome Obrigatório", "Informe o nome da agência/equipe.", "fa-circle-exclamation");
+        return;
+      }
+
+      await saveRecord("agencias", agId, {
+        nome,
+        empresaParceira,
+        maxMembros,
+        senha,
+        membros: [...editingTeamMembersDraft]
+      });
+
+      document.getElementById("editTeamModal").classList.add("hidden");
+      showMsgModal("Equipe Atualizada!", `As alterações na equipe <strong>${esc(nome)}</strong> foram salvas com sucesso.`, "fa-check-circle");
+    };
+
+    // EXCLUIR EQUIPE / AGÊNCIA
+    window.openDeleteTeamModal = function (agId) {
+      const ag = store.agencias.find(a => a.id === agId);
+      if (!ag) return;
+      document.getElementById("deleteTeamId").value = ag.id;
+      document.getElementById("deleteTeamText").innerHTML = `
+        Tem certeza que deseja excluir permanentemente a equipe/agência <strong>${esc(ag.nome)}</strong>?
+        Os alunos vinculados ficarão disponíveis para ingressar em outra agência.
+      `;
+      document.getElementById("deleteTeamModal").classList.remove("hidden");
+    };
+
+    window.confirmDeleteTeam = async function () {
+      const agId = document.getElementById("deleteTeamId").value;
+      if (!agId) return;
+
+      await removeRecord("agencias", agId);
+      if (store.equipes_avaliacao.some(e => e.agenciaId === agId)) {
+        await removeRecord("equipes_avaliacao", agId);
+      }
+
+      if (store.loggedAgenciaId === agId) {
+        logoutAgencia();
+      }
+
+      document.getElementById("deleteTeamModal").classList.add("hidden");
+      showMsgModal("Equipe Excluída!", "A agência/equipe foi removida do sistema.", "fa-trash-can");
+    };
+
+    // NOTA & PARECER DA EQUIPE
     window.saveEquipeAvaliacaoDocente = async function (agenciaId, agenciaNome) {
       const nota = Number(document.getElementById(`eq_nota_${agenciaId}`).value);
       const parecer = document.getElementById(`eq_parecer_${agenciaId}`).value.trim();
+      const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
 
       if (isNaN(nota) || nota < 0 || nota > 10) {
         showMsgModal("Nota Inválida", "Informe uma nota de 0,0 a 10,0 para a equipe.", "fa-circle-exclamation");
@@ -3346,20 +3807,132 @@
         agenciaNome,
         nota,
         parecer,
+        avaliadoPor: docenteNome,
         atualizadoEm: new Date().toLocaleString("pt-BR")
       });
 
-      showMsgModal("Nota da Equipe Salva!", `Nota <strong>${nota.toFixed(1)}</strong> e parecer registrados para <strong>${esc(agenciaNome)}</strong>.`, "fa-check-circle");
+      showMsgModal("Avaliação da Equipe Salva!", `Nota <strong>${nota.toFixed(1)}</strong> e observações pedagógicas registradas por <strong>${esc(docenteNome)}</strong> para <strong>${esc(agenciaNome)}</strong>.`, "fa-check-circle");
     };
 
+    // RELATÓRIO PEDAGÓGICO DA EQUIPE / AGÊNCIA (A4 IMPRIMÍVEL)
+    window.openTeamPedagogicalReport = function (agenciaId) {
+      const ag = store.agencias.find(a => a.id === agenciaId);
+      if (!ag) return;
+
+      const av = store.equipes_avaliacao.find(e => e.agenciaId === ag.id);
+      const membros = Array.isArray(ag.membros) ? ag.membros : [];
+      const vagasAg = store.vagas.filter(v => v.agenciaId === ag.id);
+      const candsAg = store.candidaturas.filter(c => c.agenciaId === ag.id);
+      const contratadosAg = candsAg.filter(c => c.status === "Contratado");
+      const votosPlateia = store.plateia_votos.filter(v => v.tipo === "agencia" && v.alvoId === ag.id);
+      const mediaPlateia = votosPlateia.length > 0
+        ? (votosPlateia.reduce((acc, v) => acc + Number(v.nota), 0) / votosPlateia.length).toFixed(1)
+        : "Sem notas";
+
+      const docenteAtual = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+      const avaliadorRegistro = av?.avaliadoPor || docenteAtual;
+
+      document.getElementById("teamReportContent").innerHTML = `
+        <div class="border-b-2 border-[#004785] pb-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="bg-[#004785] text-white font-black px-3.5 py-1.5 rounded-lg text-base">SENAI</div>
+            <div>
+              <h2 class="text-lg font-black text-slate-900">Relatório Pedagógico de Desempenho da Equipe / Agência</h2>
+              <p class="text-xs text-slate-500">Emitido em ${new Date().toLocaleString("pt-BR")} • Responsável: <strong>${esc(avaliadorRegistro)}</strong></p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Nota da Equipe</span>
+            <strong class="text-2xl font-black text-[#004785]">${av && typeof av.nota === "number" ? av.nota.toFixed(1) : "0,0"} / 10</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+          <div><span class="text-slate-400 font-bold block">Agência de RH (Equipe)</span><strong class="text-sm text-[#003366]">${esc(ag.nome)}</strong></div>
+          <div><span class="text-slate-400 font-bold block">Empresa Cliente / Parceira</span><strong>${esc(ag.empresaParceira || "-")}</strong></div>
+          <div><span class="text-slate-400 font-bold block">Média Avaliação da Plateia</span><strong class="text-amber-700">${mediaPlateia} (${votosPlateia.length} voto(s))</strong></div>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white text-xs space-y-2">
+          <h3 class="font-extrabold uppercase text-[#004785]">Integrantes da Equipe (${membros.length}/${ag.maxMembros || 4})</h3>
+          <p class="text-slate-800 font-semibold">${membros.length > 0 ? membros.map(m => esc(m)).join(" • ") : "Nenhum integrante vinculado"}</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 text-center text-xs">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="block text-[10px] font-bold text-blue-700 uppercase">Vagas Publicadas</span>
+            <strong class="text-lg text-[#004785]">${vagasAg.length}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+            <span class="block text-[10px] font-bold text-indigo-700 uppercase">Candidatos Avaliados</span>
+            <strong class="text-lg text-indigo-900">${candsAg.length}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="block text-[10px] font-bold text-emerald-700 uppercase">Contratações Concluídas</span>
+            <strong class="text-lg text-emerald-800">${contratadosAg.length}</strong>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase text-[#004785]">Observações Pedagógicas &amp; Parecer do(a) Professor(a) sobre a Equipe</h3>
+          <div class="no-print flex flex-col sm:flex-row gap-2">
+            <textarea id="teamReportParecerInput" rows="3" placeholder="Registre aqui as observações pedagógicas sobre a organização, dinâmica aplicada, postura e critérios de seleção da equipe..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs">${esc(av ? av.parecer : "")}</textarea>
+            <button onclick="saveTeamReportParecerModal('${ag.id}', '${esc(ag.nome)}')"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 self-end cursor-pointer">
+              Salvar Observações
+            </button>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-800 min-h-[70px] whitespace-pre-line">
+            ${esc(av?.parecer || "Nenhuma observação pedagógica registrada até o momento.")}
+          </div>
+        </div>
+
+        <div class="pt-8 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
+          <div class="border-t border-slate-400 pt-2">
+            <strong>${esc(avaliadorRegistro)}</strong><br>Docente Responsável • SENAI
+          </div>
+          <div class="border-t border-slate-400 pt-2">
+            Representante da Equipe<br>${esc(ag.nome)}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("teamReportModal").classList.remove("hidden");
+    };
+
+    window.saveTeamReportParecerModal = async function (agenciaId, agenciaNome) {
+      const txt = document.getElementById("teamReportParecerInput").value.trim();
+      const av = store.equipes_avaliacao.find(e => e.agenciaId === agenciaId);
+      const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+
+      await saveRecord("equipes_avaliacao", agenciaId, {
+        agenciaId,
+        agenciaNome,
+        nota: av && typeof av.nota === "number" ? av.nota : 0,
+        parecer: txt,
+        avaliadoPor: docenteNome,
+        atualizadoEm: new Date().toLocaleString("pt-BR")
+      });
+
+      showMsgModal("Observações Salvas!", "O parecer pedagógico da equipe foi atualizado e está pronto para impressão.", "fa-check-circle");
+      openTeamPedagogicalReport(agenciaId);
+    };
+
+    // NOTA INDIVIDUAL DO DOCENTE & RELATÓRIO PEDAGÓGICO INDIVIDUAL DO ALUNO (A4)
     window.saveIndividualStudentGradeDocente = async function (alunoId) {
       const val = Number(document.getElementById(`doc_indiv_nota_${alunoId}`).value);
+      const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+
       if (isNaN(val) || val < 0 || val > 10) {
         showMsgModal("Nota Inválida", "Informe uma nota individual de 0,0 a 10,0.", "fa-circle-exclamation");
         return;
       }
-      await saveRecord("alunos", alunoId, { notaIndividualDocente: val });
-      showMsgModal("Nota Individual Salva!", `Nota individual <strong>${val.toFixed(1)}</strong> aplicada e média 360° recalculada!`, "fa-check-circle");
+      await saveRecord("alunos", alunoId, {
+        notaIndividualDocente: val,
+        avaliadoPorDocente: docenteNome
+      });
+      showMsgModal("Nota Individual Salva!", `Nota individual <strong>${val.toFixed(1)}</strong> registrada por <strong>${esc(docenteNome)}</strong>!`, "fa-check-circle");
     };
 
     window.unlockAlunoExam = async function (alunoId) {
@@ -3387,8 +3960,14 @@
 
     window.saveAlunoParecerDocente = async function (alunoId) {
       const txt = document.getElementById("dossierParecerInput").value.trim();
-      await saveRecord("alunos", alunoId, { parecerDocente: txt });
-      showMsgModal("Parecer Salvo!", "Parecer individual gravado no dossiê.", "fa-check-circle");
+      const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+
+      await saveRecord("alunos", alunoId, {
+        parecerDocente: txt,
+        parecerDocenteAutor: docenteNome,
+        parecerDocenteData: new Date().toLocaleString("pt-BR")
+      });
+      showMsgModal("Observações Salvas!", `Observações pedagógicas individuais gravadas por <strong>${esc(docenteNome)}</strong>.`, "fa-check-circle");
       openStudentDossier(alunoId);
     };
 
@@ -3398,62 +3977,76 @@
       const m = getStudentMetrics360(aluno);
       const cursos = Array.isArray(aluno.curriculo?.cursos) ? aluno.curriculo.cursos : [];
       const idiomas = Array.isArray(aluno.curriculo?.idiomas) ? aluno.curriculo.idiomas : [];
+      const candsAluno = store.candidaturas.filter(c => c.alunoId === aluno.id);
+      const trilhasConcl = (aluno.trilhasConcluidas || []).length;
+      const docenteAtual = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+      const autorParecer = aluno.parecerDocenteAutor || aluno.avaliadoPorDocente || docenteAtual;
 
       document.getElementById("dossierContent").innerHTML = `
         <div class="border-b-2 border-[#004785] pb-4 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="bg-[#004785] text-white font-black px-3.5 py-1.5 rounded-lg text-base">SENAI</div>
             <div>
-              <h2 class="text-lg font-black text-slate-900">Dossiê Individual 360° — Aprendizagem Profissional</h2>
-              <p class="text-xs text-slate-500">Emitido em ${new Date().toLocaleString("pt-BR")}</p>
+              <h2 class="text-lg font-black text-slate-900">Relatório Pedagógico Individual 360°</h2>
+              <p class="text-xs text-slate-500">Emitido em ${new Date().toLocaleString("pt-BR")} • Docente: <strong>${esc(autorParecer)}</strong></p>
             </div>
           </div>
           <div class="text-right">
-            <span class="text-[10px] font-bold text-slate-400 uppercase block">Média Geral 360°</span>
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Média Final 360°</span>
             <strong class="text-2xl font-black text-[#004785]">${m.mediaGeral360.toFixed(1)}</strong>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
           <div><span class="text-slate-400 font-bold block">Aprendiz</span><strong>${esc(aluno.nome)}</strong></div>
           <div><span class="text-slate-400 font-bold block">E-mail / Celular</span><strong>${esc(aluno.email)}<br>${esc(aluno.celular)}</strong></div>
           <div><span class="text-slate-400 font-bold block">Turma</span><strong>${esc(aluno.turma)}</strong></div>
-          <div><span class="text-slate-400 font-bold block">Agência Integrante</span><strong>${esc(m.agenciaNome)}</strong></div>
+          <div><span class="text-slate-400 font-bold block">Agência / Equipe</span><strong>${esc(m.agenciaNome)}</strong></div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
-          <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200"><span class="block text-[10px] font-bold text-indigo-700">Currículo</span><strong class="text-base">${m.notaCV.toFixed(1)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-[10px] font-bold text-blue-700">6 Trilhas</span><strong class="text-base">${m.mediaTrilhas.toFixed(1)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-[10px] font-bold text-amber-700">Agência/Plateia</span><strong class="text-base">${m.notaSelecao360.toFixed(1)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-[10px] font-bold text-emerald-700">Nota Equipe</span><strong class="text-base">${m.notaEquipe.toFixed(1)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200"><span class="block text-[10px] font-bold text-purple-700">Indiv. Docente</span><strong class="text-base">${m.notaIndivDocente.toFixed(1)}</strong></div>
+        <!-- Quadro de Notas 360° -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-[#004785] mb-2">Composição das Notas (Avaliação 360°)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+            <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200"><span class="block text-[10px] font-bold text-indigo-700">Currículo</span><strong class="text-base">${m.notaCV.toFixed(1)}</strong></div>
+            <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-[10px] font-bold text-blue-700">6 Trilhas (${trilhasConcl}/6)</span><strong class="text-base">${m.mediaTrilhas.toFixed(1)}</strong></div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-[10px] font-bold text-amber-700">Agência / Plateia</span><strong class="text-base">${m.notaSelecao360.toFixed(1)}</strong></div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-[10px] font-bold text-emerald-700">Nota Equipe</span><strong class="text-base">${m.notaEquipe.toFixed(1)}</strong></div>
+            <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200"><span class="block text-[10px] font-bold text-purple-700">Indiv. Docente</span><strong class="text-base">${m.notaIndivDocente.toFixed(1)}</strong></div>
+          </div>
         </div>
 
-        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
-          <h3 class="font-extrabold uppercase text-[#004785]">Qualificação &amp; Cursos Complementares</h3>
-          <div><strong>Escolaridade:</strong> ${esc(aluno.curriculo?.nivelEnsino || "-")} (${esc(aluno.curriculo?.instituicaoEnsino || "-")})</div>
-          <div><strong>Cursos Complementares (${cursos.length}):</strong> ${cursos.length > 0 ? cursos.map(c => `${esc(c.nome)} (${esc(c.cargaHoraria)})`).join(", ") : "Nenhum"}</div>
-          <div><strong>Idiomas (${idiomas.length}):</strong> ${idiomas.length > 0 ? idiomas.map(i => `${esc(i.idioma)} - ${esc(i.nivel)}`).join(", ") : "Nenhum"}</div>
+        <!-- Resumo Pedagógico da Participação -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1.5">
+          <h3 class="font-extrabold uppercase text-[#004785]">Resumo Pedagógico da Participação &amp; Qualificação</h3>
+          <div><strong>Trilhas de Conhecimento:</strong> ${trilhasConcl} de 6 módulos concluídos • <strong>Integridade:</strong> ${aluno.strikes || 0}/2 Strikes ${aluno.avaliacaoBloqueada ? "(Bloqueado)" : "(Regular)"}</div>
+          <div><strong>Processos Seletivos:</strong> ${candsAluno.length} candidatura(s) realizada(s) • Status: ${candsAluno.length > 0 ? candsAluno.map(c => `${esc(c.vagaTitulo)} (${esc(c.status)})`).join(", ") : "Nenhuma candidatura"}</div>
+          <div><strong>Escolaridade &amp; Cursos:</strong> ${esc(aluno.curriculo?.nivelEnsino || "Não preenchido")} • ${cursos.length} curso(s) complementar(es) • ${idiomas.length} idioma(s)</div>
         </div>
 
+        <!-- Observações Pedagógicas do(a) Professor(a) -->
         <div class="space-y-2">
-          <h3 class="text-xs font-extrabold uppercase text-[#004785]">Parecer Individual do Docente</h3>
+          <h3 class="text-xs font-extrabold uppercase text-[#004785]">Observações Pedagógicas do(a) Professor(a)</h3>
           <div class="no-print flex flex-col sm:flex-row gap-2">
-            <textarea id="dossierParecerInput" rows="2" placeholder="Registre o parecer pedagógico individual..."
+            <textarea id="dossierParecerInput" rows="3" placeholder="Registre aqui as observações pedagógicas sobre postura, participação nas dinâmicas, evolução técnica e recomendações ao aprendiz..."
               class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs">${esc(aluno.parecerDocente || "")}</textarea>
             <button onclick="saveAlunoParecerDocente('${aluno.id}')"
-              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 self-end">
-              Salvar Parecer
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 self-end cursor-pointer">
+              Salvar Observações
             </button>
           </div>
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 min-h-[50px]">
-            ${esc(aluno.parecerDocente || "Parecer pedagógico aguardando registro.")}
+          <div class="p-3.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-800 min-h-[65px] whitespace-pre-line">
+            ${esc(aluno.parecerDocente || "Observações pedagógicas aguardando registro pelo docente.")}
           </div>
         </div>
 
         <div class="pt-8 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
-          <div class="border-t border-slate-400 pt-2">Assinatura do Docente Responsável • SENAI</div>
-          <div class="border-t border-slate-400 pt-2">Ciência do Jovem Aprendiz</div>
+          <div class="border-t border-slate-400 pt-2">
+            <strong>${esc(autorParecer)}</strong><br>Docente Responsável • SENAI
+          </div>
+          <div class="border-t border-slate-400 pt-2">
+            <strong>${esc(aluno.nome)}</strong><br>Ciência do Jovem Aprendiz
+          </div>
         </div>
       `;
 
@@ -3470,8 +4063,8 @@
       const pass = document.getElementById("resetPassConfirm").value.trim();
       const word = document.getElementById("resetWordConfirm").value.trim();
 
-      if (pass !== DOCENTE_PASSWORD || word !== "ZERAR") {
-        showMsgModal("Confirmação Inválida", "Informe a senha do docente e digite <strong>ZERAR</strong> em maiúsculas.", "fa-shield-halved");
+      if (pass !== DOCENTE_MASTER_CODE || word !== "ZERAR") {
+        showMsgModal("Confirmação Inválida", "Informe o código institucional (<code>SENAI2026</code>) e digite <strong>ZERAR</strong> em maiúsculas.", "fa-shield-halved");
         return;
       }
 
@@ -3498,7 +4091,7 @@
 
         document.getElementById("resetTurmaModal").classList.add("hidden");
         renderAllViews();
-        showMsgModal("Sistema Reiniciado!", "Todos os dados foram removidos. O simulador está pronto para iniciar uma nova turma!", "fa-sparkles");
+        showMsgModal("Sistema Reiniciado!", "Todos os dados da turma anterior foram removidos. O simulador está pronto para iniciar uma nova turma!", "fa-sparkles");
       } catch (err) {
         showMsgModal("Erro ao Reiniciar", `Falha: ${esc(err.message)}`, "fa-circle-exclamation");
       } finally {
@@ -3508,7 +4101,7 @@
     };
 
     window.exportTurmaCSV = function () {
-      const headers = ["Nome", "Email", "Celular", "Turma", "Agencia", "Nota_Curriculo", "Media_Trilhas", "Nota_Agencia_Plateia", "Nota_Equipe", "Nota_Indiv_Docente", "Media_Geral_360"];
+      const headers = ["Nome", "Email", "Celular", "Turma", "Agencia", "Nota_Curriculo", "Media_Trilhas", "Nota_Agencia_Plateia", "Nota_Equipe", "Nota_Indiv_Docente", "Media_Geral_360", "Observacoes_Docente"];
       const rows = store.alunos.map(a => {
         const m = getStudentMetrics360(a);
         return [
@@ -3522,7 +4115,8 @@
           m.notaSelecao360.toFixed(1),
           m.notaEquipe.toFixed(1),
           m.notaIndivDocente.toFixed(1),
-          m.mediaGeral360.toFixed(1)
+          m.mediaGeral360.toFixed(1),
+          `"${(a.parecerDocente || "").replace(/"/g, "'")}"`
         ].join(";");
       });
 
@@ -3531,7 +4125,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `relatorio_360_rh_senai_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `relatorio_pedagogico_360_senai_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     };
@@ -3540,7 +4134,7 @@
       const loginCard = document.getElementById("docenteLoginCard");
       const dashCard = document.getElementById("docenteDashboard");
 
-      if (!store.loggedDocente) {
+      if (!store.currentDocente) {
         loginCard.classList.remove("hidden");
         dashCard.classList.add("hidden");
         return;
@@ -3549,33 +4143,99 @@
       loginCard.classList.add("hidden");
       dashCard.classList.remove("hidden");
 
-      // 1. Auditoria de Integridade
-      document.getElementById("docenteOcorrenciasCount").textContent = `${store.ocorrencias.length} ocorrência(s)`;
-      const ocList = document.getElementById("docenteOcorrenciasList");
-      if (store.ocorrencias.length === 0) {
-        ocList.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Nenhuma infração de integridade registrada.</div>`;
-      } else {
-        ocList.innerHTML = store.ocorrencias.map(o => `
-          <div class="p-3.5 rounded-xl bg-white border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      document.getElementById("docenteHeaderNome").textContent = store.currentDocente.nome;
+      document.getElementById("docenteHeaderDisciplina").textContent = store.currentDocente.disciplina || "Aprendizagem Industrial & RH";
+      document.getElementById("docenteHeaderEmail").textContent = store.currentDocente.email;
+
+      // Lista de Docentes Registrados (Multi-Professores)
+      const docsList = store.docentes.length > 0 ? store.docentes : [store.currentDocente];
+      document.getElementById("docentesCountBadge").textContent = `${docsList.length} docente(s)`;
+      document.getElementById("docentesListContainer").innerHTML = docsList.map(d => {
+        const isCurrent = d.email === store.currentDocente.email;
+        return `
+          <div class="px-3 py-1.5 rounded-xl border ${isCurrent ? "border-indigo-400 bg-indigo-50 text-indigo-950" : "border-slate-200 bg-slate-50 text-slate-700"} text-xs flex items-center gap-2">
+            <i class="fa-solid fa-user-tie ${isCurrent ? "text-indigo-600" : "text-slate-400"}"></i>
             <div>
-              <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-black text-[10px]">STRIKE ${o.strikeNumero}/2</span>
-              <strong class="text-slate-900 text-sm ml-1.5">${esc(o.alunoNome)}</strong>
-              <span class="text-slate-500"> (${esc(o.alunoEmail || "-")} • ${esc(o.alunoTurma)})</span>
-              <p class="text-rose-800 mt-1">${esc(o.motivo)} • <strong>${esc(o.timestamp)}</strong></p>
-            </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
-              <button onclick="viewOcorrenciaSnapshot('${o.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold">
-                <i class="fa-solid fa-camera mr-1"></i> Evidência
-              </button>
-              <button onclick="unlockAlunoExam('${o.alunoId}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow">
-                <i class="fa-solid fa-unlock mr-1"></i> Desbloquear
-              </button>
+              <strong>${esc(d.nome)}</strong> ${isCurrent ? `<span class="text-[10px] font-black text-indigo-700">(Você)</span>` : ""}
+              <span class="block text-[10px] text-slate-500">${esc(d.disciplina || "Docente SENAI")}</span>
             </div>
           </div>
-        `).join("");
+        `;
+      }).join("");
+
+      // 0. Gerenciador de Vídeos (NotebookLM) & Cursos Complementares SENAI das 6 Trilhas
+      const midiaContainer = document.getElementById("docenteTrilhasMidiaList");
+      if (midiaContainer) {
+        midiaContainer.innerHTML = TRILHAS_ESTUDO.map(t => {
+          const m = store.trilhas_midia.find(item => item.trilhaId === t.id) || {};
+          const hasVideo = Boolean((m.videoUrl || "").trim());
+          const hasCurso = Boolean((m.cursoUrl || "").trim() && (m.cursoTitulo || "").trim());
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <strong class="text-sm text-[#003366]">${esc(t.titulo)}</strong>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasVideo ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}">
+                    ${hasVideo ? "Vídeo Ativo" : "Sem Vídeo"}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasCurso ? "bg-indigo-100 text-indigo-800" : "bg-slate-200 text-slate-600"}">
+                    ${hasCurso ? "Curso SENAI Ativo" : "Sem Curso"}
+                  </span>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label class="block font-bold text-slate-700">
+                  <i class="fa-solid fa-video text-[#004785] mr-1"></i>Link do Vídeo (NotebookLM via YouTube, Google Drive ou .mp4)
+                </label>
+                <div class="flex gap-1.5">
+                  <input type="url" id="midia_video_${t.id}" value="${esc(m.videoUrl || "")}"
+                    placeholder="Ex: https://youtu.be/... ou https://drive.google.com/file/d/..."
+                    class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                  <button type="button" onclick="previewTrilhaVideoDocente('${t.id}')" title="Testar Player de Vídeo"
+                    class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-[#004785] border border-slate-300 font-bold cursor-pointer">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div class="sm:col-span-8">
+                  <label class="block font-bold text-slate-700 mb-1">
+                    <i class="fa-solid fa-graduation-cap text-emerald-600 mr-1"></i>Título do Curso Complementar SENAI / EAD
+                  </label>
+                  <input type="text" id="midia_curso_nome_${t.id}" value="${esc(m.cursoTitulo || "")}"
+                    placeholder="Ex: LGPD na Prática — Mundo SENAI"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="block font-bold text-slate-700 mb-1">Carga Horária</label>
+                  <input type="text" id="midia_curso_horas_${t.id}" value="${esc(m.cursoHoras || "")}"
+                    placeholder="Ex: 14h"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Link Externo do Curso SENAI (Abre em nova aba para o aluno)</label>
+                <input type="url" id="midia_curso_url_${t.id}" value="${esc(m.cursoUrl || "")}"
+                  placeholder="Ex: https://www.mundosenai.com.br/cursos/..."
+                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[10px] text-slate-400">${m.atualizadoPor ? `Atualizado por ${esc(m.atualizadoPor)}` : ""}</span>
+                <button type="button" onclick="saveTrilhaMidiaDocente('${t.id}', '${esc(t.titulo)}')"
+                  class="px-3.5 py-1.5 rounded-lg bg-[#004785] hover:bg-[#003366] text-white font-bold cursor-pointer">
+                  <i class="fa-solid fa-floppy-disk mr-1"></i>Salvar Mídia &amp; Curso
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
       }
 
-      // 2. Avaliação das Equipes / Agências
+      // 1. Gestão, Edição, Exclusão & Relatório A4 das Equipes / Agências
       const eqList = document.getElementById("docenteEquipesAvaliacaoList");
       if (store.agencias.length === 0) {
         eqList.innerHTML = `<p class="text-xs text-slate-400">Nenhuma agência gerada ainda. Utilize o Gerador de Agências acima.</p>`;
@@ -3589,25 +4249,46 @@
             : "Sem notas";
 
           return `
-            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5 text-xs">
-              <div class="flex items-center justify-between gap-2">
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3 text-xs">
+              <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-2.5">
                 <div>
                   <h4 class="font-extrabold text-[#003366] text-sm">${esc(ag.nome)} <span class="text-slate-400 font-normal">(${membros.length}/${ag.maxMembros || 4})</span></h4>
-                  <p class="text-slate-500">Integrantes: ${membros.length > 0 ? membros.map(m => esc(m)).join(", ") : "Aguardando alunos"}</p>
-                  <p class="text-amber-700 font-bold mt-0.5">Média Avaliação da Plateia: ${mediaPlateiaAg}</p>
+                  <p class="text-slate-500 mt-0.5">Integrantes: ${membros.length > 0 ? membros.map(m => esc(m)).join(", ") : "Aguardando alunos"}</p>
+                  <p class="text-amber-700 font-bold mt-0.5">Média Plateia: ${mediaPlateiaAg} ${av?.avaliadoPor ? `• Avaliado por: ${esc(av.avaliadoPor)}` : ""}</p>
                 </div>
-                <div class="w-24 shrink-0">
-                  <label class="block text-[10px] font-bold text-slate-500">Nota Equipe</label>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openEditTeamModal('${ag.id}')" title="Editar Equipe"
+                    class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-[#004785] border border-slate-300 font-bold cursor-pointer">
+                    <i class="fa-solid fa-pen"></i> Editar
+                  </button>
+                  <button onclick="openTeamPedagogicalReport('${ag.id}')" title="Imprimir Relatório Pedagógico da Equipe"
+                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold cursor-pointer">
+                    <i class="fa-solid fa-print"></i> Relatório A4
+                  </button>
+                  <button onclick="openDeleteTeamModal('${ag.id}')" title="Excluir Equipe"
+                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Nota Equipe (0-10)</label>
                   <input type="number" id="eq_nota_${ag.id}" min="0" max="10" step="0.5" value="${av ? av.nota : ""}"
                     class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold" />
                 </div>
+                <div class="sm:col-span-9">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Observações Pedagógicas da Equipe</label>
+                  <textarea id="eq_parecer_${ag.id}" rows="2" placeholder="Registre observações sobre a dinâmica aplicada e atuação da equipe..."
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white">${esc(av ? av.parecer : "")}</textarea>
+                </div>
               </div>
-              <textarea id="eq_parecer_${ag.id}" rows="2" placeholder="Parecer qualitativo sobre a atuação da equipe..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${esc(av ? av.parecer : "")}</textarea>
+
               <div class="flex justify-end">
                 <button onclick="saveEquipeAvaliacaoDocente('${ag.id}', '${esc(ag.nome)}')"
                   class="px-4 py-1.5 rounded-xl bg-[#004785] hover:bg-[#003366] text-white font-bold cursor-pointer">
-                  Salvar Nota da Equipe
+                  Salvar Nota &amp; Observações da Equipe
                 </button>
               </div>
             </div>
@@ -3615,7 +4296,7 @@
         }).join("");
       }
 
-      // 3. Matriz 360° de Alunos
+      // 2. Matriz 360° de Alunos & Relatório Pedagógico Individual A4
       const tbody = document.getElementById("docenteAlunosTableBody");
       if (store.alunos.length === 0) {
         tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">Nenhum aprendiz cadastrado ainda.</td></tr>`;
@@ -3651,12 +4332,38 @@
               <td class="p-2.5 text-right">
                 <button onclick="openStudentDossier('${a.id}')"
                   class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#004785] font-extrabold border border-blue-200 transition cursor-pointer">
-                  Dossiê A4
+                  <i class="fa-solid fa-print mr-1"></i>Relatório A4
                 </button>
               </td>
             </tr>
           `;
         }).join("");
+      }
+
+      // 3. Auditoria de Integridade
+      document.getElementById("docenteOcorrenciasCount").textContent = `${store.ocorrencias.length} ocorrência(s)`;
+      const ocList = document.getElementById("docenteOcorrenciasList");
+      if (store.ocorrencias.length === 0) {
+        ocList.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Nenhuma infração de integridade registrada.</div>`;
+      } else {
+        ocList.innerHTML = store.ocorrencias.map(o => `
+          <div class="p-3.5 rounded-xl bg-white border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-black text-[10px]">STRIKE ${o.strikeNumero}/2</span>
+              <strong class="text-slate-900 text-sm ml-1.5">${esc(o.alunoNome)}</strong>
+              <span class="text-slate-500"> (${esc(o.alunoEmail || "-")} • ${esc(o.alunoTurma)})</span>
+              <p class="text-rose-800 mt-1">${esc(o.motivo)} • <strong>${esc(o.timestamp)}</strong></p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="viewOcorrenciaSnapshot('${o.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold">
+                <i class="fa-solid fa-camera mr-1"></i> Evidência
+              </button>
+              <button onclick="unlockAlunoExam('${o.alunoId}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow">
+                <i class="fa-solid fa-unlock mr-1"></i> Desbloquear
+              </button>
+            </div>
+          </div>
+        `).join("");
       }
     }
 

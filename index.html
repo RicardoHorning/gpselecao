@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de Agência de Empregos & RH | SENAI</title>
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
+  <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- html2canvas para captura de evidência visual na 2ª infração -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -19,7 +19,7 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Impede seleção de texto dentro dos cards das trilhas avaliativas */
+    /* Impede seleção e cópia de texto dentro das trilhas avaliativas */
     .no-select-trail {
       -webkit-user-select: none;
       -moz-user-select: none;
@@ -76,7 +76,7 @@
           </div>
         </div>
         <span id="dbStatusBadge" class="md:hidden px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40">
-          Iniciando...
+          Conectando...
         </span>
       </div>
 
@@ -105,6 +105,16 @@
     </div>
   </header>
 
+  <!-- AVISO DISCRETO CASO O FIREBASE AINDA ESTEJA COM CHAVES DE EXEMPLO -->
+  <div id="localFallbackBanner" class="hidden max-w-7xl w-full mx-auto px-4 pt-3">
+    <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <strong>Modo Local Ativo (Navegador):</strong> Para sincronizar entre os celulares da turma em tempo real, cole suas credenciais do projeto <code>simulador-rh-senai</code> no objeto <code>firebaseConfig</code> no início do script deste arquivo.
+      </div>
+      <span class="px-2.5 py-0.5 rounded-lg bg-amber-200/80 text-amber-950 font-extrabold shrink-0">Preview Pronto para Teste</span>
+    </div>
+  </div>
+
   <!-- =========================================================
        MASCOTE INTERATIVO "BETO RH" (ORIENTAÇÃO CONTEXTUAL)
   ========================================================== -->
@@ -130,7 +140,7 @@
             <span id="betoPortalTag" class="text-[11px] font-semibold text-slate-400">Mural Público</span>
           </div>
           <p id="betoSpeech" class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
-            Bem-vindo ao <strong>Simulador de Agência de Empregos SENAI</strong>! Aqui você acompanha em tempo real as vagas abertas pelas agências da turma e o ranking geral de contratações.
+            Bem-vindo ao <strong>Simulador de Agência de Empregos & RH SENAI</strong>! Acompanhe no Mural Público as vagas abertas pelas agências da turma e o placar de contratações.
           </p>
         </div>
       </div>
@@ -179,7 +189,7 @@
           </div>
           <select id="muralFiltroContrato" onchange="renderMural()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-slate-50">
             <option value="TODOS">Todos os Contratos</option>
-            <option value="Jovem Aprendiz">Somente Jovem Aprendiz (Lei 10.097)</option>
+            <option value="Jovem Aprendiz">Somente Jovem Aprendiz (Lei 10.097/2000)</option>
             <option value="CLT Padrão">Somente CLT Padrão</option>
           </select>
         </div>
@@ -201,7 +211,7 @@
       <div id="candAuthBox" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
         <h2 class="text-lg sm:text-xl font-extrabold text-[#003f75] mb-2">🎓 Acesso Individual do Jovem Aprendiz</h2>
         <div class="bg-blue-50 border-l-4 border-[#005ca9] p-3.5 rounded-xl text-xs sm:text-sm text-slate-700 mb-4">
-          <strong>Instruções de Acesso:</strong> Digite sua <strong>Matrícula</strong> (ou e-mail) e crie/informe um <strong>PIN numérico de 4 dígitos</strong>. No primeiro acesso, preencha seu Nome Completo e selecione a Agência definida pelo docente.
+          <strong>Instruções de Acesso:</strong> Digite sua <strong>Matrícula</strong> (ou ID definido em sala) e crie/informe um <strong>PIN numérico de 4 dígitos</strong>. No primeiro acesso, preencha seu Nome Completo e selecione a Agência definida pelo professor.
         </div>
 
         <!-- TERMO OBRIGATÓRIO DE INTEGRIDADE ACADÊMICA E PROIBIÇÃO DE IA -->
@@ -213,7 +223,7 @@
           <ul class="list-disc pl-5 space-y-1.5 text-xs text-rose-900 leading-relaxed">
             <li><strong>Proibição de Inteligência Artificial:</strong> É estritamente proibido utilizar ferramentas de IA (ChatGPT, Gemini, Copilot, Meta AI), pesquisar respostas na internet ou trocar mensagens durante as <strong>Trilhas de Conhecimento</strong>.</li>
             <li><strong>Monitoramento em Tempo Real:</strong> O navegador monitora automaticamente saída da aba, troca de janela, divisão de tela no celular, atalhos de cópia (<code>Ctrl+C</code>) e tentativas de print (<code>PrintScreen</code>).</li>
-            <li><strong>Regra dos 2 Strikes (Eliminação Automática):</strong> Na <strong>1ª tentativa</strong>, você receberá uma advertência vermelha. Na <strong>2ª tentativa</strong>, sua avaliação será encerrada com <strong>NOTA ZERO (0,0)</strong>, seu acesso será bloqueado e a tela capturada será enviada ao Portal do Docente (desbloqueio exclusivo pelo professor).</li>
+            <li><strong>Regra dos 2 Strikes (Eliminação Automática):</strong> Na <strong>1ª tentativa</strong>, você receberá uma advertência vermelha. Na <strong>2ª tentativa</strong>, sua atividade será encerrada com <strong>NOTA ZERO (0,0)</strong>, seu acesso será bloqueado e a captura da tela será enviada ao Portal do Docente (desbloqueio exclusivo pelo professor).</li>
           </ul>
           <label class="flex items-start gap-2.5 pt-2.5 border-t border-rose-200 cursor-pointer font-bold text-xs text-rose-950">
             <input type="checkbox" id="candIntegrityCheck" class="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500" />
@@ -223,7 +233,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Matrícula ou E-mail *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Matrícula ou ID *</label>
             <input type="text" id="candIdInput" placeholder="Ex: 20260145" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#005ca9] outline-none" />
           </div>
           <div>
@@ -293,7 +303,7 @@
               <div>
                 <h3 class="text-base sm:text-lg font-extrabold">🚀 Onboarding Corporativo: 6 Trilhas de Aprendizagem</h3>
                 <p class="text-xs sm:text-sm text-blue-100 mt-1">
-                  Estude o conteúdo completo de cada tema, compare as regras de <strong>Jovem Aprendiz vs. CLT Padrão</strong> e responda às 3 questões práticas para liberar seu currículo.
+                  Estude o conteúdo completo de cada tema, compare as regras de <strong>Jovem Aprendiz vs. CLT Padrão</strong> e conclua os 6 módulos para liberar seu Currículo ATS.
                 </p>
               </div>
               <div class="bg-rose-950/60 border border-rose-300/40 rounded-xl p-3 text-xs text-rose-100 max-w-sm">
@@ -308,7 +318,7 @@
         <!-- Sub-aba 2: Currículo ATS -->
         <div id="cand-tab-curriculo" class="hidden space-y-4">
           <div id="cvLockNotice" class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl text-xs sm:text-sm text-amber-900">
-            <strong>Atenção:</strong> Conclua pelo menos <strong>3 dos 6 módulos</strong> das Trilhas de Conhecimento para desbloquear o envio do seu Currículo ATS para as agências!
+            <strong>Atenção:</strong> Conclua todos os <strong>6 módulos obrigatórios</strong> das Trilhas de Conhecimento para desbloquear o envio do seu Currículo ATS para as agências!
           </div>
 
           <div id="cvFormWrapper" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
@@ -406,7 +416,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Senha da Agência *</label>
-            <input type="password" id="agPasswordLogin" placeholder="Digite ou crie a senha da equipe" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input type="password" id="agPasswordLogin" placeholder="Digite ou crie a senha da equipe" onkeydown="if(event.key==='Enter') loginOrSetAgencyPassword()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
           </div>
           <button onclick="loginOrSetAgencyPassword()" class="w-full py-3 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-extrabold text-sm shadow transition">
             Entrar no Painel da Agência
@@ -442,15 +452,15 @@
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Modalidade de Contrato *</label>
               <select id="vagaContratoInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-                <option value="Jovem Aprendiz">Jovem Aprendiz (Lei 10.097/2000)</option>
-                <option value="CLT Padrão">CLT Padrão (Tempo Indeterminado)</option>
+                <option value="Jovem Aprendiz">Jovem Aprendiz (Lei 10.097/2000 • 4h/6h)</option>
+                <option value="CLT Padrão">CLT Padrão (Tempo Indeterminado • 8h)</option>
               </select>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Bolsa / Salário (R$)</label>
-              <input type="text" id="vagaSalarioInput" placeholder="Ex: R$ 980,00 + VT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Bolsa / Salário & Jornada</label>
+              <input type="text" id="vagaSalarioInput" placeholder="Ex: R$ 980,00 + VT (6h/dia)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-700 mb-1">Requisitos & Atividades Principais (Matriz CHA) *</label>
@@ -472,7 +482,7 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <div>
             <h3 class="text-base font-extrabold text-[#003f75]">🤝 Avaliação 360° da Equipe (Coavaliação & Parecer Qualitativo)</h3>
-            <p class="text-xs text-slate-500">Atribua uma nota de 0 a 10 pelo engajamento, ética e entrega de cada integrante e registre o parecer qualitativo da equipe avaliadora.</p>
+            <p class="text-xs text-slate-500">Avalie Postura Ética, Trabalho em Equipe, Comunicação e Entregas (nota de 0 a 10) e registre o parecer qualitativo que constará no dossiê individual do aluno.</p>
           </div>
           <div id="agPeerEvalList" class="space-y-3"></div>
         </div>
@@ -490,7 +500,7 @@
           <h2 class="text-lg font-extrabold">Acesso Restrito ao Docente</h2>
         </div>
         <p class="text-xs text-slate-600">
-          Insira a credencial institucional do professor para gerenciar as agências da turma, auditar bloqueios de integridade e lançar avaliações.
+          Insira a credencial institucional do professor para gerenciar as agências da turma, auditar bloqueios de integridade, emitir dossiês e lançar avaliações.
         </p>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Senha Mestra do Docente</label>
@@ -541,11 +551,12 @@
         <!-- Criação e Gestão de Agências -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <h3 class="text-base font-extrabold text-[#003f75]">🏢 Cadastrar & Gerenciar Agências da Turma</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input type="text" id="profNewAgName" placeholder="Nome da Agência (ex: Talentos RH)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="profNewAgSector" placeholder="Setor / Foco (ex: Indústria / Comércio)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             <input type="number" id="profNewAgLimit" min="2" max="15" value="6" placeholder="Limite de integrantes" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             <button onclick="criarAgenciaProfessor()" class="px-4 py-2.5 rounded-xl bg-[#005ca9] hover:bg-[#004480] text-white font-bold text-sm shadow">
-              + Criar Agência (Senha Livre p/ Equipe)
+              + Criar Agência
             </button>
           </div>
           <div id="profAgenciasGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
@@ -566,6 +577,7 @@
                   <th class="p-3 font-extrabold">Aprendiz / Matrícula</th>
                   <th class="p-3 font-extrabold">Agência</th>
                   <th class="p-3 font-extrabold">Status / Strikes</th>
+                  <th class="p-3 font-extrabold">ATS</th>
                   <th class="p-3 font-extrabold">Trilhas (40%)</th>
                   <th class="p-3 font-extrabold">Pares (30%)</th>
                   <th class="p-3 font-extrabold">Docente (30%)</th>
@@ -651,8 +663,8 @@
       </div>
 
       <div>
-        <label class="block text-xs font-extrabold text-slate-800 mb-1">Para confirmar, digite a senha mestra do docente (<code>SENAI2026</code>):</label>
-        <input type="password" id="resetConfirmPasswordInput" placeholder="Digite SENAI2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 outline-none" />
+        <label class="block text-xs font-extrabold text-slate-800 mb-1">Para confirmar, digite a senha mestra do docente:</label>
+        <input type="password" id="resetConfirmPasswordInput" placeholder="Digite a senha mestra" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 outline-none" />
       </div>
 
       <div class="flex flex-wrap justify-end gap-2 pt-2">
@@ -711,20 +723,20 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, getDoc, getDocs,
+      getFirestore, collection, doc, setDoc, getDocs,
       updateDoc, deleteDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =========================================================
-    // CONFIGURAÇÃO DO FIREBASE (SUBSTITUA PELAS SUAS CHAVES DO PROJETO simulador-rh-senai)
+    // CONFIGURAÇÃO DO FIREBASE (COLE AQUI AS CHAVES DO PROJETO simulador-rh-senai)
     // =========================================================
     const firebaseConfig = {
-      apiKey: "SUA_API_KEY_AQUI",
+      apiKey: "COLE_SUA_API_KEY_AQUI",
       authDomain: "simulador-rh-senai.firebaseapp.com",
       projectId: "simulador-rh-senai",
-      storageBucket: "simulador-rh-senai.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:0000000000000000"
+      storageBucket: "simulador-rh-senai.firebasestorage.app",
+      messagingSenderId: "COLE_SEU_SENDER_ID",
+      appId: "COLE_SEU_APP_ID"
     };
 
     let db = null;
@@ -732,11 +744,11 @@
 
     // Estado reativo global da aplicação
     let state = {
-      agencias: [],
-      usuarios: [],
-      vagas: [],
-      candidaturas: [],
-      avaliacoes: []
+      agencies: [],
+      students: [],
+      jobs: [],
+      applications: [],
+      evaluations: []
     };
 
     let currentAluno = null;
@@ -845,7 +857,7 @@
         id: "mod3",
         numero: "03",
         cor: "from-purple-600 to-violet-700",
-        titulo: "Ética, Legislação Trabalhista e LGPD",
+        titulo: "Ética, Legislação Trabalhista, Sigilo e LGPD",
         subtitulo: "Direitos, deveres, sigilo profissional e proteção de dados no RH",
         topicos: [
           "<strong>Ética e Sigilo no RH:</strong> Profissionais de Recursos Humanos lidam diariamente com salários, avaliações, atestados médicos e dados bancários. O sigilo absoluto é dever ético inegociável.",
@@ -1032,23 +1044,23 @@
     // =========================================================
     const DICAS_BETO = {
       mural: [
-        "Bem-vindo ao <strong>Simulador de Agência de Empregos & RH SENAI</strong>! Acompanhe no Mural Público as vagas abertas pelas agências e o placar de contratações.",
+        "Bem-vindo ao <strong>Simulador de Agência de Empregos & RH SENAI</strong>! Acompanhe no Mural Público as vagas abertas pelas agências da turma e o placar de contratações.",
         "Dica de RH: Observe a diferença entre vagas de <strong>Jovem Aprendiz</strong> (foco em formação e potencial) e <strong>CLT Padrão</strong> (foco em entrega imediata).",
         "Transparência e Ética: No Mural Público não exibimos dados sensíveis dos candidatos, respeitando os princípios da LGPD!"
       ],
       candidato: [
         "Atenção às regras: Leia o <strong>Termo de Integridade</strong> antes de entrar. O uso de IA ou print durante as trilhas gera bloqueio automático na 2ª tentativa!",
         "Estude os quadros comparativos <strong>Jovem Aprendiz vs. CLT Padrão</strong> dentro de cada um dos 6 módulos — eles caem nas questões e nas entrevistas!",
-        "Capriche no preenchimento do seu <strong>Currículo ATS</strong>: cursos complementares e idiomas aumentam sua pontuação na triagem automática."
+        "Conclua todos os <strong>6 módulos</strong> para liberar seu Currículo ATS e se candidatar às vagas das outras agências!"
       ],
       agencia: [
-        "Equipes de RH: Na triagem ATS, priorize candidatos com maior aderência técnica e verifique se já concluíram os módulos de integração.",
+        "Equipes de RH: Na triagem ATS, priorize candidatos com maior aderência técnica e registre pareceres construtivos.",
         "Ao cadastrar uma vaga, defina claramente a <strong>Matriz CHA</strong> (Conhecimentos, Habilidades e Atitudes) para atrair os perfis certos.",
-        "Não esqueça de preencher a <strong>Avaliação 360°</strong> dos colegas da sua agência ao final da atividade!"
+        "Não esqueça de preencher a <strong>Avaliação 360° da Equipe</strong> com notas e parecer qualitativo — isso compõe o Dossiê Individual de cada colega!"
       ],
       docente: [
-        "Painel Docente: Aqui você acompanha em tempo real o progresso das equipes, audita eventuais bloqueios de integridade (2 Strikes) e exporta o boletim CSV.",
-        "Se algum aprendiz sofreu bloqueio acidental (ex.: chamada recebida no celular), você pode conferir a evidência capturada e clicar em <strong>Desbloquear Aluno</strong>."
+        "Painel Docente: Aqui você acompanha em tempo real o progresso das equipes, audita eventuais bloqueios de integridade (2 Strikes) e emite os Dossiês Individuais em PDF.",
+        "Use o botão <strong>Reiniciar Sistema / Nova Turma</strong> sempre que quiser limpar todos os registros e iniciar uma nova atividade com outra turma."
       ]
     };
     let dicaIndex = 0;
@@ -1057,12 +1069,12 @@
     // INICIALIZAÇÃO DO BACKEND (FIREBASE FIRESTORE OU FALLBACK LOCAL)
     // =========================================================
     function initBackend() {
-      const hasRealKey = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("SUA_API_KEY");
+      const hasRealKey = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("COLE_SUA_API_KEY");
       if (hasRealKey) {
         try {
           const app = initializeApp(firebaseConfig);
           db = getFirestore(app);
-          setStatusBadge("Firebase Conectado (Produção)", "bg-emerald-500/25 text-emerald-100 border-emerald-300/40");
+          setStatusBadge("Online (Firebase)", "bg-emerald-500/25 text-emerald-100 border-emerald-300/40");
           subscribeFirestoreCollections();
           return;
         } catch (err) {
@@ -1070,9 +1082,10 @@
         }
       }
 
-      // Modo Preview / LocalStorage automático para teste imediato sem erros
+      // Modo Local automático caso firebaseConfig ainda esteja com valores de exemplo
       isDemoMode = true;
-      setStatusBadge("Modo Preview Local (Salvo no Navegador)", "bg-amber-400/25 text-amber-100 border-amber-300/40");
+      setStatusBadge("Modo Local", "bg-amber-400/25 text-amber-100 border-amber-300/40");
+      document.getElementById("localFallbackBanner").classList.remove("hidden");
       loadLocalState();
       seedInitialDemoDataIfEmpty();
       refreshAllViews();
@@ -1090,7 +1103,7 @@
 
     function loadLocalState() {
       try {
-        const saved = localStorage.getItem("senai_rh_sim_v3");
+        const saved = localStorage.getItem("senai_rh_sim_v4");
         if (saved) {
           state = JSON.parse(saved);
         }
@@ -1101,20 +1114,20 @@
 
     function saveLocalState() {
       if (isDemoMode) {
-        localStorage.setItem("senai_rh_sim_v3", JSON.stringify(state));
+        localStorage.setItem("senai_rh_sim_v4", JSON.stringify(state));
         refreshAllViews();
       }
     }
 
     function seedInitialDemoDataIfEmpty() {
-      if (state.agencias.length === 0) {
-        state.agencias = [
-          { id: "ag_conecta", nome: "Conecta Talentos RH", limite: 6, senha: "" },
-          { id: "ag_impulso", nome: "Impulso Carreira SENAI", limite: 6, senha: "" }
+      if (state.agencies.length === 0) {
+        state.agencies = [
+          { id: "ag_conecta", nome: "Conecta Talentos RH", setor: "Indústria & Logística", limite: 6, senha: "" },
+          { id: "ag_impulso", nome: "Impulso Carreira SENAI", setor: "Administrativo & Serviços", limite: 6, senha: "" }
         ];
       }
-      if (state.vagas.length === 0) {
-        state.vagas = [
+      if (state.jobs.length === 0) {
+        state.jobs = [
           {
             id: "vaga_demo_1",
             agenciaId: "ag_conecta",
@@ -1122,7 +1135,7 @@
             titulo: "Jovem Aprendiz Administrativo",
             empresa: "Metalúrgica Paraná S/A",
             contrato: "Jovem Aprendiz",
-            salario: "R$ 960,00 + VT + Refeitório",
+            salario: "R$ 960,00 + VT (6h/dia)",
             descricao: "Apoio nas rotinas de arquivo digital, atendimento interno, planilhas básicas e organização documental.",
             status: "Aberta",
             criadaEm: new Date().toISOString()
@@ -1134,7 +1147,7 @@
             titulo: "Assistente de Logística Júnior",
             empresa: "TransSul Logística",
             contrato: "CLT Padrão",
-            salario: "R$ 1.890,00 + Benefícios",
+            salario: "R$ 1.890,00 + Benefícios (8h/dia)",
             descricao: "Conferência de notas fiscais, controle de estoque em sistema ERP e suporte à expedição.",
             status: "Aberta",
             criadaEm: new Date().toISOString()
@@ -1145,13 +1158,17 @@
     }
 
     function subscribeFirestoreCollections() {
-      const colNames = ["agencias", "usuarios", "vagas", "candidaturas", "avaliacoes"];
+      const colNames = ["agencies", "students", "jobs", "applications", "evaluations"];
       colNames.forEach(colName => {
         onSnapshot(collection(db, colName), snapshot => {
           state[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
           if (currentAluno) {
-            const updated = state.usuarios.find(u => u.id === currentAluno.id);
+            const updated = state.students.find(u => u.id === currentAluno.id);
             if (updated) currentAluno = updated;
+          }
+          if (currentAgencia) {
+            const updatedAg = state.agencies.find(a => a.id === currentAgencia.id);
+            if (updatedAg) currentAgencia = updatedAg;
           }
           refreshAllViews();
         }, err => {
@@ -1178,7 +1195,7 @@
         const idx = state[colName].findIndex(item => item.id === docId);
         if (idx >= 0) {
           state[colName][idx] = { ...state[colName][idx], ...partialData };
-          if (colName === "usuarios" && currentAluno && currentAluno.id === docId) {
+          if (colName === "students" && currentAluno && currentAluno.id === docId) {
             currentAluno = state[colName][idx];
           }
           saveLocalState();
@@ -1188,12 +1205,38 @@
       }
     }
 
-    async function dbDelete(colName, docId) {
-      if (isDemoMode) {
-        state[colName] = state[colName].filter(item => item.id !== docId);
-        saveLocalState();
-      } else {
-        await deleteDoc(doc(db, colName, docId));
+    function refreshAllViews() {
+      populateAgenciaSelects();
+      renderMural();
+      if (currentAluno) renderAlunoArea();
+      if (currentAgencia) renderAgenciaArea();
+      if (isProfessorLogged) renderProfessorArea();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function populateAgenciaSelects() {
+      const optionsHtml = state.agencies.length === 0
+        ? `<option value="">Nenhuma agência cadastrada pelo docente</option>`
+        : `<option value="">-- Selecione a Agência --</option>` + state.agencies.map(a => {
+            const count = state.students.filter(u => u.agenciaId === a.id).length;
+            return `<option value="${a.id}">${a.nome} (${count}/${a.limite || 6} vagas)</option>`;
+          }).join("");
+
+      const candSel = document.getElementById("candAgenciaInput");
+      const agSel = document.getElementById("agSelectLogin");
+      if (candSel) {
+        const prev = candSel.value;
+        candSel.innerHTML = optionsHtml;
+        if (prev) candSel.value = prev;
+      }
+      if (agSel) {
+        const prevAg = agSel.value;
+        agSel.innerHTML = state.agencies.length === 0
+          ? `<option value="">Aguardando professor cadastrar agências</option>`
+          : `<option value="">-- Escolha sua Agência --</option>` + state.agencies.map(a =>
+              `<option value="${a.id}">${a.nome} ${a.senha ? "🔒 (Senha definida)" : "🆕 (1º acesso — definir senha)"}</option>`
+            ).join("");
+        if (prevAg) agSel.value = prevAg;
       }
     }
 
@@ -1281,7 +1324,7 @@
 
       if (novoStrike === 1) {
         currentAluno.strikesIntegridade = 1;
-        await dbUpdate("usuarios", currentAluno.id, {
+        await dbUpdate("students", currentAluno.id, {
           strikesIntegridade: 1,
           ultimaInfracaoMotivo: motivo,
           ultimaInfracaoEm: agora
@@ -1289,7 +1332,7 @@
         updateAlunoHeaderStats();
         showCustomModal(
           "⚠️ ALERTA DE INTEGRIDADE (1/2) — ÚLTIMO AVISO!",
-          `Detectamos: <strong>${motivo}</strong>.<br><br>É estritamente proibido tirar print, copiar questões ou sair da tela para consultar ferramentas de IA. Na <strong>PRÓXIMA tentativa</strong>, você será eliminado da atividade com <strong>NOTA ZERO (0,0)</strong> e seu acesso será bloqueado!`,
+          `Detectamos: <strong>${motivo}</strong>.<br><br>Tentativa de captura de tela, cópia ou saída da aba detectada. Na <strong>próxima ocorrência</strong>, sua atividade será encerrada com <strong>NOTA ZERO (0,0)</strong> e seu acesso será bloqueado!`,
           "🚨"
         );
       } else {
@@ -1301,9 +1344,11 @@
         currentAluno.bloqueadoIntegridade = true;
         currentAluno.motivoBloqueio = motivo;
         currentAluno.bloqueadoEm = agora;
+        currentAluno.evidenciaTipo = evidencia.tipo;
+        currentAluno.evidenciaPrint = evidencia.payload;
         currentAluno.notasCursos = notasZeradas;
 
-        await dbUpdate("usuarios", currentAluno.id, {
+        await dbUpdate("students", currentAluno.id, {
           strikesIntegridade: 2,
           bloqueadoIntegridade: true,
           motivoBloqueio: motivo,
@@ -1368,14 +1413,14 @@
     // 1. RENDERIZAÇÃO DO MURAL PÚBLICO
     // =========================================================
     window.renderMural = () => {
-      const contratados = state.candidaturas.filter(c => c.status === "Contratado");
-      document.getElementById("statAgencias").textContent = state.agencias.length;
-      document.getElementById("statVagas").textContent = state.vagas.filter(v => v.status === "Aberta").length;
-      document.getElementById("statAlunos").textContent = state.usuarios.length;
+      const contratados = state.applications.filter(c => c.status === "Contratado");
+      document.getElementById("statAgencias").textContent = state.agencies.length;
+      document.getElementById("statVagas").textContent = state.jobs.filter(v => v.status === "Aberta").length;
+      document.getElementById("statAlunos").textContent = state.students.length;
       document.getElementById("statContratados").textContent = contratados.length;
 
       const filtro = document.getElementById("muralFiltroContrato").value;
-      const vagasFiltradas = state.vagas.filter(v => filtro === "TODOS" || v.contrato === filtro);
+      const vagasFiltradas = state.jobs.filter(v => filtro === "TODOS" || v.contrato === filtro);
       const grid = document.getElementById("muralVagasGrid");
 
       if (vagasFiltradas.length === 0) {
@@ -1383,7 +1428,7 @@
       } else {
         grid.innerHTML = vagasFiltradas.map(v => {
           const isAprendiz = v.contrato === "Jovem Aprendiz";
-          const totalCand = state.candidaturas.filter(c => c.vagaId === v.id).length;
+          const totalCand = state.applications.filter(c => c.vagaId === v.id).length;
           return `
             <div class="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between bg-slate-50/60 hover:shadow-md transition">
               <div>
@@ -1409,17 +1454,21 @@
       }
 
       const resumoAg = document.getElementById("muralAgenciasResumo");
-      resumoAg.innerHTML = state.agencias.map(ag => {
-        const vagasAg = state.vagas.filter(v => v.agenciaId === ag.id).length;
-        const contrAg = contratados.filter(c => c.agenciaId === ag.id);
-        return `
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
-            <div class="font-extrabold text-sm text-[#003f75]">${ag.nome}</div>
-            <div class="text-xs text-slate-500 mt-1">Vagas publicadas: <strong>${vagasAg}</strong> • Contratações: <strong>${contrAg.length}</strong></div>
-            ${contrAg.length > 0 ? `<div class="mt-2 text-[11px] text-emerald-700 font-bold">Contratados: ${contrAg.map(c => c.alunoNome).join(", ")}</div>` : ""}
-          </div>
-        `;
-      }).join("");
+      if (state.agencies.length === 0) {
+        resumoAg.innerHTML = `<div class="col-span-full text-xs text-slate-400">Aguardando o docente cadastrar as agências da turma.</div>`;
+      } else {
+        resumoAg.innerHTML = state.agencies.map(ag => {
+          const vagasAg = state.jobs.filter(v => v.agenciaId === ag.id).length;
+          const contrAg = contratados.filter(c => c.agenciaId === ag.id);
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="font-extrabold text-sm text-[#003f75]">${ag.nome}</div>
+              <div class="text-xs text-slate-500 mt-1">Vagas publicadas: <strong>${vagasAg}</strong> • Contratações: <strong>${contrAg.length}</strong></div>
+              ${contrAg.length > 0 ? `<div class="mt-2 text-[11px] text-emerald-700 font-bold">Contratados: ${contrAg.map(c => c.alunoNome).join(", ")}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+      }
     };
 
     // =========================================================
@@ -1441,11 +1490,11 @@
       }
 
       if (!matricula || !pin) {
-        return showCustomModal("Campos Obrigatórios", "Informe sua Matrícula (ou E-mail) e o PIN numérico de 4 dígitos.", "⚠️");
+        return showCustomModal("Campos Obrigatórios", "Informe sua Matrícula (ou ID) e o PIN numérico de 4 dígitos.", "⚠️");
       }
 
       const docId = matricula.replace(/[^a-z0-9]/g, "_");
-      const existente = state.usuarios.find(u => u.id === docId);
+      const existente = state.students.find(u => u.id === docId);
 
       if (existente) {
         if (existente.pin !== pin) {
@@ -1465,8 +1514,8 @@
             "📝"
           );
         }
-        const agObj = state.agencias.find(a => a.id === agenciaId);
-        const membrosAtuais = state.usuarios.filter(u => u.agenciaId === agenciaId).length;
+        const agObj = state.agencies.find(a => a.id === agenciaId);
+        const membrosAtuais = state.students.filter(u => u.agenciaId === agenciaId).length;
         if (agObj && membrosAtuais >= (agObj.limite || 6)) {
           return showCustomModal("Agência Lotada", `A agência <strong>${agObj.nome}</strong> já atingiu o limite de ${agObj.limite} integrantes.`, "🚫");
         }
@@ -1487,7 +1536,7 @@
           notaPares: null,
           notaDocente: null
         };
-        await dbSet("usuarios", docId, novoAluno);
+        await dbSet("students", docId, novoAluno);
         currentAluno = novoAluno;
       }
 
@@ -1588,7 +1637,7 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
                   <div class="bg-white rounded-xl p-3 border border-amber-200">
-                    <div class="font-extrabold text-[#005ca9] mb-1">🎓 Jovem Aprendiz (Seu Contrato)</div>
+                    <div class="font-extrabold text-[#005ca9] mb-1">🎓 Jovem Aprendiz (Lei 10.097/2000)</div>
                     <p class="text-slate-700">${mod.comparativo.aprendiz}</p>
                   </div>
                   <div class="bg-white rounded-xl p-3 border border-slate-200">
@@ -1626,15 +1675,15 @@
         `;
       }).join("");
 
-      // Atualiza estado do Currículo ATS
+      // Atualiza estado do Currículo ATS (desbloqueado após concluir os 6 módulos)
       const concluidos = MODULOS_TRILHA.filter(m => typeof notas[m.id] === "number").length;
       const lockNotice = document.getElementById("cvLockNotice");
-      if (concluidos >= 3) {
+      if (concluidos >= 6) {
         lockNotice.className = "bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-xl text-xs sm:text-sm text-emerald-900";
-        lockNotice.innerHTML = `<strong>Currículo Desbloqueado!</strong> Você já concluiu ${concluidos}/6 módulos. Preencha seus dados abaixo para entrar no ranking ATS das agências.`;
+        lockNotice.innerHTML = `<strong>Currículo Desbloqueado!</strong> Parabéns, você concluiu todos os 6/6 módulos obrigatórios. Preencha e publique seu Currículo ATS abaixo!`;
       } else {
         lockNotice.className = "bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl text-xs sm:text-sm text-amber-900";
-        lockNotice.innerHTML = `<strong>Atenção:</strong> Conclua pelo menos <strong>3 dos 6 módulos</strong> (${concluidos}/3 concluídos) para desbloquear o envio do seu Currículo ATS.`;
+        lockNotice.innerHTML = `<strong>Atenção:</strong> Conclua todos os <strong>6 módulos obrigatórios</strong> (${concluidos}/6 concluídos) das Trilhas de Conhecimento para desbloquear o envio do seu Currículo ATS.`;
       }
 
       if (currentAluno.curriculo) {
@@ -1649,12 +1698,12 @@
 
       // Renderiza Vagas disponíveis para candidatura do aluno
       const vagasList = document.getElementById("candVagasList");
-      const vagasDisponiveis = state.vagas.filter(v => v.status === "Aberta" && v.agenciaId !== currentAluno.agenciaId);
+      const vagasDisponiveis = state.jobs.filter(v => v.status === "Aberta" && v.agenciaId !== currentAluno.agenciaId);
       if (vagasDisponiveis.length === 0) {
         vagasList.innerHTML = `<p class="text-xs text-slate-400 col-span-full">Não há vagas abertas de outras agências no momento.</p>`;
       } else {
         vagasList.innerHTML = vagasDisponiveis.map(v => {
-          const jaInscrito = state.candidaturas.find(c => c.vagaId === v.id && c.alunoId === currentAluno.id);
+          const jaInscrito = state.applications.find(c => c.vagaId === v.id && c.alunoId === currentAluno.id);
           return `
             <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
               <div>
@@ -1696,7 +1745,7 @@
       const novasNotas = { ...(currentAluno.notasCursos || {}), [modId]: nota };
       currentAluno.notasCursos = novasNotas;
 
-      await dbUpdate("usuarios", currentAluno.id, { notasCursos: novasNotas });
+      await dbUpdate("students", currentAluno.id, { notasCursos: novasNotas });
       renderAlunoArea();
 
       showCustomModal(
@@ -1720,10 +1769,10 @@
       if (!currentAluno) return;
       const notas = currentAluno.notasCursos || {};
       const concluidos = MODULOS_TRILHA.filter(m => typeof notas[m.id] === "number").length;
-      if (concluidos < 3) {
+      if (concluidos < 6) {
         return showCustomModal(
-          "Trilhas Insuficientes",
-          "Conclua pelo menos <strong>3 módulos</strong> das Trilhas de Conhecimento antes de publicar seu currículo.",
+          "Trilhas Incompletas",
+          `Conclua todos os <strong>6 módulos obrigatórios</strong> (${concluidos}/6 concluídos) das Trilhas de Conhecimento antes de publicar seu currículo.`,
           "🔒"
         );
       }
@@ -1746,7 +1795,7 @@
 
       currentAluno.curriculo = curriculo;
       currentAluno.scoreAts = scoreAts;
-      await dbUpdate("usuarios", currentAluno.id, { curriculo, scoreAts });
+      await dbUpdate("students", currentAluno.id, { curriculo, scoreAts });
       updateAlunoHeaderStats();
       showCustomModal("Currículo Publicado!", `Seu currículo foi salvo no Banco de Talentos com pontuação ATS de <strong>${scoreAts}/100 pts</strong>.`, "📄");
     };
@@ -1756,11 +1805,11 @@
       if (!currentAluno.curriculo) {
         return showCustomModal("Currículo Pendente", "Salve seu Currículo ATS na aba 2 antes de se candidatar às vagas.", "📄");
       }
-      const vaga = state.vagas.find(v => v.id === vagaId);
+      const vaga = state.jobs.find(v => v.id === vagaId);
       if (!vaga) return;
 
       const candId = `${vagaId}_${currentAluno.id}`;
-      await dbSet("candidaturas", candId, {
+      await dbSet("applications", candId, {
         vagaId,
         vagaTitulo: vaga.titulo,
         agenciaId: vaga.agenciaId,
@@ -1770,6 +1819,7 @@
         scoreAts: currentAluno.scoreAts || 0,
         resumoCv: currentAluno.curriculo.resumo,
         status: "Em Triagem ATS",
+        parecerAgencia: "",
         dataCandidatura: new Date().toISOString()
       });
 
@@ -1788,12 +1838,11 @@
         return showCustomModal("Dados Obrigatórios", "Selecione sua agência e informe a senha da equipe.", "⚠️");
       }
 
-      const ag = state.agencias.find(a => a.id === agId);
+      const ag = state.agencies.find(a => a.id === agId);
       if (!ag) return;
 
       if (!ag.senha) {
-        // Primeiro acesso: equipe define sua própria senha
-        await dbUpdate("agencias", agId, { senha: senhaDigitada });
+        await dbUpdate("agencies", agId, { senha: senhaDigitada });
         ag.senha = senhaDigitada;
         currentAgencia = ag;
         showCustomModal("Senha da Agência Cadastrada!", `A senha da equipe <strong>${ag.nome}</strong> foi definida com sucesso! Guarde-a para os próximos acessos.`, "🔑");
@@ -1828,7 +1877,7 @@
       }
 
       const vagaId = `vaga_${Date.now()}`;
-      await dbSet("vagas", vagaId, {
+      await dbSet("jobs", vagaId, {
         agenciaId: currentAgencia.id,
         agenciaNome: currentAgencia.nome,
         titulo,
@@ -1850,19 +1899,19 @@
 
     function renderAgenciaArea() {
       if (!currentAgencia) return;
-      const membros = state.usuarios.filter(u => u.agenciaId === currentAgencia.id);
+      const membros = state.students.filter(u => u.agenciaId === currentAgencia.id);
       document.getElementById("agLoggedTitle").textContent = currentAgencia.nome;
-      document.getElementById("agLoggedMeta").textContent = `Consultores vinculados: ${membros.length} / ${currentAgencia.limite || 6}`;
+      document.getElementById("agLoggedMeta").textContent = `Setor: ${currentAgencia.setor || "Geral"} • Consultores vinculados: ${membros.length} / ${currentAgencia.limite || 6}`;
 
       // Triagem ATS das vagas desta agência
-      const minhasVagas = state.vagas.filter(v => v.agenciaId === currentAgencia.id);
+      const minhasVagas = state.jobs.filter(v => v.agenciaId === currentAgencia.id);
       const triagemBox = document.getElementById("agVagasTriagemContainer");
 
       if (minhasVagas.length === 0) {
         triagemBox.innerHTML = `<p class="text-xs text-slate-400">Nenhuma vaga publicada por esta agência ainda.</p>`;
       } else {
         triagemBox.innerHTML = minhasVagas.map(v => {
-          const cands = state.candidaturas
+          const cands = state.applications
             .filter(c => c.vagaId === v.id)
             .sort((a, b) => (b.scoreAts || 0) - (a.scoreAts || 0));
 
@@ -1877,28 +1926,30 @@
               </div>
 
               ${cands.length === 0 ? `<p class="text-xs text-slate-400">Aguardando candidaturas dos aprendizes...</p>` : `
-                <div class="space-y-2">
+                <div class="space-y-2.5">
                   ${cands.map((c, idx) => `
-                    <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <div class="flex items-center gap-2">
-                          <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-black">#${idx + 1} • ${c.scoreAts} pts ATS</span>
-                          <strong class="text-xs sm:text-sm text-slate-800">${c.alunoNome}</strong>
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${c.status}</span>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-black">#${idx + 1} • ${c.scoreAts} pts ATS</span>
+                            <strong class="text-xs sm:text-sm text-slate-800">${c.alunoNome}</strong>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${c.status}</span>
+                          </div>
+                          <p class="text-xs text-slate-600 mt-1">${c.resumoCv}</p>
                         </div>
-                        <p class="text-xs text-slate-600 mt-1">${c.resumoCv}</p>
+                        <div class="flex flex-wrap gap-1.5 shrink-0">
+                          <button onclick="atualizarStatusCandidatura('${c.id}', '${v.id}', 'Entrevista Agendada')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px]">Entrevistar</button>
+                          <button onclick="atualizarStatusCandidatura('${c.id}', '${v.id}', 'Contratado')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">Contratar</button>
+                          <button onclick="atualizarStatusCandidatura('${c.id}', '${v.id}', 'Não Selecionado')" class="px-2.5 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white font-bold text-[11px]">Encerrar</button>
+                        </div>
                       </div>
-                      <div class="flex flex-wrap gap-1.5 shrink-0">
-                        <button onclick="atualizarStatusCandidatura('${c.id}', '${v.id}', 'Entrevista Agendada')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px]">Entrevistar</button>
-                        <button onclick="atualizarStatusCandidatura('${c.id}', '${v.id}', 'Contratado')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">Contratar</button>
-                        <button onclick="atualizarStatusCandidatura('${c.id}', '${v.id}', 'Feedback Enviado')" class="px-2.5 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white font-bold text-[11px]">Encerrar</button>
+                      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="cand_parecer_${c.id}" value="${(c.parecerAgencia || "").replace(/"/g, "&quot;")}" placeholder="Anotações da Triagem / Entrevista (postura, comunicação, aderência à vaga)..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                        <button onclick="salvarParecerCandidatura('${c.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shrink-0">
+                          💾 Salvar Parecer da Vaga
+                        </button>
                       </div>
-                    </div>
-                    <div class="mt-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
-                      <input type="text" id="cand_parecer_${c.id}" value="${(c.parecerAgencia || "").replace(/"/g, "&quot;")}" placeholder="Anotações da entrevista / parecer seletivo desta vaga..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
-                      <button onclick="salvarParecerCandidatura('${c.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shrink-0">
-                        💾 Salvar Parecer da Vaga
-                      </button>
                     </div>
                   `).join("")}
                 </div>
@@ -1926,7 +1977,7 @@
               </div>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Anotações e Parecer da Equipe Avaliadora (postura ética, comunicação, entregas e pontos fortes):</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Parecer e Observações da Equipe (Postura Ética, Trabalho em Equipe, Comunicação e Entregas):</label>
               <textarea id="peer_parecer_${m.id}" rows="2" placeholder="Registre aqui as observações qualitativas da equipe sobre o desempenho deste integrante..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-[#005ca9] outline-none">${m.parecerPares || ""}</textarea>
             </div>
             <div class="flex justify-end">
@@ -1941,7 +1992,7 @@
 
     window.salvarParecerCandidatura = async (candId) => {
       const texto = document.getElementById(`cand_parecer_${candId}`).value.trim();
-      await dbUpdate("candidaturas", candId, {
+      await dbUpdate("applications", candId, {
         parecerAgencia: texto,
         parecerAtualizadoEm: new Date().toISOString()
       });
@@ -1951,12 +2002,12 @@
     window.atualizarStatusCandidatura = async (candId, vagaId, novoStatus) => {
       const campoParecer = document.getElementById(`cand_parecer_${candId}`);
       const parecerAtual = campoParecer ? campoParecer.value.trim() : "";
-      await dbUpdate("candidaturas", candId, {
+      await dbUpdate("applications", candId, {
         status: novoStatus,
         ...(parecerAtual ? { parecerAgencia: parecerAtual } : {})
       });
       if (novoStatus === "Contratado") {
-        await dbUpdate("vagas", vagaId, { status: "Preenchida" });
+        await dbUpdate("jobs", vagaId, { status: "Preenchida" });
       }
       renderAgenciaArea();
       showCustomModal("Status Atualizado!", `O candidato foi marcado como <strong>${novoStatus}</strong>.`, "✅");
@@ -1965,19 +2016,23 @@
     window.salvarNotaPares = async (userId) => {
       const nota = Math.min(10, Math.max(0, parseFloat(document.getElementById(`peer_nota_${userId}`).value) || 0));
       const parecerPares = document.getElementById(`peer_parecer_${userId}`).value.trim();
-      await dbUpdate("usuarios", userId, {
+      const evalId = `eval_${currentAgencia ? currentAgencia.id : "ag"}_${userId}`;
+
+      await dbUpdate("students", userId, {
         notaPares: nota,
         parecerPares,
         parecerParesAgencia: currentAgencia ? currentAgencia.nome : "",
         parecerParesEm: new Date().toISOString()
       });
+      await dbSet("evaluations", evalId, {
+        alunoId: userId,
+        agenciaId: currentAgencia ? currentAgencia.id : "",
+        agenciaNome: currentAgencia ? currentAgencia.nome : "",
+        nota,
+        parecer: parecerPares,
+        atualizadoEm: new Date().toISOString()
+      });
       showCustomModal("Coavaliação Registrada", `Nota 360° (${nota.toFixed(1)}) e parecer qualitativo da equipe salvos com sucesso.`, "🤝");
-    };
-
-    window.salvarNotaPares = async (userId) => {
-      const nota = Math.min(10, Math.max(0, parseFloat(document.getElementById(`peer_nota_${userId}`).value) || 0));
-      await dbUpdate("usuarios", userId, { notaPares: nota });
-      showCustomModal("Coavaliação Registrada", `Nota 360° de pares (${nota.toFixed(1)}) salva com sucesso.`, "🤝");
     };
 
     // =========================================================
@@ -2003,31 +2058,33 @@
 
     window.criarAgenciaProfessor = async () => {
       const nome = document.getElementById("profNewAgName").value.trim();
+      const setor = document.getElementById("profNewAgSector").value.trim() || "Multissetorial";
       const limite = parseInt(document.getElementById("profNewAgLimit").value, 10) || 6;
       if (!nome) return showCustomModal("Nome Obrigatório", "Informe o nome da nova agência.", "⚠️");
 
       const id = `ag_${Date.now()}`;
-      await dbSet("agencias", id, { nome, limite, senha: "" });
+      await dbSet("agencies", id, { nome, setor, limite, senha: "" });
       document.getElementById("profNewAgName").value = "";
+      document.getElementById("profNewAgSector").value = "";
       renderProfessorArea();
       showCustomModal("Agência Criada!", `A agência <strong>${nome}</strong> está pronta. A equipe definirá a própria senha no primeiro acesso.`, "🏢");
     };
 
     window.resetarSenhaAgenciaProf = async (agId) => {
-      await dbUpdate("agencias", agId, { senha: "" });
+      await dbUpdate("agencies", agId, { senha: "" });
       renderProfessorArea();
       showCustomModal("Senha Redefinida", "A senha da agência foi limpa. A equipe poderá cadastrar uma nova senha no próximo login.", "🔓");
     };
 
     window.salvarNotaDocente = async (userId) => {
       const nota = Math.min(10, Math.max(0, parseFloat(document.getElementById(`doc_nota_${userId}`).value) || 0));
-      await dbUpdate("usuarios", userId, { notaDocente: nota });
+      await dbUpdate("students", userId, { notaDocente: nota });
       renderProfessorArea();
       showCustomModal("Nota Docente Salva", `Nota ${nota.toFixed(1)} registrada no boletim 360° do aprendiz.`, "✅");
     };
 
     window.verEvidenciaBloqueio = (userId) => {
-      const u = state.usuarios.find(item => item.id === userId);
+      const u = state.students.find(item => item.id === userId);
       if (!u) return;
       document.getElementById("evidenceDetailsBox").innerHTML = `
         <div><strong>Aprendiz:</strong> ${u.nome} (Matrícula: ${u.matricula})</div>
@@ -2045,7 +2102,7 @@
     };
 
     window.desbloquearAlunoProf = async (userId) => {
-      await dbUpdate("usuarios", userId, {
+      await dbUpdate("students", userId, {
         bloqueadoIntegridade: false,
         strikesIntegridade: 0,
         motivoBloqueio: "",
@@ -2053,6 +2110,149 @@
       });
       renderProfessorArea();
       showCustomModal("Aprendiz Desbloqueado!", "O bloqueio foi removido e as infrações foram zeradas. O aluno já pode acessar novamente.", "🔓");
+    };
+
+    function renderProfessorArea() {
+      if (!isProfessorLogged) return;
+
+      // 1. Auditoria de Bloqueados
+      const bloqueados = state.students.filter(u => u.bloqueadoIntegridade);
+      document.getElementById("profBlockedCountBadge").textContent = `${bloqueados.length} bloqueado(s)`;
+      const blockedList = document.getElementById("profBlockedList");
+
+      if (bloqueados.length === 0) {
+        blockedList.innerHTML = `<div class="p-3 rounded-xl bg-white/80 text-xs text-emerald-800 font-bold">✅ Nenhum aprendiz bloqueado por violação de integridade no momento.</div>`;
+      } else {
+        blockedList.innerHTML = bloqueados.map(b => `
+          <div class="p-3.5 rounded-xl bg-white border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black animate-pulse">BLOQUEADO (2/2)</span>
+                <strong class="text-sm text-rose-950">${b.nome}</strong>
+                <span class="text-xs text-slate-500">(${b.agenciaNome} • Matrícula: ${b.matricula})</span>
+              </div>
+              <p class="text-xs text-rose-800 mt-1">Motivo: ${b.motivoBloqueio || "Infração de integridade"} • ${b.bloqueadoEm ? new Date(b.bloqueadoEm).toLocaleTimeString("pt-BR") : ""}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="verEvidenciaBloqueio('${b.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs">
+                📸 Ver Evidência / Print
+              </button>
+              <button onclick="desbloquearAlunoProf('${b.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+                🔓 Desbloquear Aluno
+              </button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // 2. Grid de Agências
+      const agGrid = document.getElementById("profAgenciasGrid");
+      if (state.agencies.length === 0) {
+        agGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma agência cadastrada. Utilize o formulário acima para criar as equipes da turma.</div>`;
+      } else {
+        agGrid.innerHTML = state.agencies.map(a => {
+          const membros = state.students.filter(u => u.agenciaId === a.id);
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sm text-[#003f75]">${a.nome}</div>
+                <div class="text-[11px] text-slate-500">Setor: ${a.setor || "Geral"}</div>
+                <div class="text-xs text-slate-600 mt-1">Integrantes: <strong>${membros.length}/${a.limite || 6}</strong></div>
+                <div class="text-[11px] mt-1 ${a.senha ? "text-emerald-700 font-bold" : "text-amber-700"}">
+                  ${a.senha ? "🔑 Senha cadastrada pela equipe" : "⏳ Aguardando equipe criar senha"}
+                </div>
+              </div>
+              ${a.senha ? `<button onclick="resetarSenhaAgenciaProf('${a.id}')" class="self-start px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px]">Redefinir Senha da Equipe</button>` : ""}
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 3. Tabela Consolidada 360° (bloqueados no topo)
+      const tbody = document.getElementById("profNotasTableBody");
+      const sortedStudents = [...state.students].sort((a, b) => (b.bloqueadoIntegridade ? 1 : 0) - (a.bloqueadoIntegridade ? 1 : 0));
+
+      if (sortedStudents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-400">Nenhum aprendiz cadastrado ainda.</td></tr>`;
+      } else {
+        tbody.innerHTML = sortedStudents.map(u => {
+          const mediaTrilhas = calcularMediaTrilhas(u.notasCursos);
+          const notaPares = typeof u.notaPares === "number" ? u.notaPares : 0;
+          const notaDoc = typeof u.notaDocente === "number" ? u.notaDocente : 0;
+          const mediaFinal = (mediaTrilhas * 0.4) + (notaPares * 0.3) + (notaDoc * 0.3);
+
+          return `
+            <tr class="${u.bloqueadoIntegridade ? "bg-rose-50" : "hover:bg-slate-50"}">
+              <td class="p-3">
+                <div class="font-bold text-slate-900">${u.nome}</div>
+                <div class="text-[11px] text-slate-500">${u.matricula}</div>
+              </td>
+              <td class="p-3 text-xs font-semibold text-slate-700">${u.agenciaNome}</td>
+              <td class="p-3">
+                ${u.bloqueadoIntegridade
+                  ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black animate-pulse">BLOQUEADO (2/2)</span>`
+                  : `<span class="px-2 py-0.5 rounded-full ${u.strikesIntegridade === 1 ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"} text-[11px] font-bold">Strikes: ${u.strikesIntegridade || 0}/2</span>`
+                }
+              </td>
+              <td class="p-3 font-bold text-xs text-slate-700">${u.scoreAts || 0} pts</td>
+              <td class="p-3 font-bold">${mediaTrilhas.toFixed(1)}</td>
+              <td class="p-3 font-bold">${notaPares.toFixed(1)}</td>
+              <td class="p-3">
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="doc_nota_${u.id}" min="0" max="10" step="0.5" value="${notaDoc}" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs" />
+                  <button onclick="salvarNotaDocente('${u.id}')" class="px-2.5 py-1 rounded-lg bg-[#005ca9] text-white font-bold text-[11px]">OK</button>
+                </div>
+              </td>
+              <td class="p-3 font-black text-sm text-[#003f75]">${mediaFinal.toFixed(2)}</td>
+              <td class="p-3 text-right">
+                <button onclick="abrirRelatorioIndividualAluno('${u.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs whitespace-nowrap">
+                  📄 Relatório Individual
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    // =========================================================
+    // EXPORTAR BOLETIM CONSOLIDADO EM CSV
+    // =========================================================
+    window.exportarNotasCSV = () => {
+      if (state.students.length === 0) {
+        return showCustomModal("Sem Dados", "Não há aprendizes cadastrados para exportar.", "ℹ️");
+      }
+      const linhas = [
+        ["Nome", "Matricula", "Agencia", "Status_Integridade", "Strikes", "Score_ATS", "Media_Trilhas_40", "Nota_Pares_30", "Nota_Docente_30", "Media_Final_360", "Parecer_Equipe"].join(";")
+      ];
+      state.students.forEach(u => {
+        const mTrilhas = calcularMediaTrilhas(u.notasCursos);
+        const nPares = typeof u.notaPares === "number" ? u.notaPares : 0;
+        const nDoc = typeof u.notaDocente === "number" ? u.notaDocente : 0;
+        const mFinal = (mTrilhas * 0.4) + (nPares * 0.3) + (nDoc * 0.3);
+        const parecerLimpo = (u.parecerPares || "").replace(/[\r\n;]+/g, " ");
+        linhas.push([
+          `"${u.nome}"`,
+          `"${u.matricula}"`,
+          `"${u.agenciaNome}"`,
+          u.bloqueadoIntegridade ? "BLOQUEADO" : "REGULAR",
+          u.strikesIntegridade || 0,
+          u.scoreAts || 0,
+          mTrilhas.toFixed(2).replace(".", ","),
+          nPares.toFixed(2).replace(".", ","),
+          nDoc.toFixed(2).replace(".", ","),
+          mFinal.toFixed(2).replace(".", ","),
+          `"${parecerLimpo}"`
+        ].join(";"));
+      });
+
+      const blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `boletim_simulador_rh_senai_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     };
 
     // =========================================================
@@ -2070,7 +2270,7 @@
     window.executarResetTotalSistema = async () => {
       const senha = document.getElementById("resetConfirmPasswordInput").value.trim();
       if (senha !== "SENAI2026") {
-        return showCustomModal("Senha Incorreta", "Digite exatamente <strong>SENAI2026</strong> para confirmar a limpeza total do sistema.", "🔒");
+        return showCustomModal("Senha Incorreta", "Digite a senha mestra do docente para confirmar a limpeza total do sistema.", "🔒");
       }
 
       const btn = document.getElementById("btnConfirmarResetTotal");
@@ -2080,7 +2280,7 @@
 
       try {
         if (!isDemoMode && db) {
-          const colecoes = ["usuarios", "agencias", "vagas", "candidaturas", "avaliacoes", "students", "agencies", "jobs", "applications", "evaluations", "integrity_logs"];
+          const colecoes = ["agencies", "jobs", "students", "applications", "evaluations"];
           for (const nomeCol of colecoes) {
             try {
               const snap = await getDocs(collection(db, nomeCol));
@@ -2088,14 +2288,13 @@
                 await deleteDoc(doc(db, nomeCol, docItem.id));
               }
             } catch (e) {
-              // Ignora coleções inexistentes
+              // Ignora coleções vazias
             }
           }
         }
 
-        // Limpa estado em memória e cache local
-        localStorage.removeItem("senai_rh_sim_v3");
-        state = { agencias: [], usuarios: [], vagas: [], candidaturas: [], avaliacoes: [] };
+        localStorage.removeItem("senai_rh_sim_v4");
+        state = { agencies: [], students: [], jobs: [], applications: [], evaluations: [] };
         currentAluno = null;
         currentAgencia = null;
         activeModuleId = null;
@@ -2125,7 +2324,7 @@
     // RELATÓRIO INDIVIDUAL / DOSSIÊ COMPLETO DO ALUNO
     // =========================================================
     window.abrirRelatorioIndividualAluno = (userId) => {
-      const u = state.usuarios.find(item => item.id === userId);
+      const u = state.students.find(item => item.id === userId);
       if (!u) return;
 
       const notasCursos = u.notasCursos || {};
@@ -2134,7 +2333,7 @@
       const notaDoc = typeof u.notaDocente === "number" ? u.notaDocente : 0;
       const mediaFinal = (mediaTrilhas * 0.4) + (notaPares * 0.3) + (notaDoc * 0.3);
 
-      const minhasCandidaturas = state.candidaturas.filter(c => c.alunoId === u.id);
+      const minhasCandidaturas = state.applications.filter(c => c.alunoId === u.id);
       const dataEmissao = new Date().toLocaleString("pt-BR");
 
       const labelsEsc = {
@@ -2279,49 +2478,6 @@
 
       document.getElementById("studentReportModal").classList.remove("hidden");
     };
-      // 3. Tabela Consolidada 360°
-      const tbody = document.getElementById("profNotasTableBody");
-      if (state.usuarios.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">Nenhum aprendiz cadastrado ainda.</td></tr>`;
-      } else {
-        tbody.innerHTML = state.usuarios.map(u => {
-          const mediaTrilhas = calcularMediaTrilhas(u.notasCursos);
-          const notaPares = typeof u.notaPares === "number" ? u.notaPares : 0;
-          const notaDoc = typeof u.notaDocente === "number" ? u.notaDocente : 0;
-          const mediaFinal = (mediaTrilhas * 0.4) + (notaPares * 0.3) + (notaDoc * 0.3);
-
-          return `
-            <tr class="${u.bloqueadoIntegridade ? "bg-rose-50" : "hover:bg-slate-50"}">
-              <td class="p-3">
-                <div class="font-bold text-slate-900">${u.nome}</div>
-                <div class="text-[11px] text-slate-500">${u.matricula}</div>
-              </td>
-              <td class="p-3 text-xs font-semibold text-slate-700">${u.agenciaNome}</td>
-              <td class="p-3">
-                ${u.bloqueadoIntegridade
-                  ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">BLOQUEADO (2/2)</span>`
-                  : `<span class="px-2 py-0.5 rounded-full ${u.strikesIntegridade === 1 ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"} text-[11px] font-bold">Strikes: ${u.strikesIntegridade || 0}/2</span>`
-                }
-              </td>
-              <td class="p-3 font-bold">${mediaTrilhas.toFixed(1)}</td>
-              <td class="p-3 font-bold">${notaPares.toFixed(1)}</td>
-              <td class="p-3">
-                <div class="flex items-center gap-1.5">
-                  <input type="number" id="doc_nota_${u.id}" min="0" max="10" step="0.5" value="${notaDoc}" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs" />
-                  <button onclick="salvarNotaDocente('${u.id}')" class="px-2.5 py-1 rounded-lg bg-[#005ca9] text-white font-bold text-[11px]">OK</button>
-                </div>
-              </td>
-              <td class="p-3 font-black text-sm text-[#003f75]">${mediaFinal.toFixed(2)}</td>
-              <td class="p-3 text-right">
-                <button onclick="abrirRelatorioIndividualAluno('${u.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs whitespace-nowrap">
-                  📄 Relatório Individual
-                </button>
-              </td>
-            </tr>
-          `;
-        }).join("");
-      }
-    }
 
     // =========================================================
     // MODAL DE MENSAGENS PERSONALIZADO

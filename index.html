@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<!-- Versão com correção: vídeo não reinicia e cursos/certificados não somem enquanto outros alunos salvam -->
+<!-- Versão com correções: vídeo não reinicia, cursos não somem, trava de liberação, etapas de vídeo/curso e reset das respostas -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -898,6 +898,10 @@
               <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
               <span>Exportar Planilha (CSV)</span>
             </button>
+            <button onclick="openResetTrilhasModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+              <span>Resetar Respostas das Trilhas</span>
+            </button>
             <button onclick="openResetTurmaModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow inline-flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               <span>Reiniciar Sistema / Nova Turma</span>
@@ -1423,6 +1427,75 @@
   </div>
 
   <!-- =====================================================================
+       MODAL: PROGRESSO DOS ALUNOS POR TRILHA (VÍDEO / CURSO / ATIVIDADE)
+  ====================================================================== -->
+  <div id="progressoTrilhaModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl border border-slate-200 space-y-3 fade-in">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-[#003366]">Progresso por aluno — <span id="progressoTrilhaTitulo"></span></h3>
+        <div class="flex gap-2">
+          <button onclick="openProgressoTrilha()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">Atualizar</button>
+          <button onclick="document.getElementById('progressoTrilhaModal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Fechar</button>
+        </div>
+      </div>
+      <div class="overflow-auto max-h-[65vh] border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-100 text-slate-700 sticky top-0">
+            <tr><th class="p-2.5">Aluno</th><th class="p-2.5">Vídeo</th><th class="p-2.5">Curso</th><th class="p-2.5">Atividade</th></tr>
+          </thead>
+          <tbody id="progressoTrilhaBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: RESETAR RESPOSTAS DAS TRILHAS (TODOS OS ALUNOS)
+  ====================================================================== -->
+  <div id="resetTrilhasModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-400 space-y-4 fade-in">
+      <div class="flex items-center gap-3 text-amber-700">
+        <i data-lucide="eraser" class="w-7 h-7"></i>
+        <h3 class="text-lg font-black text-amber-900">Resetar Respostas das Trilhas</h3>
+      </div>
+      <p class="text-xs text-slate-700 leading-relaxed">
+        Apaga as <strong>respostas, notas e conclusões das trilhas de TODOS os alunos</strong>. Não altera cadastros, currículos, cursos, equipes, vagas nem avaliações 360°. Antes de apagar, o sistema baixa automaticamente um arquivo de backup no seu computador.
+      </p>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Qual trilha resetar?</label>
+          <select id="resetTrilhasEscopo" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"></select>
+        </div>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" id="resetTrilhasStrikes" class="mt-0.5" checked />
+          <span>Também zerar os Strikes e desbloquear alunos (o histórico de ocorrências é mantido)</span>
+        </label>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" id="resetTrilhasBloquear" class="mt-0.5" checked />
+          <span>Bloquear novamente a atividade (você libera depois, quando a turma terminar o vídeo e o curso)</span>
+        </label>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" id="resetTrilhasMarcacoes" class="mt-0.5" />
+          <span>Também apagar as marcações de "vídeo assistido" e "curso concluído" dos alunos (deixe desmarcado para manter)</span>
+        </label>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Digite RESETAR em maiúsculas *</label>
+          <input type="text" id="resetTrilhasWord" placeholder="RESETAR"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-black uppercase" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('resetTrilhasModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Cancelar</button>
+        <button onclick="executeResetTrilhas()"
+          class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow cursor-pointer">
+          Confirmar Reset das Trilhas
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
        MODAL 11: AVISO / ALERTA CUSTOMIZADO (SEM WINDOW.ALERT)
   ====================================================================== -->
   <div id="msgModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1475,7 +1548,8 @@
     let isFirebaseOnline = false;
     let stateDocUnsub = null;
     let isApplyingRemoteSnapshot = false;
-    let lastTrilhaSig = null;        // assinatura da trilha que está na tela (evita redesenhar o vídeo)
+    let lastTrilhaSig = null;        // assinatura do conteúdo (vídeo/curso) que está na tela (evita redesenhar o vídeo)
+    let lastTrilhaSigAtiv = null;    // assinatura da área de atividade (respostas / bloqueio)
     let pendingRemoteRender = false; // atualização recebida enquanto o aluno digitava
 
     let draftCursos = [];
@@ -1507,6 +1581,7 @@
       plateia_votos: [],
       docentes: [],
       trilhas_midia: [],
+      trilhas_liberacao: {},
       activeMainTab: "mural",
       activeAlunoSubTab: "trilha_1",
       loggedAlunoId: localStorage.getItem(SESSION_ALUNO_KEY) || null,
@@ -2222,6 +2297,7 @@
         plateia_votos: store.plateia_votos,
         docentes: store.docentes,
         trilhas_midia: store.trilhas_midia,
+        trilhas_liberacao: store.trilhas_liberacao,
         updatedAt: new Date().toISOString()
       };
     }
@@ -2237,6 +2313,7 @@
       if (Array.isArray(data.plateia_votos)) store.plateia_votos = data.plateia_votos;
       if (Array.isArray(data.docentes)) store.docentes = data.docentes;
       if (Array.isArray(data.trilhas_midia)) store.trilhas_midia = data.trilhas_midia;
+      if (data.trilhas_liberacao && typeof data.trilhas_liberacao === "object" && !Array.isArray(data.trilhas_liberacao)) store.trilhas_liberacao = data.trilhas_liberacao;
     }
 
     function loadFromLocalStorageImmediate() {
@@ -2310,9 +2387,10 @@
       } catch (_) {}
     }
 
-    async function syncFullState() {
+    async function syncFullState(customRender) {
       persistToLocalStorage();
-      renderAllViews();
+      if (typeof customRender === "function") customRender();
+      else renderAllViews();
 
       if (isFirebaseOnline && db && !isApplyingRemoteSnapshot) {
         try {
@@ -2887,7 +2965,12 @@
       if (fromRemote) {
         const sub = store.activeAlunoSubTab;
         if (sub.startsWith("trilha_") && !trilhaView.classList.contains("hidden") &&
-            trilhaView.innerHTML.trim() !== "" && computeTrilhaSig(aluno, sub) === lastTrilhaSig) {
+            trilhaView.innerHTML.trim() !== "" && computeTrilhaSigConteudo(sub) === lastTrilhaSig &&
+            document.getElementById("trilhaAtividadeBox")) {
+          // Vídeo/curso iguais: só atualiza a área da atividade (se mudou), sem reiniciar o vídeo
+          if (computeTrilhaSigAtividade(aluno, sub) !== lastTrilhaSigAtiv) {
+            renderSingleTrilhaWithActivity(aluno, sub, true);
+          }
           return;
         }
         if (sub === "curriculo" && !cvView.classList.contains("hidden")) {
@@ -2924,7 +3007,8 @@
       if (ytMatch && ytMatch[1]) {
         return {
           type: "iframe",
-          src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`,
+          src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0&enablejsapi=1${/^https?:/.test(location.origin) ? "&origin=" + encodeURIComponent(location.origin) : ""}`,
+          isYouTube: true,
           sourceLabel: "YouTube / NotebookLM"
         };
       }
@@ -2957,13 +3041,13 @@
       return null;
     }
 
-    function buildVideoEmbedHtml(videoUrl, trilhaTitulo) {
+    function buildVideoEmbedHtml(videoUrl, trilhaTitulo, rastrear = false) {
       const parsed = parseVideoEmbedInfo(videoUrl);
       if (!parsed) return "";
 
       const mediaTag = parsed.type === "video"
-        ? `<video controls preload="metadata" class="w-full h-full rounded-xl bg-black"><source src="${esc(parsed.src)}" type="video/mp4">Seu navegador não suporta vídeo HTML5.</video>`
-        : `<iframe src="${esc(parsed.src)}" title="${esc(trilhaTitulo)}" class="w-full h-full rounded-xl border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+        ? `<video ${rastrear ? 'id="trilhaMp4Video"' : ""} controls preload="metadata" class="w-full h-full rounded-xl bg-black"><source src="${esc(parsed.src)}" type="video/mp4">Seu navegador não suporta vídeo HTML5.</video>`
+        : `<iframe ${rastrear && parsed.isYouTube ? 'id="trilhaYtIframe"' : ""} src="${esc(parsed.src)}" title="${esc(trilhaTitulo)}" class="w-full h-full rounded-xl border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
 
       return `
         <div class="rounded-2xl bg-slate-900 p-3.5 sm:p-4 text-white space-y-2.5 shadow-md">
@@ -3010,21 +3094,181 @@
       `;
     }
 
-    function computeTrilhaSig(aluno, trilhaId) {
+    // ----- Etapas antes das questões: vídeo e curso (declaradas pelo aluno ou registradas automaticamente) -----
+    function etapasObrigatorias(trilhaId) {
       const midia = store.trilhas_midia.find(m => m.trilhaId === trilhaId) || {};
-      return JSON.stringify([trilhaId, aluno, midia]);
+      return {
+        video: !!(midia.videoUrl && parseVideoEmbedInfo(midia.videoUrl)),
+        curso: !!((midia.cursoUrl || "").trim() && (midia.cursoTitulo || "").trim())
+      };
     }
 
-    function renderSingleTrilhaWithActivity(aluno, trilhaId) {
-      lastTrilhaSig = computeTrilhaSig(aluno, trilhaId);
+    function etapasCompletas(aluno, trilhaId) {
+      const req = etapasObrigatorias(trilhaId);
+      const prog = (aluno.progressoTrilhas || {})[trilhaId] || {};
+      return (!req.video || !!prog.video) && (!req.curso || !!prog.curso);
+    }
+
+    function buildEtapasHtml(aluno, trilha) {
+      const req = etapasObrigatorias(trilha.id);
+      if (!req.video && !req.curso) return "";
+      const prog = (aluno.progressoTrilhas || {})[trilha.id] || {};
+
+      const linha = (etapa, rotulo, feito, via, dica) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${feito ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"}">
+          <div>
+            <span class="font-bold ${feito ? "text-emerald-900" : "text-slate-800"}">${feito ? "✅" : "⬜"} ${rotulo}</span>
+            ${feito && via === "auto" ? `<span class="ml-1 text-[11px] text-emerald-700">(registrado automaticamente)</span>` : ""}
+            ${feito ? "" : `<span class="block text-[11px] text-slate-500">${dica}</span>`}
+          </div>
+          ${feito ? "" : `<button type="button" onclick="marcarEtapaTrilha('${trilha.id}','${etapa}')"
+            class="px-3.5 py-2 rounded-lg bg-[#004785] hover:bg-[#003366] text-white font-bold text-xs cursor-pointer">
+            ${etapa === "video" ? "Já assisti ao vídeo" : "Concluí o curso"}
+          </button>`}
+        </div>`;
+
+      return `
+        <div class="space-y-2.5 mb-3 text-xs">
+          <p class="font-extrabold text-[#003366]">Etapas antes das questões</p>
+          ${req.video ? linha("video", "Assistir ao vídeo desta trilha", !!prog.video, prog.videoVia, "Se você assistir aqui na página, o sistema registra sozinho. Se assistiu direto no YouTube, clique no botão ao terminar.") : ""}
+          ${req.curso ? linha("curso", "Concluir o curso indicado acima", !!prog.curso, prog.cursoVia, "Faça o curso no link indicado e, ao terminar, clique no botão (cadastre também o certificado no seu currículo).") : ""}
+        </div>`;
+    }
+
+    window.marcarEtapaTrilha = async function (trilhaId, etapa, via = "manual", alunoIdEsperado = null) {
+      const aluno = store.alunos.find(a => a.id === store.loggedAlunoId);
+      if (!aluno || (etapa !== "video" && etapa !== "curso")) return;
+      if (alunoIdEsperado && aluno.id !== alunoIdEsperado) return;
+
+      const prog = { ...(aluno.progressoTrilhas || {}) };
+      const atual = { ...(prog[trilhaId] || {}) };
+      if (atual[etapa]) return;
+      atual[etapa] = true;
+      atual[etapa + "Em"] = new Date().toLocaleString("pt-BR");
+      atual[etapa + "Via"] = via;
+      prog[trilhaId] = atual;
+      aluno.progressoTrilhas = prog;
+
+      // Redesenha só a área da atividade (o vídeo não reinicia)
+      await syncFullState(() => { renderAlunoPortal(true); refreshIcons(); });
+    };
+
+    // ----- Registro automático do vídeo (só funciona quando o aluno assiste DENTRO da página) -----
+    let ytApiPromise = null;
+    const videoTracker = { timer: null, player: null, cleanup: null };
+
+    function loadYouTubeApi() {
+      if (window.YT && window.YT.Player) return Promise.resolve();
+      if (ytApiPromise) return ytApiPromise;
+      ytApiPromise = new Promise((resolve, reject) => {
+        const anterior = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof anterior === "function") anterior();
+          resolve();
+        };
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        tag.onerror = () => { ytApiPromise = null; reject(new Error("YouTube API indisponível")); };
+        document.head.appendChild(tag);
+      });
+      return ytApiPromise;
+    }
+
+    function stopVideoTracking() {
+      if (videoTracker.timer) clearInterval(videoTracker.timer);
+      if (typeof videoTracker.cleanup === "function") { try { videoTracker.cleanup(); } catch (_) {} }
+      videoTracker.timer = null;
+      videoTracker.player = null;
+      videoTracker.cleanup = null;
+    }
+
+    function setupVideoTracking(aluno, trilhaId) {
+      stopVideoTracking();
+      const req = etapasObrigatorias(trilhaId);
+      const prog = (aluno.progressoTrilhas || {})[trilhaId] || {};
+      if (!req.video || prog.video) return;
+
+      const alunoId = aluno.id;
+      let acumulado = 0;
+      let ultimo = null;
+      const LIMITE = 0.8; // 80% do vídeo realmente assistido
+
+      const acompanhar = (tempoAtual, duracao) => {
+        if (!(duracao > 0)) return;
+        if (ultimo !== null) {
+          const delta = tempoAtual - ultimo;
+          if (delta > 0 && delta <= 8) acumulado += delta; // pulos (seek) não contam
+        }
+        ultimo = tempoAtual;
+        if (acumulado >= duracao * LIMITE) {
+          stopVideoTracking();
+          window.marcarEtapaTrilha(trilhaId, "video", "auto", alunoId);
+        }
+      };
+
+      const mp4 = document.getElementById("trilhaMp4Video");
+      if (mp4) {
+        const onTime = () => acompanhar(mp4.currentTime, mp4.duration);
+        const onSeek = () => { ultimo = null; };
+        mp4.addEventListener("timeupdate", onTime);
+        mp4.addEventListener("seeking", onSeek);
+        videoTracker.cleanup = () => {
+          mp4.removeEventListener("timeupdate", onTime);
+          mp4.removeEventListener("seeking", onSeek);
+        };
+        return;
+      }
+
+      const iframe = document.getElementById("trilhaYtIframe");
+      if (!iframe) return;
+      loadYouTubeApi().then(() => {
+        if (!document.body.contains(iframe)) return;
+        videoTracker.player = new window.YT.Player(iframe, {
+          events: {
+            onStateChange: (ev) => {
+              if (ev.data === 1) { // tocando
+                ultimo = null;
+                if (videoTracker.timer) clearInterval(videoTracker.timer);
+                videoTracker.timer = setInterval(() => {
+                  try {
+                    const pl = videoTracker.player;
+                    acompanhar(pl.getCurrentTime(), pl.getDuration());
+                  } catch (_) {}
+                }, 2000);
+              } else if (videoTracker.timer) {
+                clearInterval(videoTracker.timer);
+                videoTracker.timer = null;
+                ultimo = null;
+              }
+            }
+          }
+        });
+      }).catch(() => {});
+    }
+
+    function computeTrilhaSigConteudo(trilhaId) {
+      const midia = store.trilhas_midia.find(m => m.trilhaId === trilhaId) || {};
+      return JSON.stringify([trilhaId, midia]);
+    }
+
+    function computeTrilhaSigAtividade(aluno, trilhaId) {
+      return JSON.stringify([aluno, !!(store.trilhas_liberacao && store.trilhas_liberacao[trilhaId])]);
+    }
+
+    function renderSingleTrilhaWithActivity(aluno, trilhaId, soAtividade = false) {
+      lastTrilhaSig = computeTrilhaSigConteudo(trilhaId);
+      lastTrilhaSigAtiv = computeTrilhaSigAtividade(aluno, trilhaId);
       const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId) || TRILHAS_ESTUDO[0];
       const container = document.getElementById("alunoTrilhaSingleView");
       const concluida = (aluno.trilhasConcluidas || []).includes(trilha.id);
       const notaTrilha = (aluno.notasTrilhas || {})[trilha.id];
       const respTrilha = (aluno.respostasTrilhas || {})[trilha.id] || {};
       const midia = store.trilhas_midia.find(m => m.trilhaId === trilha.id) || {};
+      const liberada = !!(store.trilhas_liberacao && store.trilhas_liberacao[trilha.id]);
+      const etapasOk = etapasCompletas(aluno, trilha.id);
+      const etapasHtml = buildEtapasHtml(aluno, trilha);
 
-      const videoEmbedHtml = buildVideoEmbedHtml(midia.videoUrl, trilha.titulo);
+      const videoEmbedHtml = buildVideoEmbedHtml(midia.videoUrl, trilha.titulo, true);
       const cursoSenaiHtml = buildCursoSenaiCardHtml(midia);
 
       let activityHtml = "";
@@ -3075,6 +3319,26 @@
             </div>
           </div>
         `;
+      } else if (!liberada) {
+        activityHtml = etapasHtml + `
+          <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 text-center space-y-2">
+            <span class="px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-black uppercase">🔒 Atividade ainda não liberada</span>
+            <h4 class="text-base font-black text-amber-950">Primeiro assista ao vídeo, estude o conteúdo e faça o curso desta trilha</h4>
+            <p class="text-xs text-amber-900 max-w-xl mx-auto">
+              As 5 questões serão liberadas pelo professor quando a turma concluir o vídeo e o curso indicado. Aguarde a liberação.
+            </p>
+          </div>
+        `;
+      } else if (!etapasOk) {
+        activityHtml = etapasHtml + `
+          <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 text-center space-y-2">
+            <span class="px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-black uppercase">🔒 Conclua as etapas acima</span>
+            <h4 class="text-base font-black text-amber-950">As questões abrem depois que você concluir o vídeo e o curso</h4>
+            <p class="text-xs text-amber-900 max-w-xl mx-auto">
+              O professor já liberou esta trilha. Assim que as etapas acima estiverem marcadas, as 5 questões aparecem aqui.
+            </p>
+          </div>
+        `;
       } else {
         activityHtml = `
           <div class="exam-protected space-y-4">
@@ -3116,6 +3380,14 @@
         `;
       }
 
+      if (soAtividade) {
+        const box = document.getElementById("trilhaAtividadeBox");
+        if (box) {
+          box.innerHTML = activityHtml;
+          return;
+        }
+      }
+
       container.innerHTML = `
         <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
           <div class="border-b border-slate-100 pb-3">
@@ -3135,9 +3407,11 @@
           <h3 class="text-base sm:text-lg font-extrabold text-[#003366]">
             Atividade Avaliativa — Módulo 0${trilha.numero} (5 Questões Objetivas)
           </h3>
-          ${activityHtml}
+          <div id="trilhaAtividadeBox">${activityHtml}</div>
         </div>
       `;
+
+      setupVideoTracking(aluno, trilha.id);
     }
 
     window.submitTrilhaActivity = async function (trilhaId) {
@@ -3146,6 +3420,16 @@
 
       const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId);
       if (!trilha) return;
+
+      if (!(store.trilhas_liberacao && store.trilhas_liberacao[trilhaId])) {
+        showMsgModal("Atividade Não Liberada", "O professor ainda não liberou as questões desta trilha. Assista ao vídeo, estude o conteúdo e faça o curso indicado; depois aguarde a liberação.", "lock");
+        return;
+      }
+
+      if (!etapasCompletas(aluno, trilhaId)) {
+        showMsgModal("Etapas Pendentes", "Antes de responder, conclua o <strong>vídeo</strong> e o <strong>curso</strong> desta trilha e marque as etapas.", "lock");
+        return;
+      }
 
       const respostas = {};
       let acertos = 0;
@@ -4843,6 +5127,156 @@
       document.body.removeChild(link);
     };
 
+    let progressoTrilhaAtual = null;
+    window.openProgressoTrilha = function (trilhaId) {
+      if (!trilhaId) trilhaId = progressoTrilhaAtual;
+      progressoTrilhaAtual = trilhaId;
+      const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId);
+      if (!trilha) return;
+      const req = etapasObrigatorias(trilhaId);
+      document.getElementById("progressoTrilhaTitulo").textContent = trilha.titulo;
+
+      const alunos = [...store.alunos].sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+      const cel = (feito, em, via) => feito
+        ? `<span class="text-emerald-700 font-bold">✅ ${via === "auto" ? "Automático" : "Declarado"}</span><span class="block text-[10px] text-slate-400">${esc(em || "")}</span>`
+        : `<span class="text-slate-400">⬜ Pendente</span>`;
+
+      const linhas = alunos.map(a => {
+        const pr = (a.progressoTrilhas || {})[trilhaId] || {};
+        const concluida = (a.trilhasConcluidas || []).includes(trilhaId);
+        const nota = (a.notasTrilhas || {})[trilhaId];
+        const apto = etapasCompletas(a, trilhaId);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5"><strong class="text-slate-900 block">${esc(a.nome)}</strong><span class="text-[10px] text-slate-500">${esc(a.turma)}</span></td>
+            <td class="p-2.5">${req.video ? cel(pr.video, pr.videoEm, pr.videoVia) : '<span class="text-slate-400">não exigido</span>'}</td>
+            <td class="p-2.5">${req.curso ? cel(pr.curso, pr.cursoEm, pr.cursoVia) : '<span class="text-slate-400">não exigido</span>'}</td>
+            <td class="p-2.5">${concluida ? `<span class="font-bold text-emerald-700">Concluída • ${Number(nota || 0).toFixed(1)}</span>` : a.avaliacaoBloqueada ? '<span class="font-bold text-rose-700">Bloqueado</span>' : apto ? '<span class="font-bold text-indigo-700">Apto a responder</span>' : '<span class="text-slate-400">Etapas pendentes</span>'}</td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("progressoTrilhaBody").innerHTML = alunos.length === 0
+        ? `<tr><td colspan="4" class="p-4 text-center text-slate-400">Nenhum aluno cadastrado.</td></tr>`
+        : linhas;
+      document.getElementById("progressoTrilhaModal").classList.remove("hidden");
+    };
+
+    window.toggleLiberacaoTrilha = async function (trilhaId) {
+      const atual = !!(store.trilhas_liberacao && store.trilhas_liberacao[trilhaId]);
+      store.trilhas_liberacao = { ...(store.trilhas_liberacao || {}), [trilhaId]: !atual };
+      await syncFullState();
+    };
+
+    function baixarBackupTrilhas() {
+      const dados = {
+        geradoEm: new Date().toLocaleString("pt-BR"),
+        descricao: "Backup das respostas, notas e conclusões das trilhas (gerado antes do reset)",
+        alunos: store.alunos.map(a => ({
+          id: a.id,
+          nome: a.nome,
+          email: a.email,
+          turma: a.turma,
+          trilhasConcluidas: a.trilhasConcluidas || [],
+          notasTrilhas: a.notasTrilhas || {},
+          respostasTrilhas: a.respostasTrilhas || {},
+          strikes: a.strikes || 0,
+          avaliacaoBloqueada: !!a.avaliacaoBloqueada,
+          progressoTrilhas: a.progressoTrilhas || {}
+        }))
+      };
+      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      link.href = url;
+      link.setAttribute("download", `backup_trilhas_${stamp}.json`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    window.openResetTrilhasModal = function () {
+      const sel = document.getElementById("resetTrilhasEscopo");
+      sel.innerHTML = `<option value="TODAS">Todas as 6 trilhas</option>` +
+        TRILHAS_ESTUDO.map(t => `<option value="${t.id}">${esc(t.titulo)}</option>`).join("");
+      document.getElementById("resetTrilhasStrikes").checked = true;
+      document.getElementById("resetTrilhasBloquear").checked = true;
+      document.getElementById("resetTrilhasMarcacoes").checked = false;
+      document.getElementById("resetTrilhasWord").value = "";
+      document.getElementById("resetTrilhasModal").classList.remove("hidden");
+    };
+
+    window.executeResetTrilhas = async function () {
+      const word = document.getElementById("resetTrilhasWord").value.trim().toUpperCase();
+      if (word !== "RESETAR") {
+        showMsgModal("Confirmação Inválida", "Digite exatamente <strong>RESETAR</strong> para confirmar.", "alert-circle");
+        return;
+      }
+
+      const escopo = document.getElementById("resetTrilhasEscopo").value;
+      const zerarStrikes = document.getElementById("resetTrilhasStrikes").checked;
+      const bloquear = document.getElementById("resetTrilhasBloquear").checked;
+      const apagarMarcacoes = document.getElementById("resetTrilhasMarcacoes").checked;
+
+      // Backup automático ANTES de apagar
+      baixarBackupTrilhas();
+
+      let afetados = 0;
+      store.alunos.forEach(a => {
+        const temDados = (a.trilhasConcluidas || []).length > 0 ||
+          Object.keys(a.notasTrilhas || {}).length > 0 ||
+          Object.keys(a.respostasTrilhas || {}).length > 0;
+        if (temDados) afetados++;
+
+        if (escopo === "TODAS") {
+          a.trilhasConcluidas = [];
+          a.notasTrilhas = {};
+          a.respostasTrilhas = {};
+        } else {
+          a.trilhasConcluidas = (a.trilhasConcluidas || []).filter(id => id !== escopo);
+          const notas = { ...(a.notasTrilhas || {}) };
+          delete notas[escopo];
+          a.notasTrilhas = notas;
+          const resp = { ...(a.respostasTrilhas || {}) };
+          delete resp[escopo];
+          a.respostasTrilhas = resp;
+        }
+
+        if (apagarMarcacoes) {
+          if (escopo === "TODAS") {
+            a.progressoTrilhas = {};
+          } else {
+            const pg = { ...(a.progressoTrilhas || {}) };
+            delete pg[escopo];
+            a.progressoTrilhas = pg;
+          }
+        }
+
+        if (zerarStrikes) {
+          a.strikes = 0;
+          a.avaliacaoBloqueada = false;
+        }
+      });
+
+      if (bloquear) {
+        const novo = { ...(store.trilhas_liberacao || {}) };
+        if (escopo === "TODAS") {
+          TRILHAS_ESTUDO.forEach(t => { novo[t.id] = false; });
+        } else {
+          novo[escopo] = false;
+        }
+        store.trilhas_liberacao = novo;
+      }
+
+      await syncFullState();
+      document.getElementById("resetTrilhasModal").classList.add("hidden");
+      showMsgModal(
+        "Trilhas Resetadas!",
+        `As respostas de trilhas foram apagadas (${afetados} aluno(s) tinham dados). Um arquivo de backup foi baixado no seu computador. ${bloquear ? "A atividade foi bloqueada: libere no painel quando a turma terminar o vídeo e o curso." : ""}`,
+        "rotate-ccw"
+      );
+    };
+
     window.openResetTurmaModal = function () {
       document.getElementById("resetPassConfirm").value = "";
       document.getElementById("resetWordConfirm").value = "";
@@ -4907,11 +5341,32 @@
       // Gerenciador de Vídeos & Cursos SENAI das 6 Trilhas
       document.getElementById("docenteTrilhasMidiaList").innerHTML = TRILHAS_ESTUDO.map(t => {
         const m = store.trilhas_midia.find(item => item.trilhaId === t.id) || {};
+        const lib = !!(store.trilhas_liberacao && store.trilhas_liberacao[t.id]);
+        const totalAl = store.alunos.length;
+        const progDe = a => (a.progressoTrilhas || {})[t.id] || {};
+        const nVideo = store.alunos.filter(a => progDe(a).video).length;
+        const nCurso = store.alunos.filter(a => progDe(a).curso).length;
+        const nAptos = store.alunos.filter(a => etapasCompletas(a, t.id)).length;
+        const nConcl = store.alunos.filter(a => (a.trilhasConcluidas || []).includes(t.id)).length;
         return `
           <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5 text-xs">
             <div class="flex items-center justify-between gap-2">
               <strong class="text-sm text-[#003366]">${esc(t.titulo)}</strong>
               <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-extrabold">Módulo 0${t.numero}</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl ${lib ? "bg-emerald-50 border border-emerald-300" : "bg-amber-50 border border-amber-300"}">
+              <span class="font-extrabold ${lib ? "text-emerald-800" : "text-amber-900"}">
+                ${lib ? "🔓 Atividade LIBERADA para os alunos" : "🔒 Atividade BLOQUEADA (alunos veem só o conteúdo)"}
+              </span>
+              <button type="button" onclick="toggleLiberacaoTrilha('${t.id}')"
+                class="px-3 py-1.5 rounded-lg ${lib ? "bg-amber-600 hover:bg-amber-700" : "bg-emerald-600 hover:bg-emerald-700"} text-white font-bold cursor-pointer">
+                ${lib ? "Bloquear novamente" : "Liberar atividade"}
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700">
+              <span>🎥 Vídeo: <strong>${nVideo}/${totalAl}</strong> • 📘 Curso: <strong>${nCurso}/${totalAl}</strong> • ✅ Aptos a responder: <strong>${nAptos}/${totalAl}</strong> • 📝 Concluíram: <strong>${nConcl}/${totalAl}</strong></span>
+              <button type="button" onclick="openProgressoTrilha('${t.id}')"
+                class="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-bold cursor-pointer">Ver lista por aluno</button>
             </div>
 
             <div>

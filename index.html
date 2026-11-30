@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+<!-- Versão com correção: vídeo não reinicia e cursos/certificados não somem enquanto outros alunos salvam -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1474,6 +1475,8 @@
     let isFirebaseOnline = false;
     let stateDocUnsub = null;
     let isApplyingRemoteSnapshot = false;
+    let lastTrilhaSig = null;        // assinatura da trilha que está na tela (evita redesenhar o vídeo)
+    let pendingRemoteRender = false; // atualização recebida enquanto o aluno digitava
 
     let draftCursos = [];
     let draftIdiomas = [];
@@ -2388,9 +2391,9 @@
               isApplyingRemoteSnapshot = true;
               applyStateData(snap.data());
               persistToLocalStorage();
-              syncDraftCurriculumFromStore();
-              renderAllViews();
               isApplyingRemoteSnapshot = false;
+              // Não zera mais o rascunho de cursos/idiomas aqui (era isso que "apagava" o que o aluno digitava)
+              scheduleRemoteRender();
             }
           },
           (err) => {
@@ -2841,7 +2844,7 @@
       }
     }
 
-    function renderAlunoPortal() {
+    function renderAlunoPortal(fromRemote = false) {
       const loginCard = document.getElementById("alunoLoginCard");
       const dashCard = document.getElementById("alunoDashboard");
 
@@ -2879,6 +2882,19 @@
       const cvView = document.getElementById("alunoCurriculoView");
       const vagasAgView = document.getElementById("alunoVagasAgenciaView");
       const av360View = document.getElementById("alunoAvaliacao360View");
+
+      // Atualização de outro usuário: não redesenha o que o aluno está vendo/preenchendo
+      if (fromRemote) {
+        const sub = store.activeAlunoSubTab;
+        if (sub.startsWith("trilha_") && !trilhaView.classList.contains("hidden") &&
+            trilhaView.innerHTML.trim() !== "" && computeTrilhaSig(aluno, sub) === lastTrilhaSig) {
+          return;
+        }
+        if (sub === "curriculo" && !cvView.classList.contains("hidden")) {
+          renderCurriculoERanking(aluno, true);
+          return;
+        }
+      }
 
       trilhaView.classList.add("hidden");
       cvView.classList.add("hidden");
@@ -2994,7 +3010,13 @@
       `;
     }
 
+    function computeTrilhaSig(aluno, trilhaId) {
+      const midia = store.trilhas_midia.find(m => m.trilhaId === trilhaId) || {};
+      return JSON.stringify([trilhaId, aluno, midia]);
+    }
+
     function renderSingleTrilhaWithActivity(aluno, trilhaId) {
+      lastTrilhaSig = computeTrilhaSig(aluno, trilhaId);
       const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId) || TRILHAS_ESTUDO[0];
       const container = document.getElementById("alunoTrilhaSingleView");
       const concluida = (aluno.trilhasConcluidas || []).includes(trilha.id);
@@ -3241,7 +3263,8 @@
       document.getElementById("cvLiveScoreBadge").textContent = `Pontuação Prevista: ${previewScore.toFixed(1)} / 10`;
     };
 
-    function renderCurriculoERanking(aluno) {
+    function renderCurriculoERanking(aluno, onlyRanking = false) {
+      if (!onlyRanking) {
       document.getElementById("cvReadOnlyEmail").textContent = aluno.email;
       document.getElementById("cvReadOnlyCelular").textContent = aluno.celular;
 
@@ -3256,6 +3279,7 @@
       }
 
       renderDraftCursosAndIdiomas();
+      }
 
       const ranked = [...store.alunos]
         .map(a => ({
@@ -5053,13 +5077,36 @@
       }
     }
 
-    function renderAllViews() {
+    function renderAllViews(fromRemote = false) {
       renderMural();
-      renderAlunoPortal();
+      renderAlunoPortal(fromRemote);
       renderAgenciaPortal();
       renderDocentePortal();
       refreshIcons();
     }
+
+    // Atualização vinda de OUTRO usuário (tempo real): se a pessoa está digitando, espera ela terminar
+    function scheduleRemoteRender() {
+      const el = document.activeElement;
+      const digitando = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      if (digitando) {
+        pendingRemoteRender = true;
+        return;
+      }
+      pendingRemoteRender = false;
+      isApplyingRemoteSnapshot = true;
+      try {
+        renderAllViews(true);
+      } finally {
+        isApplyingRemoteSnapshot = false;
+      }
+    }
+
+    document.addEventListener("focusout", () => {
+      setTimeout(() => {
+        if (pendingRemoteRender) scheduleRemoteRender();
+      }, 300);
+    });
 
     // ===================================================================
     // BOOTSTRAP IMEDIATO (SEM TRAVAMENTO)

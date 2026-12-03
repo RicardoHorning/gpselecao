@@ -307,24 +307,26 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo *</label>
-            <input type="text" id="alunoNomeInput" placeholder="Ex: Ana Paula Silva"
+          <div class="relative">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo * <span class="font-normal text-slate-500">(digite a 1ª letra e escolha seu nome na lista)</span></label>
+            <input type="text" id="alunoNomeInput" autocomplete="off" oninput="alunoNomeSugerir()" onfocus="alunoNomeSugerir()" placeholder="Ex: Ana Paula Silva"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
+            <div id="alunoNomeSugestoes" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-auto bg-white border border-slate-300 rounded-xl shadow-xl"></div>
           </div>
-          <div>
+          <div id="alunoSelecionadoBox" class="hidden sm:col-span-2 p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2"></div>
+          <div id="alunoEmailWrap">
             <label class="block text-xs font-bold text-slate-700 mb-1">E-mail de Contato * (Login)</label>
             <input type="email" id="alunoEmailInput" placeholder="Ex: anapaula@email.com"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
           </div>
-          <div>
+          <div id="alunoCelularWrap">
             <label class="block text-xs font-bold text-slate-700 mb-1">Celular / WhatsApp *</label>
             <input type="tel" id="alunoCelularInput" placeholder="Ex: (41) 99999-8888"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
           </div>
-          <div>
+          <div id="alunoTurmaWrap">
             <label class="block text-xs font-bold text-slate-700 mb-1">Turma *</label>
-            <input type="text" id="alunoTurmaInput" placeholder="Ex: AIP-RH-2026"
+            <input type="text" id="alunoTurmaInput" list="alunoTurmasList" autocomplete="off" placeholder="Escolha/digite a turma (peça ao professor)"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004785] outline-none" />
           </div>
           <div class="sm:col-span-2">
@@ -864,11 +866,18 @@
                 class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004587] outline-none transition" />
             </div>
             <div>
-              <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">Senha Institucional (SENAI2026) ou Própria *</label>
-              <input type="password" id="docenteSenhaInput" placeholder="Digite SENAI2026 ou sua senha"
+              <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">Sua Senha *</label>
+              <input type="password" id="docenteSenhaInput" placeholder="Sua senha (mín. 6 caracteres no 1º acesso)"
                 onkeydown="if(event.key==='Enter') handleDocenteLogin()"
                 class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004587] outline-none transition" />
             </div>
+          </div>
+
+          <div>
+            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">Código Institucional <span class="font-normal text-slate-500">(somente no 1º acesso — peça ao administrador)</span></label>
+            <input type="password" id="docenteCodigoInput" placeholder="Código de cadastro de professores"
+              onkeydown="if(event.key==='Enter') handleDocenteLogin()"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#004587] outline-none transition" />
           </div>
 
           <button onclick="handleDocenteLogin()"
@@ -910,6 +919,19 @@
               Sair
             </button>
           </div>
+        </div>
+
+        <!-- TURMA ATIVA (tudo no painel vale só para a turma escolhida) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-indigo-300 flex flex-wrap items-end gap-3">
+          <div class="grow min-w-[230px]">
+            <label class="block text-[10px] font-extrabold text-indigo-700 uppercase mb-1">Turma ativa — alunos, equipes, liberação, notas e relatórios abaixo valem só para ela</label>
+            <select id="docenteScopeTurma" onchange="setDocenteScopeTurma(this.value)"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800 text-sm"></select>
+          </div>
+          <div id="docenteScopeInfo" class="text-xs text-slate-600 grow"></div>
+          <button onclick="openAdminModal('turmas')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow cursor-pointer">
+            ⚙️ Turmas, Professores &amp; Sistema
+          </button>
         </div>
 
         <!-- Corpo Docente Ativo (Multi-Professores) -->
@@ -1011,14 +1033,14 @@
 
           <!-- Filtros por Turma e Busca -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
-            <div class="sm:col-span-5">
+            <div class="hidden">
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filtrar por Turma</label>
               <select id="docenteFilterTurma" onchange="renderDocentePortal()"
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-700">
                 <option value="TODAS">Todas as Turmas Cadastradas</option>
               </select>
             </div>
-            <div class="sm:col-span-7">
+            <div class="sm:col-span-12">
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Buscar Aprendiz (Nome ou E-mail)</label>
               <input type="text" id="docenteSearchAluno" oninput="renderDocentePortal()"
                 placeholder="Digite o nome ou e-mail do aluno..."
@@ -1187,6 +1209,10 @@
         <div>
           <label class="block font-bold text-slate-700 mb-1">Senha de Acesso da Agência</label>
           <input type="text" id="editTeamSenha" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Turma desta Agência</label>
+          <select id="editTeamTurma" onchange="renderEditTeamMembersUI()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
         </div>
       </div>
 
@@ -1401,12 +1427,12 @@
         <h3 class="text-lg font-black text-rose-900">Reiniciar Sistema / Nova Turma</h3>
       </div>
       <p class="text-xs text-slate-700 leading-relaxed">
-        Esta ação apagará <strong>todas as agências, vagas, aprendizes, candidaturas, notas e ocorrências</strong> da turma atual (mantendo os links de vídeos e cursos configurados nas trilhas). Para confirmar, informe o código institucional e digite <strong>ZERAR</strong>.
+        Esta ação apagará <strong>todas as agências, vagas, aprendizes, candidaturas, notas e ocorrências</strong> de: <strong id="resetTurmaAlvo" class="text-rose-700">a turma ativa</strong> (mantendo os vídeos/cursos das trilhas e as outras turmas). Um backup completo é baixado automaticamente antes. Para confirmar, informe o código institucional e digite <strong>ZERAR</strong>.
       </p>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Código Institucional Docente *</label>
-          <input type="password" id="resetPassConfirm" placeholder="Digite SENAI2026"
+          <label class="block font-bold text-slate-700 mb-1">Sua senha de professor *</label>
+          <input type="password" id="resetPassConfirm" placeholder="Sua senha"
             class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
         <div>
@@ -1423,6 +1449,20 @@
           Confirmar Limpeza Total
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: ADMINISTRAÇÃO (TURMAS / PROFESSORES / SISTEMA / MINHA CONTA)
+  ====================================================================== -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-start justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-5 shadow-2xl border border-slate-200 space-y-3 my-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-[#003366]">⚙️ Administração</h3>
+        <button onclick="closeAdminModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Fechar</button>
+      </div>
+      <div id="adminTabs" class="flex flex-wrap gap-2"></div>
+      <div id="adminBody" class="text-xs"></div>
     </div>
   </div>
 
@@ -1462,6 +1502,10 @@
         Apaga as <strong>respostas, notas e conclusões das trilhas de TODOS os alunos</strong>. Não altera cadastros, currículos, cursos, equipes, vagas nem avaliações 360°. Antes de apagar, o sistema baixa automaticamente um arquivo de backup no seu computador.
       </p>
       <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">De qual turma?</label>
+          <select id="resetTrilhasTurma" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"></select>
+        </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Qual trilha resetar?</label>
           <select id="resetTrilhasEscopo" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"></select>
@@ -1513,6 +1557,9 @@
     </div>
   </div>
 
+  <div id="syncBanner" class="hidden"></div>
+  <datalist id="alunoTurmasList"></datalist>
+
   <!-- =====================================================================
        SCRIPT PRINCIPAL (FIREBASE SDK v11.6.1 NON-BLOCKING + LOCALSTORAGE)
   ====================================================================== -->
@@ -1520,7 +1567,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      initializeFirestore, doc, getDoc, setDoc, onSnapshot
+      initializeFirestore, doc, getDoc, setDoc, onSnapshot, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // Configuração Firebase do Projeto: simulador-rh-senai
@@ -1541,6 +1588,7 @@
     const SESSION_ALUNO_KEY = "senai_sim_aluno_session_2026";
     const SESSION_AGENCIA_KEY = "senai_sim_agencia_session_2026";
     const SESSION_DOCENTE_KEY = "senai_sim_docente_session_2026";
+    const PENDING_KEY = "senai_simulador_rh_pendentes_2026";
 
     let app = null;
     let auth = null;
@@ -1582,6 +1630,9 @@
       docentes: [],
       trilhas_midia: [],
       trilhas_liberacao: {},
+      turmas: [],
+      config: {},
+      docenteTurmaSel: "",
       activeMainTab: "mural",
       activeAlunoSubTab: "trilha_1",
       loggedAlunoId: localStorage.getItem(SESSION_ALUNO_KEY) || null,
@@ -2298,6 +2349,8 @@
         docentes: store.docentes,
         trilhas_midia: store.trilhas_midia,
         trilhas_liberacao: store.trilhas_liberacao,
+        turmas: store.turmas,
+        config: store.config,
         updatedAt: new Date().toISOString()
       };
     }
@@ -2314,6 +2367,10 @@
       if (Array.isArray(data.docentes)) store.docentes = data.docentes;
       if (Array.isArray(data.trilhas_midia)) store.trilhas_midia = data.trilhas_midia;
       if (data.trilhas_liberacao && typeof data.trilhas_liberacao === "object" && !Array.isArray(data.trilhas_liberacao)) store.trilhas_liberacao = data.trilhas_liberacao;
+      if (Array.isArray(data.turmas)) store.turmas = data.turmas;
+      if (data.config && typeof data.config === "object" && !Array.isArray(data.config)) store.config = data.config;
+      baseState = makeBase();
+      relinkDocenteSession();
     }
 
     function loadFromLocalStorageImmediate() {
@@ -2324,6 +2381,15 @@
           const parsed = JSON.parse(raw);
           applyStateData(parsed);
           hasExistingData = true;
+        }
+      } catch (_) {}
+
+      try {
+        const rawPend = localStorage.getItem(PENDING_KEY);
+        if (rawPend) {
+          const parsedPend = JSON.parse(rawPend);
+          if (Array.isArray(parsedPend)) pendingPatches = parsedPend;
+          if (pendingPatches.length) pendingSince = Date.now();
         }
       } catch (_) {}
 
@@ -2379,6 +2445,7 @@
         ];
         persistToLocalStorage();
       }
+      baseState = makeBase();
     }
 
     function persistToLocalStorage() {
@@ -2387,17 +2454,298 @@
       } catch (_) {}
     }
 
+    // ===================================================================
+    // SINCRONIZAÇÃO SEGURA
+    // Em vez de regravar TUDO a cada ação (e apagar o que outro aluno acabou
+    // de salvar), cada aparelho envia só o que mudou e o servidor junta
+    // com o que já está lá dentro. Se a internet cair, as alterações ficam
+    // guardadas no aparelho e são enviadas quando a conexão voltar.
+    // ===================================================================
+    const COLL_KEYS = {
+      alunos: "id", agencias: "id", vagas: "id", candidaturas: "id", ocorrencias: "id",
+      equipes_avaliacao: "agenciaId", plateia_votos: "id", docentes: "id",
+      trilhas_midia: "trilhaId", turmas: "id"
+    };
+    const MAP_FIELDS = ["trilhas_liberacao", "config"];
+    const DOC_SOFT_LIMIT = 950000;
+    const DOC_HARD_LIMIT = 1048576;
+
+    let baseState = null;
+    let pendingPatches = [];
+    let isFlushing = false;
+    let flushTimer = null;
+    let reconnectTimer = null;
+    let syncStatus = "ok";
+    let pendingSince = 0;
+    let connecting = false;
+    let firstAttemptDone = false;
+
+    function makeBase() {
+      const b = { colls: {}, maps: {} };
+      Object.keys(COLL_KEYS).forEach(c => {
+        const k = COLL_KEYS[c];
+        const m = new Map();
+        (Array.isArray(store[c]) ? store[c] : []).forEach(it => {
+          if (it && it[k] !== undefined && it[k] !== null) m.set(String(it[k]), JSON.stringify(it));
+        });
+        b.colls[c] = m;
+      });
+      MAP_FIELDS.forEach(f => {
+        const o = {};
+        const cur = store[f] || {};
+        Object.keys(cur).forEach(key => { o[key] = JSON.stringify(cur[key]); });
+        b.maps[f] = o;
+      });
+      return b;
+    }
+
+    function computePatch() {
+      const base = baseState || (baseState = makeBase());
+      const patch = { colls: {}, maps: {} };
+      let empty = true;
+
+      Object.keys(COLL_KEYS).forEach(c => {
+        const k = COLL_KEYS[c];
+        const arr = Array.isArray(store[c]) ? store[c] : [];
+        const bm = base.colls[c] || new Map();
+        const seen = new Set();
+        const upserts = [];
+        let atomic = false;
+        for (const it of arr) {
+          if (!it || it[k] === undefined || it[k] === null) { atomic = true; break; }
+          const key = String(it[k]);
+          seen.add(key);
+          if (bm.get(key) !== JSON.stringify(it)) upserts.push(it);
+        }
+        if (atomic) {
+          patch.colls[c] = { replace: JSON.parse(JSON.stringify(arr)) };
+          empty = false;
+          return;
+        }
+        const removes = [];
+        bm.forEach((_, key) => { if (!seen.has(key)) removes.push(key); });
+        if (upserts.length || removes.length) {
+          patch.colls[c] = { upserts: JSON.parse(JSON.stringify(upserts)), removes };
+          empty = false;
+        }
+      });
+
+      MAP_FIELDS.forEach(f => {
+        const cur = store[f] || {};
+        const bm = base.maps[f] || {};
+        const changed = {};
+        Object.keys(cur).forEach(key => {
+          if (bm[key] !== JSON.stringify(cur[key])) changed[key] = JSON.parse(JSON.stringify(cur[key]));
+        });
+        if (Object.keys(changed).length) { patch.maps[f] = changed; empty = false; }
+      });
+
+      baseState = makeBase();
+      return empty ? null : patch;
+    }
+
+    // Aplica um "pacote de mudanças" sobre os dados que já estão no servidor
+    function mergePatchInto(remote, patch, clone) {
+      const out = {};
+      const cp = v => clone ? JSON.parse(JSON.stringify(v)) : v;
+      Object.keys(patch.colls || {}).forEach(c => {
+        const pc = patch.colls[c];
+        const k = COLL_KEYS[c];
+        if (pc.replace) { out[c] = cp(pc.replace); return; }
+        const rem = new Set((pc.removes || []).map(String));
+        let arr = Array.isArray(remote[c]) ? remote[c].filter(it => !(it && rem.has(String(it[k])))) : [];
+        const idx = new Map();
+        arr.forEach((it, i) => { if (it) idx.set(String(it[k]), i); });
+        (pc.upserts || []).forEach(it0 => {
+          const it = cp(it0);
+          const key = String(it[k]);
+          if (idx.has(key)) arr[idx.get(key)] = it;
+          else { idx.set(key, arr.length); arr.push(it); }
+        });
+        out[c] = arr;
+      });
+      Object.keys(patch.maps || {}).forEach(f => {
+        out[f] = { ...(remote[f] || {}), ...cp(patch.maps[f]) };
+      });
+      return out;
+    }
+
+    function coalescePatches(list) {
+      const out = { colls: {}, maps: {} };
+      const temp = {};
+      list.forEach(p => {
+        Object.keys(p.colls || {}).forEach(c => {
+          const k = COLL_KEYS[c];
+          const t = temp[c] || (temp[c] = { ops: new Map(), replace: null });
+          const pc = p.colls[c];
+          if (pc.replace) { t.replace = pc.replace; t.ops = new Map(); return; }
+          (pc.removes || []).forEach(key => t.ops.set(String(key), { del: true }));
+          (pc.upserts || []).forEach(it => t.ops.set(String(it[k]), { del: false, item: it }));
+        });
+        Object.keys(p.maps || {}).forEach(f => { out.maps[f] = { ...(out.maps[f] || {}), ...p.maps[f] }; });
+      });
+      Object.keys(temp).forEach(c => {
+        const k = COLL_KEYS[c];
+        const t = temp[c];
+        if (t.replace) {
+          let arr = t.replace.slice();
+          t.ops.forEach((op, key) => {
+            const i = arr.findIndex(it => it && String(it[k]) === key);
+            if (op.del) { if (i >= 0) arr.splice(i, 1); }
+            else if (i >= 0) arr[i] = op.item; else arr.push(op.item);
+          });
+          out.colls[c] = { replace: arr };
+        } else {
+          const upserts = [];
+          const removes = [];
+          t.ops.forEach((op, key) => { if (op.del) removes.push(key); else upserts.push(op.item); });
+          out.colls[c] = { upserts, removes };
+        }
+      });
+      return out;
+    }
+
+    function savePending() {
+      try {
+        if (pendingPatches.length) localStorage.setItem(PENDING_KEY, JSON.stringify(pendingPatches));
+        else localStorage.removeItem(PENDING_KEY);
+      } catch (_) {}
+    }
+
+    function estimateDocBytes() {
+      try { return new Blob([JSON.stringify(getSerializableState())]).size; }
+      catch (_) { return JSON.stringify(getSerializableState()).length; }
+    }
+
+    function setSyncStatus(st) {
+      syncStatus = st;
+      renderSyncBanner();
+    }
+
+    function renderSyncBanner() {
+      const el = document.getElementById("syncBanner");
+      if (!el) return;
+      const n = pendingPatches.length;
+      let html = "";
+      let cls = "";
+
+      if (!isFirebaseOnline && firstAttemptDone) {
+        cls = "bg-rose-50 border-rose-400 text-rose-900";
+        html = `
+          <div class="font-black text-sm mb-1">⚠️ Sem conexão com o servidor</div>
+          <p>O que você fizer agora fica guardado <strong>só neste aparelho</strong> e será enviado quando a conexão voltar. <strong>Não feche esta página.</strong>${n ? ` (${n} alteração(ões) aguardando envio)` : ""}</p>
+          <button onclick="retryFirebaseConnection()" class="mt-2 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Tentar conectar agora</button>`;
+      } else if (syncStatus === "cheio") {
+        cls = "bg-rose-50 border-rose-500 text-rose-900";
+        html = `
+          <div class="font-black text-sm mb-1">⛔ Banco de dados cheio</div>
+          <p>O limite de armazenamento do documento foi atingido e as alterações novas <strong>não estão sendo salvas</strong>. Avise o administrador: é preciso liberar espaço (Administração → Sistema → remover imagens de evidências) ou arquivar turmas antigas.</p>`;
+      } else if (syncStatus === "erro" && n) {
+        cls = "bg-amber-50 border-amber-400 text-amber-900";
+        html = `
+          <div class="font-black text-sm mb-1">⏳ Salvando com dificuldade</div>
+          <p>Não foi possível salvar agora; o sistema está tentando de novo sozinho. <strong>Não feche esta página.</strong> (${n} alteração(ões) pendente(s))</p>`;
+      } else if (n && Date.now() - pendingSince > 4000) {
+        cls = "bg-blue-50 border-blue-300 text-blue-900";
+        html = `<div class="font-bold">Enviando suas alterações…</div>`;
+      } else {
+        el.classList.add("hidden");
+        return;
+      }
+      el.className = `fixed bottom-3 left-3 right-3 sm:left-auto sm:max-w-md z-[60] rounded-2xl shadow-2xl border-2 p-3 text-xs ${cls}`;
+      el.innerHTML = html;
+    }
+
+    function scheduleFlush(ms) {
+      if (flushTimer) return;
+      flushTimer = setTimeout(() => { flushTimer = null; flushQueue(); }, ms);
+    }
+
+    async function commitPatch(patch) {
+      const ref = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+      let lastErr = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            const remote = snap.exists() ? snap.data() : {};
+            const changed = mergePatchInto(remote, patch, true);
+            const approx = JSON.stringify({ ...remote, ...changed }).length;
+            if (approx > DOC_SOFT_LIMIT) {
+              const e = new Error("Documento do banco ficou grande demais");
+              e.code = "doc-too-big";
+              throw e;
+            }
+            changed.updatedAt = new Date().toISOString();
+            tx.set(ref, changed, { merge: true });
+          });
+          return;
+        } catch (err) {
+          lastErr = err;
+          if (err && err.code === "doc-too-big") throw err;
+          await new Promise(r => setTimeout(r, 350 * Math.pow(2, attempt) + Math.random() * 300));
+        }
+      }
+      throw lastErr;
+    }
+
+    async function flushQueue() {
+      if (isFlushing) return;
+      if (!pendingPatches.length) { setSyncStatus("ok"); return; }
+      if (!isFirebaseOnline || !db) { renderSyncBanner(); scheduleFlush(8000); return; }
+
+      isFlushing = true;
+      try {
+        while (pendingPatches.length) {
+          const batch = pendingPatches.slice();
+          await commitPatch(coalescePatches(batch));
+          pendingPatches.splice(0, batch.length);
+          savePending();
+        }
+        setSyncStatus("ok");
+      } catch (err) {
+        console.warn("Falha ao enviar alterações (mantidas na fila):", err);
+        setSyncStatus(err && err.code === "doc-too-big" ? "cheio" : "erro");
+        scheduleFlush(6000);
+      } finally {
+        isFlushing = false;
+        if (pendingPatches.length && syncStatus === "ok") scheduleFlush(50);
+      }
+    }
+
     async function syncFullState(customRender) {
       persistToLocalStorage();
       if (typeof customRender === "function") customRender();
       else renderAllViews();
 
-      if (isFirebaseOnline && db && !isApplyingRemoteSnapshot) {
-        try {
-          await setDoc(doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID), getSerializableState(), { merge: true });
-        } catch (err) {
-          console.warn("Falha ao sincronizar estado com Firestore (mantido em localStorage):", err);
-        }
+      if (isApplyingRemoteSnapshot) return;
+      const patch = computePatch();
+      if (patch) {
+        if (!pendingPatches.length) pendingSince = Date.now();
+        pendingPatches.push(patch);
+        savePending();
+      }
+      await flushQueue();
+    }
+
+    function applyRemoteData(data) {
+      let d = data;
+      if (pendingPatches.length) {
+        d = { ...data };
+        pendingPatches.forEach(p => Object.assign(d, mergePatchInto(d, p, true)));
+      }
+      applyStateData(d);
+    }
+
+    function relinkDocenteSession() {
+      const cd = store.currentDocente;
+      if (!cd || !cd.id) return;
+      const found = store.docentes.find(d => d.id === cd.id);
+      if (found) {
+        store.currentDocente = found;
+      } else if (store.docentes.length > 0) {
+        store.currentDocente = null;
+        try { localStorage.removeItem(SESSION_DOCENTE_KEY); } catch (_) {}
       }
     }
 
@@ -2410,11 +2758,33 @@
       ]);
     }
 
+    function scheduleReconnect() {
+      if (reconnectTimer) return;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (!isFirebaseOnline) initFirebaseBackground();
+      }, 10000);
+    }
+
+    window.addEventListener("online", () => { if (!isFirebaseOnline) initFirebaseBackground(); });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !isFirebaseOnline) initFirebaseBackground();
+    });
+    window.addEventListener("beforeunload", (e) => {
+      if (pendingPatches.length) {
+        e.preventDefault();
+        e.returnValue = "Há alterações ainda não enviadas ao servidor.";
+      }
+    });
+
     async function initFirebaseBackground() {
+      if (connecting) return;
+      connecting = true;
       connectionDiag.lastCheck = new Date().toLocaleTimeString("pt-BR");
-      // Inicia imediatamente em Modo Local para não travar a tela
-      isFirebaseOnline = false;
-      setConnectionBadge("local", "Modo Local (Offline)");
+      if (!firstAttemptDone) {
+        isFirebaseOnline = false;
+        setConnectionBadge("local", "Conectando...");
+      }
 
       try {
         if (!app) {
@@ -2428,7 +2798,6 @@
 
         const stateDocRef = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
 
-        // Executa signInAnonymously e getDoc em paralelo com timeout máximo de 3500ms
         const [, initialSnap] = await raceTimeout(
           Promise.all([
             signInAnonymously(auth).then(() => {
@@ -2436,7 +2805,7 @@
             }),
             getDoc(stateDocRef)
           ]),
-          3500,
+          15000,
           "Conexão Firebase (Auth + Firestore)"
         );
 
@@ -2448,13 +2817,15 @@
 
         if (initialSnap.exists()) {
           isApplyingRemoteSnapshot = true;
-          applyStateData(initialSnap.data());
-          persistToLocalStorage();
-          syncDraftCurriculumFromStore();
-          renderAllViews();
-          isApplyingRemoteSnapshot = false;
+          try {
+            applyRemoteData(initialSnap.data());
+            persistToLocalStorage();
+            syncDraftCurriculumFromStore();
+            renderAllViews();
+          } finally {
+            isApplyingRemoteSnapshot = false;
+          }
         } else {
-          // Primeiro acesso na nuvem: envia o estado atual para criar o documento mestre
           await setDoc(stateDocRef, getSerializableState(), { merge: true });
         }
 
@@ -2467,10 +2838,13 @@
           (snap) => {
             if (snap.exists()) {
               isApplyingRemoteSnapshot = true;
-              applyStateData(snap.data());
-              persistToLocalStorage();
-              isApplyingRemoteSnapshot = false;
-              // Não zera mais o rascunho de cursos/idiomas aqui (era isso que "apagava" o que o aluno digitava)
+              try {
+                applyRemoteData(snap.data());
+                persistToLocalStorage();
+              } finally {
+                isApplyingRemoteSnapshot = false;
+              }
+              // Não zera o rascunho de cursos/idiomas aqui (era isso que "apagava" o que o aluno digitava)
               scheduleRemoteRender();
             }
           },
@@ -2480,15 +2854,24 @@
             connectionDiag.status = "local";
             connectionDiag.errorDetail = err.message || String(err);
             setConnectionBadge("local", "Modo Local (Offline)");
+            renderSyncBanner();
+            scheduleReconnect();
           }
         );
+
+        flushQueue();
       } catch (err) {
         isFirebaseOnline = false;
         connectionDiag.status = "local";
         connectionDiag.authInfo = "Fallback local ativado (sem bloqueio de interface)";
-        connectionDiag.firestoreInfo = "Rede bloqueada ou ambiente sandbox sem acesso externo";
+        connectionDiag.firestoreInfo = "Rede bloqueada ou ambiente sem acesso externo";
         connectionDiag.errorDetail = `${err.code ? `[${err.code}] ` : ""}${err.message || err}`;
         setConnectionBadge("local", "Modo Local (Offline)");
+        scheduleReconnect();
+      } finally {
+        connecting = false;
+        firstAttemptDone = true;
+        renderSyncBanner();
       }
     }
 
@@ -2661,7 +3044,7 @@
         notaSelecao360 = Number(mediaPlateia.toFixed(1));
       }
 
-      const agenciaDoAluno = store.agencias.find(ag =>
+      const agenciaDoAluno = agenciasDaTurma(aluno.turma).find(ag =>
         Array.isArray(ag.membros) && ag.membros.some(m => m.toLowerCase() === (aluno.nome || "").toLowerCase())
       );
       const eqAval = agenciaDoAluno
@@ -2691,14 +3074,14 @@
     // 1. MURAL PÚBLICO DE OPORTUNIDADES
     // ===================================================================
     window.renderMural = function () {
-      document.getElementById("kpiAgencias").textContent = store.agencias.length;
-      document.getElementById("kpiVagas").textContent = store.vagas.filter(v => v.status === "Aberta").length;
-      document.getElementById("kpiAlunos").textContent = store.alunos.length;
-      const contratacoes = store.candidaturas.filter(c => c.status === "Contratado");
+      document.getElementById("kpiAgencias").textContent = agenciasCtx().length;
+      document.getElementById("kpiVagas").textContent = vagasCtx().filter(v => v.status === "Aberta").length;
+      document.getElementById("kpiAlunos").textContent = alunosCtx().length;
+      const contratacoes = candidaturasCtx().filter(c => c.status === "Contratado");
       document.getElementById("kpiContratacoes").textContent = contratacoes.length;
 
       const filter = document.getElementById("muralFilterType").value;
-      const filteredVagas = store.vagas.filter(v => filter === "TODOS" || v.tipoContrato === filter);
+      const filteredVagas = vagasCtx().filter(v => filter === "TODOS" || v.tipoContrato === filter);
       const listEl = document.getElementById("muralVagasList");
 
       if (filteredVagas.length === 0) {
@@ -2757,10 +3140,10 @@
       }
 
       const boardEl = document.getElementById("muralAgenciasBoard");
-      if (store.agencias.length === 0) {
+      if (agenciasCtx().length === 0) {
         boardEl.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma agência gerada ainda.</div>`;
       } else {
-        boardEl.innerHTML = store.agencias.map(ag => {
+        boardEl.innerHTML = agenciasCtx().map(ag => {
           const membros = Array.isArray(ag.membros) ? ag.membros : [];
           const maxM = ag.maxMembros || 4;
           const contratadosAg = contratacoes.filter(c => c.agenciaId === ag.id);
@@ -2814,6 +3197,96 @@
     // ===================================================================
     // 2. PORTAL DO ALUNO (LGPD + 6 TRILHAS + CURRÍCULO + AGÊNCIA + 360°)
     // ===================================================================
+    // ----- Lista de nomes já cadastrados (evita cadastro duplicado) -----
+    let alunoSelId = null;
+    let alunoSugestoes = [];
+
+    function mascaraEmail(e) {
+      const partes = String(e || "").split("@");
+      if (partes.length < 2) return "";
+      return partes[0].slice(0, 2) + "***@" + partes[1];
+    }
+
+    window.alunoNomeSugerir = function () {
+      const input = document.getElementById("alunoNomeInput");
+      const box = document.getElementById("alunoNomeSugestoes");
+      if (!input || !box) return;
+      const val = input.value;
+      if (alunoSelId) {
+        const sel = store.alunos.find(a => a.id === alunoSelId);
+        if (sel && normNome(sel.nome) === normNome(val)) { box.classList.add("hidden"); return; }
+        alunoLimparSelecao(false);
+      }
+      const q = normNome(val);
+      if (!q) { box.classList.add("hidden"); return; }
+      const turmaTxt = normTurma((document.getElementById("alunoTurmaInput") || {}).value);
+      const turmaConhecida = turmaTxt && turmasRegistradas().some(t => normTurma(t.nome) === turmaTxt);
+      const achados = store.alunos.filter(a => {
+        const nn = normNome(a.nome);
+        const casa = q.includes(" ") ? nn.includes(q) : (nn.startsWith(q) || nn.split(" ").some(w => w.startsWith(q)));
+        if (!casa) return false;
+        if (turmaConhecida && normTurma(a.turma) !== turmaTxt) return false;
+        return true;
+      }).sort((x, y) => String(x.nome).localeCompare(String(y.nome), "pt-BR")).slice(0, 8);
+
+      alunoSugestoes = achados.map(a => a.id);
+      const contagem = {};
+      achados.forEach(a => { const k = normNome(a.nome) + "|" + normTurma(a.turma); contagem[k] = (contagem[k] || 0) + 1; });
+      box.innerHTML = achados.map((a, i) => {
+        const k = normNome(a.nome) + "|" + normTurma(a.turma);
+        const dica = contagem[k] > 1 ? ` <span class="text-slate-400 text-xs">(${esc(mascaraEmail(a.email))})</span>` : "";
+        return `<button type="button" onmousedown="event.preventDefault()" onclick="alunoEscolherPorIndice(${i})"
+          class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 border-b border-slate-100 text-sm cursor-pointer">
+          <strong class="text-slate-900">${esc(a.nome)}</strong> <span class="text-xs text-slate-500">— ${esc(a.turma || "sem turma")}</span>${dica}</button>`;
+      }).join("") + `<div class="px-3.5 py-2 text-[11px] text-slate-500 bg-slate-50">${achados.length
+        ? "Seu nome não está aí? Continue digitando: é seu primeiro acesso."
+        : "Nenhum cadastro com esse nome: é seu primeiro acesso. Preencha os campos abaixo."}</div>`;
+      box.classList.remove("hidden");
+    };
+
+    window.alunoEscolherPorIndice = function (i) {
+      const id = alunoSugestoes[i];
+      if (id) alunoEscolherCadastro(id);
+    };
+
+    window.alunoEscolherCadastro = function (id) {
+      const a = store.alunos.find(x => x.id === id);
+      if (!a) return;
+      alunoSelId = id;
+      document.getElementById("alunoNomeInput").value = a.nome;
+      document.getElementById("alunoNomeSugestoes").classList.add("hidden");
+      ["alunoEmailWrap", "alunoCelularWrap", "alunoTurmaWrap"].forEach(w => {
+        const el = document.getElementById(w);
+        if (el) el.classList.add("hidden");
+      });
+      const box = document.getElementById("alunoSelecionadoBox");
+      box.innerHTML = `<span>✅ <strong>Cadastro encontrado:</strong> ${esc(a.nome)} — ${esc(a.turma || "")}. Agora digite só a sua <strong>senha</strong>, marque o termo e entre.</span>
+        <button type="button" onclick="alunoLimparSelecao(true)" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 font-bold cursor-pointer">Não sou eu / primeiro acesso</button>`;
+      box.classList.remove("hidden");
+      const senha = document.getElementById("alunoSenhaInput");
+      if (senha) senha.focus();
+    };
+
+    window.alunoLimparSelecao = function (limparNome) {
+      alunoSelId = null;
+      ["alunoEmailWrap", "alunoCelularWrap", "alunoTurmaWrap"].forEach(w => {
+        const el = document.getElementById(w);
+        if (el) el.classList.remove("hidden");
+      });
+      const box = document.getElementById("alunoSelecionadoBox");
+      if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
+      if (limparNome) {
+        const n = document.getElementById("alunoNomeInput");
+        if (n) n.value = "";
+      }
+    };
+
+    document.addEventListener("click", (e) => {
+      const box = document.getElementById("alunoNomeSugestoes");
+      if (!box || !e.target || !e.target.closest) return;
+      if (!e.target.closest("#alunoNomeSugestoes") && e.target.id !== "alunoNomeInput") box.classList.add("hidden");
+    });
+
     window.handleAlunoAuth = async function () {
       const accepted = document.getElementById("alunoTermoCheck").checked;
       if (!accepted) {
@@ -2831,13 +3304,18 @@
       const turma = document.getElementById("alunoTurmaInput").value.trim();
       const senha = document.getElementById("alunoSenhaInput").value.trim();
 
-      if (!email || !senha) {
-        showMsgModal("Campos Obrigatórios", "Informe seu <strong>E-mail de Contato</strong> e sua <strong>Senha de Acesso</strong>.", "alert-circle");
+      const selecionado = alunoSelId ? store.alunos.find(a => a.id === alunoSelId) : null;
+      if (alunoSelId && !selecionado) alunoLimparSelecao(false);
+
+      if (!senha || (!selecionado && !email)) {
+        showMsgModal("Campos Obrigatórios", selecionado
+          ? "Digite sua <strong>Senha de Acesso</strong>."
+          : "Informe seu <strong>E-mail de Contato</strong> e sua <strong>Senha de Acesso</strong>.", "alert-circle");
         return;
       }
 
-      const alunoDocId = email.replace(/[^a-z0-9@._-]/g, "_");
-      const existing = store.alunos.find(a => a.id === alunoDocId || (a.email && a.email.toLowerCase() === email));
+      const alunoDocId = selecionado ? selecionado.id : email.replace(/[^a-z0-9@._-]/g, "_");
+      const existing = selecionado || store.alunos.find(a => a.id === alunoDocId || (a.email && a.email.toLowerCase() === email));
 
       if (existing) {
         if (existing.senha !== senha) {
@@ -2851,12 +3329,28 @@
           showMsgModal("Primeiro Acesso", "Como este é seu primeiro acesso, preencha também seu <strong>Nome Completo</strong>, <strong>Celular/WhatsApp</strong> e <strong>Turma</strong>.", "user-plus");
           return;
         }
+        let turmaFinal = turma;
+        if (turmasRegistradas().length > 0) {
+          const canon = turmaCanonica(turma);
+          if (!canon) {
+            showMsgModal("Turma Não Encontrada", "Essa turma não está cadastrada. Escolha uma turma da lista (comece a digitar) ou peça ao professor o nome correto.", "alert-circle");
+            return;
+          }
+          turmaFinal = canon;
+        }
+        const nomeKey = normNome(nome);
+        const duplicado = store.alunos.find(a => normNome(a.nome) === nomeKey && normTurma(a.turma) === normTurma(turmaFinal));
+        if (duplicado) {
+          showMsgModal("Você já está cadastrado(a)?", `Já existe um cadastro de <strong>${esc(duplicado.nome)}</strong> na turma <strong>${esc(duplicado.turma)}</strong>.<br><br>Para não duplicar, apague o nome, digite a primeira letra e <strong>escolha seu nome na lista</strong>. Se você é outra pessoa com o mesmo nome, escreva seu nome completo com sobrenome.`, "user-x");
+          alunoNomeSugerir();
+          return;
+        }
         store.alunos.push({
           id: alunoDocId,
           nome,
           email,
           celular,
-          turma,
+          turma: turmaFinal,
           senha,
           termoAceito: true,
           termoData: new Date().toLocaleString("pt-BR"),
@@ -2873,6 +3367,9 @@
         await syncFullState();
       }
 
+      alunoLimparSelecao(true);
+      const campoSenha = document.getElementById("alunoSenhaInput");
+      if (campoSenha) campoSenha.value = "";
       syncDraftCurriculumFromStore();
       renderAlunoPortal();
     };
@@ -2880,6 +3377,7 @@
     window.logoutAluno = function () {
       store.loggedAlunoId = null;
       localStorage.removeItem(SESSION_ALUNO_KEY);
+      alunoLimparSelecao(true);
       document.getElementById("alunoDashboard").classList.add("hidden");
       document.getElementById("alunoLoginCard").classList.remove("hidden");
     };
@@ -3246,13 +3744,32 @@
       }).catch(() => {});
     }
 
+    // Ordem das alternativas: embaralhada de forma fixa para cada aluno e questão
+    function ordemOpcoes(alunoId, q) {
+      const n = q.opcoes.length;
+      const idx = Array.from({ length: n }, (_, i) => i);
+      let seed = parseInt(sha256(String(alunoId) + "|" + q.id).slice(0, 8), 16) >>> 0;
+      const rnd = () => {
+        seed = (seed + 0x6D2B79F5) >>> 0;
+        let t = seed;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      return idx;
+    }
+
     function computeTrilhaSigConteudo(trilhaId) {
       const midia = store.trilhas_midia.find(m => m.trilhaId === trilhaId) || {};
       return JSON.stringify([trilhaId, midia]);
     }
 
     function computeTrilhaSigAtividade(aluno, trilhaId) {
-      return JSON.stringify([aluno, !!(store.trilhas_liberacao && store.trilhas_liberacao[trilhaId])]);
+      return JSON.stringify([aluno, trilhaLiberada(aluno.turma, trilhaId)]);
     }
 
     function renderSingleTrilhaWithActivity(aluno, trilhaId, soAtividade = false) {
@@ -3264,7 +3781,7 @@
       const notaTrilha = (aluno.notasTrilhas || {})[trilha.id];
       const respTrilha = (aluno.respostasTrilhas || {})[trilha.id] || {};
       const midia = store.trilhas_midia.find(m => m.trilhaId === trilha.id) || {};
-      const liberada = !!(store.trilhas_liberacao && store.trilhas_liberacao[trilha.id]);
+      const liberada = trilhaLiberada(aluno.turma, trilha.id);
       const etapasOk = etapasCompletas(aluno, trilha.id);
       const etapasHtml = buildEtapasHtml(aluno, trilha);
 
@@ -3359,12 +3876,12 @@
                 <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                   <p class="text-xs sm:text-sm font-bold text-slate-900">${idx + 1}. ${esc(q.enunciado)}</p>
                   <div class="space-y-1.5">
-                    ${q.opcoes.map((opt, optIdx) => `
+                    ${ordemOpcoes(aluno.id, q).map(optIdx => { const opt = q.opcoes[optIdx]; return `
                       <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#004785] cursor-pointer text-xs sm:text-sm text-slate-700 transition">
                         <input type="radio" name="act_${q.id}" value="${optIdx}" class="mt-1 text-[#004785]" />
                         <span>${esc(opt)}</span>
                       </label>
-                    `).join("")}
+                    `; }).join("")}
                   </div>
                 </div>
               `).join("")}
@@ -3421,7 +3938,7 @@
       const trilha = TRILHAS_ESTUDO.find(t => t.id === trilhaId);
       if (!trilha) return;
 
-      if (!(store.trilhas_liberacao && store.trilhas_liberacao[trilhaId])) {
+      if (!trilhaLiberada(aluno.turma, trilhaId)) {
         showMsgModal("Atividade Não Liberada", "O professor ainda não liberou as questões desta trilha. Assista ao vídeo, estude o conteúdo e faça o curso indicado; depois aguarde a liberação.", "lock");
         return;
       }
@@ -3565,7 +4082,7 @@
       renderDraftCursosAndIdiomas();
       }
 
-      const ranked = [...store.alunos]
+      const ranked = [...store.alunos.filter(x => normTurma(x.turma) === normTurma(aluno.turma))]
         .map(a => ({
           ...a,
           cvScore: calculateCurriculumScore(a.curriculo),
@@ -3647,7 +4164,7 @@
     // VAGAS, MINHA AGÊNCIA & AVALIAÇÃO 360° (PLATEIA)
     // ===================================================================
     function renderVagasEMinhaAgencia(aluno) {
-      const minhaAg = store.agencias.find(ag =>
+      const minhaAg = agenciasDaTurma(aluno.turma).find(ag =>
         Array.isArray(ag.membros) && ag.membros.some(m => m.toLowerCase() === (aluno.nome || "").toLowerCase())
       );
 
@@ -3655,10 +4172,10 @@
       badgeEl.textContent = minhaAg ? `Integrante de: ${minhaAg.nome}` : "Sem agência vinculada";
 
       const agGrid = document.getElementById("alunoEscolhaAgenciaGrid");
-      if (store.agencias.length === 0) {
+      if (agenciasDaTurma(aluno.turma).length === 0) {
         agGrid.innerHTML = `<p class="col-span-full text-xs text-slate-400">O docente ainda não gerou as agências desta turma.</p>`;
       } else {
-        agGrid.innerHTML = store.agencias.map(ag => {
+        agGrid.innerHTML = agenciasDaTurma(aluno.turma).map(ag => {
           const membros = Array.isArray(ag.membros) ? ag.membros : [];
           const maxM = ag.maxMembros || 4;
           const isMine = minhaAg && minhaAg.id === ag.id;
@@ -3710,7 +4227,7 @@
         `).join("");
       }
 
-      const vagasAbertas = store.vagas.filter(v => v.status === "Aberta");
+      const vagasAbertas = vagasDaTurma(aluno.turma).filter(v => v.status === "Aberta");
       const vagasBox = document.getElementById("alunoVagasDisponiveis");
       if (vagasAbertas.length === 0) {
         vagasBox.innerHTML = `<p class="text-xs text-slate-400">Nenhuma vaga aberta no momento.</p>`;
@@ -3745,6 +4262,11 @@
 
       const targetAg = store.agencias.find(a => a.id === agId);
       if (!targetAg) return;
+      const turmaAg = agenciaTurma(targetAg);
+      if (turmaAg && normTurma(turmaAg) !== normTurma(aluno.turma)) {
+        showMsgModal("Agência de Outra Turma", "Esta agência pertence a outra turma.", "alert-circle");
+        return;
+      }
 
       const membros = Array.isArray(targetAg.membros) ? [...targetAg.membros] : [];
       const maxM = targetAg.maxMembros || 4;
@@ -3754,28 +4276,29 @@
         return;
       }
 
-      // Remove de outra agência caso estivesse vinculado anteriormente
-      store.agencias.forEach(ag => {
+      // Remove de outra agência (da mesma turma) caso estivesse vinculado anteriormente
+      agenciasDaTurma(aluno.turma).forEach(ag => {
         if (Array.isArray(ag.membros)) {
           ag.membros = ag.membros.filter(m => m.toLowerCase() !== aluno.nome.toLowerCase());
         }
       });
 
       targetAg.membros = [...(targetAg.membros || []), aluno.nome];
+      if (!targetAg.turma) targetAg.turma = aluno.turma;
       await syncFullState();
 
       showMsgModal("Ingresso Confirmado!", `Você agora faz parte da equipe da agência <strong>${esc(targetAg.nome)}</strong>!`, "check-circle-2");
     };
 
     function renderAvaliacao360Tab(aluno) {
-      const outrosAlunos = store.alunos.filter(a => a.id !== aluno.id);
+      const outrosAlunos = store.alunos.filter(a => a.id !== aluno.id && normTurma(a.turma) === normTurma(aluno.turma));
       document.getElementById("plateiaCandSelect").innerHTML =
         `<option value="">-- Selecione um candidato avaliado --</option>` +
         outrosAlunos.map(a => `<option value="${a.id}">${esc(a.nome)} (${esc(a.turma)})</option>`).join("");
 
       document.getElementById("plateiaAgSelect").innerHTML =
         `<option value="">-- Selecione uma agência de RH --</option>` +
-        store.agencias.map(ag => `<option value="${ag.id}">${esc(ag.nome)}</option>`).join("");
+        agenciasDaTurma(aluno.turma).map(ag => `<option value="${ag.id}">${esc(ag.nome)}</option>`).join("");
     }
 
     window.applyToVaga = async function (vagaId) {
@@ -4008,6 +4531,7 @@
         });
         aluno.strikes = 2;
         aluno.avaliacaoBloqueada = true;
+        aluno.notasAntesBloqueio = { ...(aluno.notasTrilhas || {}) };
         aluno.notasTrilhas = {};
         await syncFullState();
 
@@ -4020,17 +4544,31 @@
       }
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && isAlunoInActiveTrackActivity()) {
-        triggerIntegrityStrike("Troca de aba ou minimização do navegador (visibilitychange)");
-      }
-    });
+    // Tolerância: sair da janela por poucos segundos (notificação, barra do celular) não gera Strike
+    let awayTimer = null;
+    function ehCelular() {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || ((navigator.maxTouchPoints || 0) > 1 && window.innerWidth < 900);
+    }
+    function iniciarTolerancia(motivo) {
+      if (awayTimer || !isAlunoInActiveTrackActivity()) return;
+      const graca = ehCelular() ? 7000 : 3000;
+      awayTimer = setTimeout(() => {
+        awayTimer = null;
+        if ((document.hidden || !document.hasFocus()) && isAlunoInActiveTrackActivity()) {
+          triggerIntegrityStrike(`${motivo} (ausente por mais de ${graca / 1000}s)`);
+        }
+      }, graca);
+    }
+    function cancelarTolerancia() {
+      if (awayTimer) { clearTimeout(awayTimer); awayTimer = null; }
+    }
 
-    window.addEventListener("blur", () => {
-      if (isAlunoInActiveTrackActivity()) {
-        triggerIntegrityStrike("Saída do foco da janela / Tela dividida (window.blur)");
-      }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) iniciarTolerancia("Troca de aba ou minimização do navegador");
+      else cancelarTolerancia();
     });
+    window.addEventListener("blur", () => iniciarTolerancia("Saída do foco da janela / Tela dividida"));
+    window.addEventListener("focus", cancelarTolerancia);
 
     document.addEventListener("keyup", (e) => {
       if (e.key === "PrintScreen" && isAlunoInActiveTrackActivity()) {
@@ -4203,17 +4741,17 @@
     function renderAgenciaPortal() {
       const quickSel = document.getElementById("agenciaQuickSelect");
       quickSel.innerHTML = `<option value="">-- Selecione a agência da sua equipe --</option>` +
-        store.agencias.map(ag => {
+        agenciasCtx().map(ag => {
           const membros = Array.isArray(ag.membros) ? ag.membros : [];
           const maxM = ag.maxMembros || 4;
-          return `<option value="${ag.id}">${esc(ag.nome)} (${membros.length}/${maxM} integrantes)</option>`;
+          return `<option value="${ag.id}">${esc(ag.nome)}${tagTurmaAg(ag)} (${membros.length}/${maxM} integrantes)</option>`;
         }).join("");
 
       const cardsBox = document.getElementById("agenciasDisponiveisCards");
-      if (store.agencias.length === 0) {
+      if (agenciasCtx().length === 0) {
         cardsBox.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">O docente ainda não gerou as agências desta turma.</div>`;
       } else {
-        cardsBox.innerHTML = store.agencias.map(ag => {
+        cardsBox.innerHTML = agenciasCtx().map(ag => {
           const membros = Array.isArray(ag.membros) ? ag.membros : [];
           const maxM = ag.maxMembros || 4;
           const lotada = membros.length >= maxM;
@@ -4372,58 +4910,806 @@
     // ===================================================================
     // 4. PORTAL MULTI-DOCENTE (SENAI2026 + CRUD COMPLETO + RELATÓRIOS A4)
     // ===================================================================
+    // ===================================================================
+    // SEGURANÇA, PERFIS (ADMINISTRADOR / PROFESSOR) E TURMAS
+    // ===================================================================
+    function sha256(str) {
+      const utf8 = unescape(encodeURIComponent(String(str)));
+      const bytes = [];
+      for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
+      const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const l = bytes.length;
+      bytes.push(0x80);
+      while ((bytes.length % 64) !== 56) bytes.push(0);
+      const hi = Math.floor(l * 8 / 0x100000000), lo = (l * 8) >>> 0;
+      bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < bytes.length; off += 64) {
+        const w = new Array(64);
+        for (let i = 0; i < 16; i++) w[i] = (bytes[off + 4 * i] << 24) | (bytes[off + 4 * i + 1] << 16) | (bytes[off + 4 * i + 2] << 8) | bytes[off + 4 * i + 3];
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        H = [(H[0] + a) | 0, (H[1] + b) | 0, (H[2] + c) | 0, (H[3] + d) | 0, (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+      }
+      return H.map(x => ("00000000" + (x >>> 0).toString(16)).slice(-8)).join("");
+    }
+
+    function bytesAleatorios(n) {
+      const arr = new Uint8Array(n);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+      else for (let i = 0; i < n; i++) arr[i] = Math.floor(Math.random() * 256);
+      return arr;
+    }
+    function novoSalt() { return Array.from(bytesAleatorios(12)).map(b => b.toString(16).padStart(2, "0")).join(""); }
+    function gerarSenhaTemp(n = 8) {
+      const alfa = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from(bytesAleatorios(n)).map(b => alfa[b % alfa.length]).join("");
+    }
+
+    function normNome(n) {
+      return String(n == null ? "" : n).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+    function isAdmin(d) { return !!d && (d.perfil === "admin" || !d.perfil); }
+    function normTurma(t) { return String(t == null ? "" : t).trim().toLowerCase(); }
+    function definirSenhaDocente(d, senha) {
+      d.salt = novoSalt();
+      d.senhaHash = sha256(d.salt + "|" + senha);
+      delete d.senha;
+    }
+    function docenteSenhaConfere(d, senha) {
+      if (d.senhaHash) return sha256((d.salt || "") + "|" + senha) === d.senhaHash;
+      return d.senha === senha;
+    }
+    function codigoProfDefinido() { return !!(store.config && store.config.codigoProfHash); }
+    function codigoProfValido(codigo) {
+      if (codigoProfDefinido()) return sha256((store.config.codigoProfSalt || "") + "|" + codigo) === store.config.codigoProfHash;
+      return codigo === DOCENTE_MASTER_CODE;
+    }
+
+    // ----- Turmas -----
+    function turmasRegistradas() { return Array.isArray(store.turmas) ? store.turmas : []; }
+    function turmaCanonica(nome) {
+      const t = turmasRegistradas().find(x => normTurma(x.nome) === normTurma(nome));
+      return t ? t.nome : null;
+    }
+    function turmasDetectadas() {
+      const reg = new Set(turmasRegistradas().map(t => normTurma(t.nome)));
+      const out = new Map();
+      store.alunos.forEach(a => {
+        const k = normTurma(a.turma);
+        if (k && !reg.has(k) && !out.has(k)) out.set(k, String(a.turma).trim());
+      });
+      store.agencias.forEach(ag => {
+        const k = normTurma(ag.turma);
+        if (k && !reg.has(k) && !out.has(k)) out.set(k, String(ag.turma).trim());
+      });
+      return Array.from(out.values());
+    }
+    function novoIdTurma(nome) {
+      return "tm_" + normTurma(nome).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) + "_" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    }
+    function docenteTurmasPermitidas() {
+      const d = store.currentDocente;
+      if (!d) return [];
+      const reg = turmasRegistradas();
+      const cmp = (a, b) => a.localeCompare(b, "pt-BR");
+      if (isAdmin(d)) return [...reg.map(t => t.nome), ...turmasDetectadas()].sort(cmp);
+      const em = String(d.email || "").toLowerCase();
+      return reg.filter(t => (t.professores || []).some(e => String(e).toLowerCase() === em)).map(t => t.nome).sort(cmp);
+    }
+    function docenteVeTurma(turma) {
+      const d = store.currentDocente;
+      if (!d) return false;
+      const perm = docenteTurmasPermitidas();
+      const sel = store.docenteTurmaSel;
+      if (sel && perm.some(n => normTurma(n) === normTurma(sel))) return normTurma(turma) === normTurma(sel);
+      if (isAdmin(d)) return true;
+      return perm.some(n => normTurma(n) === normTurma(turma));
+    }
+    function turmaLiberacaoAtual() {
+      const perm = docenteTurmasPermitidas();
+      const sel = store.docenteTurmaSel;
+      const achada = sel ? perm.find(n => normTurma(n) === normTurma(sel)) : null;
+      if (achada) return achada;
+      if (perm.length === 1) return perm[0];
+      return null;
+    }
+    window.setDocenteScopeTurma = function (v) {
+      store.docenteTurmaSel = v || "";
+      renderAllViews();
+    };
+
+    // Equipes: a turma vem do cadastro da equipe; se não houver, deduz pelos integrantes
+    function agenciaTurma(ag) {
+      if (ag.turma) return ag.turma;
+      const ms = (Array.isArray(ag.membros) ? ag.membros : []).map(m => String(m).toLowerCase());
+      if (!ms.length) return "";
+      const cnt = {};
+      store.alunos.forEach(a => {
+        if (ms.includes(String(a.nome || "").toLowerCase()) && a.turma) cnt[a.turma] = (cnt[a.turma] || 0) + 1;
+      });
+      const keys = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]);
+      return keys[0] || "";
+    }
+    function agenciasDaTurma(turma) {
+      return store.agencias.filter(ag => {
+        const t = agenciaTurma(ag);
+        return !t || normTurma(t) === normTurma(turma);
+      });
+    }
+    function vagasDaTurma(turma) {
+      const ags = agenciasDaTurma(turma);
+      const ids = new Set(ags.map(a => a.id));
+      return store.vagas.filter(v => ids.has(v.agenciaId) || !store.agencias.some(a => a.id === v.agenciaId));
+    }
+    function tagTurmaAg(ag) {
+      const t = agenciaTurma(ag);
+      const distintas = new Set(store.agencias.map(a => normTurma(agenciaTurma(a))).filter(Boolean));
+      return t && distintas.size > 1 ? ` — ${esc(t)}` : "";
+    }
+
+    // Visão de cada tela: aluno vê só a própria turma; professor vê só as turmas dele
+    function ctxVeTurma(turma) {
+      const tab = store.activeMainTab;
+      if (tab === "docente" && store.currentDocente) return docenteVeTurma(turma);
+      if (tab === "agencia" && store.loggedAgenciaId) {
+        const ag = store.agencias.find(a => a.id === store.loggedAgenciaId);
+        if (ag) {
+          const t = agenciaTurma(ag);
+          return !t || !turma || normTurma(t) === normTurma(turma);
+        }
+      }
+      const al = store.loggedAlunoId ? store.alunos.find(a => a.id === store.loggedAlunoId) : null;
+      if (al) return !turma || normTurma(al.turma) === normTurma(turma);
+      if (store.currentDocente && tab === "mural") return docenteVeTurma(turma);
+      return true;
+    }
+    function agenciasCtx() { return store.agencias.filter(ag => ctxVeTurma(agenciaTurma(ag))); }
+    function alunosCtx() { return store.alunos.filter(a => ctxVeTurma(a.turma)); }
+    function vagasCtx() {
+      const ids = new Set(agenciasCtx().map(a => a.id));
+      return store.vagas.filter(v => ids.has(v.agenciaId) || !store.agencias.some(a => a.id === v.agenciaId));
+    }
+    function candidaturasCtx() {
+      const ids = new Set(vagasCtx().map(v => v.id));
+      return store.candidaturas.filter(c => ids.has(c.vagaId));
+    }
+    function alunosDocente() { return store.alunos.filter(a => docenteVeTurma(a.turma)); }
+    function agenciasDocente() { return store.agencias.filter(ag => docenteVeTurma(agenciaTurma(ag))); }
+
+    // Liberação das atividades: cada turma tem a sua
+    function libKey(turma, trilhaId) { return `${normTurma(turma)}::${trilhaId}`; }
+    function trilhaLiberada(turma, trilhaId) {
+      const lib = store.trilhas_liberacao || {};
+      return !!lib[libKey(turma, trilhaId)];
+    }
+
+    function ensureTurmasRegistry() {
+      const d = store.currentDocente;
+      if (!isAdmin(d)) return false;
+      let changed = false;
+      turmasDetectadas().forEach(nome => {
+        store.turmas.push({ id: novoIdTurma(nome), nome, professores: [d.email], criadaEm: new Date().toLocaleString("pt-BR"), criadaPor: d.nome });
+        changed = true;
+      });
+      // Liberações antigas (valiam para todos) passam a valer para cada turma já existente
+      const lib = store.trilhas_liberacao || {};
+      const novos = {};
+      TRILHAS_ESTUDO.forEach(t => {
+        if (lib[t.id] === true) {
+          store.turmas.forEach(tm => { const k = libKey(tm.nome, t.id); if (!(k in lib)) novos[k] = true; });
+          novos[t.id] = false;
+        }
+      });
+      if (Object.keys(novos).length) { store.trilhas_liberacao = { ...lib, ...novos }; changed = true; }
+      return changed;
+    }
+
+    function refreshTurmasDatalist() {
+      const dl = document.getElementById("alunoTurmasList");
+      if (!dl) return;
+      dl.innerHTML = turmasRegistradas().map(t => `<option value="${esc(t.nome)}"></option>`).join("");
+    }
+
     window.handleDocenteLogin = async function () {
       const nome = document.getElementById("docenteNomeInput").value.trim();
       const email = document.getElementById("docenteEmailInput").value.trim().toLowerCase();
-      const disciplina = "GESTÃO DE PESSOAS";
       const pass = document.getElementById("docenteSenhaInput").value.trim();
+      const codigo = (document.getElementById("docenteCodigoInput") || { value: "" }).value.trim();
 
-      if (!nome || !email || !pass) {
-        showMsgModal("Campos Obrigatórios", "Informe seu <strong>Nome Completo</strong>, <strong>E-mail</strong> e <strong>Senha / Código Institucional (SENAI2026)</strong>.", "alert-circle");
+      if (!email || !pass) {
+        showMsgModal("Campos Obrigatórios", "Informe seu <strong>E-mail</strong> e sua <strong>Senha</strong>. No primeiro acesso, informe também o <strong>Nome Completo</strong> e o <strong>Código Institucional</strong>.", "alert-circle");
         return;
       }
 
       const docId = email.replace(/[^a-z0-9@._-]/g, "_");
       const existingIdx = store.docentes.findIndex(d => d.id === docId || (d.email && d.email.toLowerCase() === email));
+      let entry = null;
 
       if (existingIdx >= 0) {
         const existingDoc = store.docentes[existingIdx];
-        if (existingDoc.senha !== pass && pass !== DOCENTE_MASTER_CODE) {
-          showMsgModal("Senha Incorreta", "A senha informada não confere com este cadastro docente.", "lock");
+        const overrideLegado = !codigoProfDefinido() && pass === DOCENTE_MASTER_CODE;
+        const senhaConfere = docenteSenhaConfere(existingDoc, pass);
+        if (!senhaConfere && !overrideLegado) {
+          showMsgModal("Senha Incorreta", "A senha informada não confere com este cadastro. Se esqueceu, peça ao administrador para redefinir.", "lock");
           return;
         }
-        store.docentes[existingIdx] = {
-          ...existingDoc,
-          nome,
-          disciplina,
-          ultimoAcesso: new Date().toLocaleString("pt-BR")
-        };
-        store.currentDocente = store.docentes[existingIdx];
+        entry = { ...existingDoc, ultimoAcesso: new Date().toLocaleString("pt-BR") };
+        if (nome) entry.nome = nome;
+        if (!entry.disciplina) entry.disciplina = "GESTÃO DE PESSOAS";
+        if (!entry.senhaHash && senhaConfere) definirSenhaDocente(entry, pass); // troca senha em texto puro por versão protegida
+        store.docentes[existingIdx] = entry;
       } else {
-        if (pass !== DOCENTE_MASTER_CODE && pass.length < 4) {
-          showMsgModal("Código Institucional Necessário", "No primeiro acesso docente, informe o código institucional <code>SENAI2026</code>.", "shield-alert");
+        if (!nome) {
+          showMsgModal("Primeiro Acesso", "Informe também seu <strong>Nome Completo</strong>.", "user-plus");
           return;
         }
-        const newProfile = {
+        if (pass.length < 6) {
+          showMsgModal("Senha Muito Curta", "Crie uma senha com <strong>pelo menos 6 caracteres</strong>.", "lock");
+          return;
+        }
+        if (!codigoProfValido(codigo)) {
+          showMsgModal("Código Institucional Inválido", "Para criar o primeiro acesso de professor é preciso informar o <strong>Código Institucional</strong> correto. Peça ao administrador do sistema.", "shield-alert");
+          return;
+        }
+        entry = {
           id: docId,
           nome,
           email,
-          disciplina,
-          senha: pass,
+          disciplina: "GESTÃO DE PESSOAS",
+          perfil: store.docentes.length === 0 ? "admin" : "professor",
+          criadoEm: new Date().toLocaleString("pt-BR"),
           ultimoAcesso: new Date().toLocaleString("pt-BR")
         };
-        store.docentes.push(newProfile);
-        store.currentDocente = newProfile;
+        definirSenhaDocente(entry, pass);
+        store.docentes.push(entry);
       }
 
-      localStorage.setItem(SESSION_DOCENTE_KEY, JSON.stringify(store.currentDocente));
+      store.currentDocente = entry;
+      store.docenteTurmaSel = "";
+      try { localStorage.setItem(SESSION_DOCENTE_KEY, JSON.stringify({ id: entry.id, email: entry.email })); } catch (_) {}
       document.getElementById("docenteSenhaInput").value = "";
+      if (document.getElementById("docenteCodigoInput")) document.getElementById("docenteCodigoInput").value = "";
+      ensureTurmasRegistry();
       await syncFullState();
       renderDocentePortal();
     };
 
+    // ===================================================================
+    // ADMINISTRAÇÃO: TURMAS, PROFESSORES, SISTEMA E MINHA CONTA
+    // ===================================================================
+    let adminUI = { tab: "turmas", editing: null, confirmDel: null, restore: null, restoreNome: "" };
+
+    function podeGerirTurma(t) {
+      const d = store.currentDocente;
+      if (!d) return false;
+      if (isAdmin(d)) return true;
+      return (t.professores || []).some(e => String(e).toLowerCase() === String(d.email || "").toLowerCase());
+    }
+
+    function baixarBackupCompleto(prefixo) {
+      const dados = { geradoEm: new Date().toLocaleString("pt-BR"), descricao: "Backup completo do Simulador de RH SENAI", ...getSerializableState() };
+      const blob = new Blob([JSON.stringify(dados)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      link.href = url;
+      link.setAttribute("download", `${prefixo || "backup_completo"}_${stamp}.json`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    window.openAdminModal = function (tab) {
+      if (!store.currentDocente) return;
+      if (ensureTurmasRegistry()) syncFullState(() => {});
+      adminUI = { tab: tab || "turmas", editing: null, confirmDel: null, restore: null, restoreNome: "" };
+      renderAdminModal();
+      document.getElementById("adminModal").classList.remove("hidden");
+    };
+    window.closeAdminModal = function () {
+      document.getElementById("adminModal").classList.add("hidden");
+      renderAllViews();
+    };
+    window.adminSetTab = function (t) { adminUI.tab = t; adminUI.editing = null; adminUI.confirmDel = null; renderAdminModal(); };
+    window.adminEdit = function (type, id) { adminUI.editing = type ? { type, id } : null; adminUI.confirmDel = null; renderAdminModal(); };
+
+    function renderAdminModal() {
+      const d = store.currentDocente;
+      if (!d) { document.getElementById("adminModal").classList.add("hidden"); return; }
+      const admin = isAdmin(d);
+      const tabs = [["turmas", "Turmas"]];
+      if (admin) { tabs.push(["professores", "Professores"]); tabs.push(["sistema", "Sistema & Backup"]); }
+      tabs.push(["conta", "Minha conta"]);
+      if (!tabs.some(t => t[0] === adminUI.tab)) adminUI.tab = "turmas";
+      document.getElementById("adminTabs").innerHTML = tabs.map(([id, label]) =>
+        `<button onclick="adminSetTab('${id}')" class="px-3.5 py-2 rounded-lg font-bold text-xs cursor-pointer ${adminUI.tab === id ? "bg-[#004785] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">${label}</button>`
+      ).join("");
+      const body = document.getElementById("adminBody");
+      if (adminUI.tab === "turmas") body.innerHTML = adminTurmasHtml(admin);
+      else if (adminUI.tab === "professores" && admin) body.innerHTML = adminProfessoresHtml();
+      else if (adminUI.tab === "sistema" && admin) body.innerHTML = adminSistemaHtml();
+      else body.innerHTML = adminContaHtml();
+    }
+
+    const BTN = "px-3 py-1.5 rounded-lg font-bold cursor-pointer";
+
+    function adminTurmasHtml(admin) {
+      const d = store.currentDocente;
+      const lista = turmasRegistradas().filter(podeGerirTurma);
+      const detect = admin ? turmasDetectadas() : [];
+      const nomeProf = e => {
+        const pr = store.docentes.find(x => String(x.email).toLowerCase() === String(e).toLowerCase());
+        return pr ? pr.nome : e;
+      };
+      const profOpts = store.docentes.map(pr =>
+        `<option value="${esc(pr.email)}" ${pr.email === d.email ? "selected" : ""}>${esc(pr.nome)}</option>`).join("");
+
+      const linhas = lista.map(t => {
+        const nAl = store.alunos.filter(a => normTurma(a.turma) === normTurma(t.nome)).length;
+        const nEq = store.agencias.filter(ag => normTurma(agenciaTurma(ag)) === normTurma(t.nome)).length;
+        const ed = adminUI.editing && adminUI.editing.id === t.id ? adminUI.editing.type : null;
+        let extra = "";
+        if (ed === "rename") {
+          extra = `<div class="mt-2 flex flex-wrap gap-2">
+            <input id="adm_rename_${t.id}" value="${esc(t.nome)}" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300" />
+            <button onclick="adminSalvarRenomear('${t.id}')" class="${BTN} bg-emerald-600 text-white">Salvar nome</button>
+            <button onclick="adminEdit(null)" class="${BTN} bg-slate-100">Cancelar</button></div>`;
+        }
+        if (ed === "profs") {
+          extra = `<div class="mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+            <p class="font-bold text-slate-700">Professores desta turma:</p>
+            ${store.docentes.map((pr, i) => `<label class="flex items-center gap-2"><input type="checkbox" id="adm_tp_${t.id}_${i}" value="${esc(pr.email)}"
+              ${(t.professores || []).some(e => String(e).toLowerCase() === String(pr.email).toLowerCase()) ? "checked" : ""} /> ${esc(pr.nome)} <span class="text-slate-400">${esc(pr.email)}</span></label>`).join("")}
+            <div class="flex gap-2 pt-1">
+              <button onclick="adminSalvarProfsTurma('${t.id}')" class="${BTN} bg-emerald-600 text-white">Salvar</button>
+              <button onclick="adminEdit(null)" class="${BTN} bg-slate-100">Cancelar</button></div></div>`;
+        }
+        const vazia = nAl === 0 && nEq === 0;
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong class="text-sm text-[#003366]">${esc(t.nome)}</strong>
+                <span class="ml-1.5 text-slate-500">${nAl} aluno(s) • ${nEq} equipe(s)</span>
+                <div class="text-[11px] text-slate-500">Professor(es): ${(t.professores || []).map(e => esc(nomeProf(e))).join(", ") || "—"}</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="adminEdit('rename','${t.id}')" class="${BTN} bg-blue-600 text-white">Renomear</button>
+                ${admin ? `<button onclick="adminEdit('profs','${t.id}')" class="${BTN} bg-indigo-600 text-white">Professores</button>` : ""}
+                ${vazia
+                  ? (adminUI.confirmDel === t.id
+                      ? `<button onclick="adminExcluirTurma('${t.id}')" class="${BTN} bg-rose-700 text-white">Confirmar exclusão</button>`
+                      : `<button onclick="adminConfirmarDel('${t.id}')" class="${BTN} bg-rose-600 text-white">Excluir</button>`)
+                  : `<span class="px-2 py-1.5 text-[11px] text-slate-400">Só exclui turma vazia</span>`}
+              </div>
+            </div>
+            ${extra}
+          </div>`;
+      }).join("") || `<p class="text-slate-500">Você ainda não tem nenhuma turma. Crie a primeira abaixo e informe o nome aos seus alunos.</p>`;
+
+      const detectHtml = detect.length ? `
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+          <p class="font-bold text-amber-900">Turmas encontradas nos cadastros dos alunos, ainda sem registro:</p>
+          ${detect.map(n => `<div class="flex items-center justify-between gap-2"><span class="font-semibold">${esc(n)}</span>
+            <button onclick="adminCadastrarDetectada('${esc(n).replace(/'/g, "&#39;")}')" class="${BTN} bg-amber-600 text-white">Cadastrar esta turma</button></div>`).join("")}
+        </div>` : "";
+
+      return `
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+            <p class="font-extrabold text-indigo-900">Criar nova turma</p>
+            <div class="flex flex-wrap gap-2 items-end">
+              <div class="grow min-w-[200px]">
+                <label class="block font-bold text-slate-600 mb-1">Nome / código da turma (é o que o aluno escolhe ao se cadastrar)</label>
+                <input id="adm_turma_nome" placeholder="Ex: AIP-RH-2026-A" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              </div>
+              ${admin ? `<div><label class="block font-bold text-slate-600 mb-1">Professor responsável</label><select id="adm_turma_prof" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">${profOpts}</select></div>` : ""}
+              <button onclick="adminCriarTurma()" class="${BTN} bg-indigo-600 text-white py-2">Criar turma</button>
+            </div>
+          </div>
+          ${detectHtml}
+          <div class="space-y-2">${linhas}</div>
+        </div>`;
+    }
+
+    window.adminConfirmarDel = function (id) { adminUI.confirmDel = id; renderAdminModal(); };
+
+    window.adminCriarTurma = async function () {
+      const d = store.currentDocente;
+      const nome = (document.getElementById("adm_turma_nome").value || "").trim();
+      if (nome.length < 2) { showMsgModal("Nome da Turma", "Informe o nome/código da turma (mínimo 2 caracteres).", "alert-circle"); return; }
+      if (turmaCanonica(nome) || turmasDetectadas().some(n => normTurma(n) === normTurma(nome))) {
+        showMsgModal("Turma Já Existe", "Já existe uma turma com este nome. Use outro nome ou, se for a turma que já tem alunos, use <strong>Cadastrar esta turma</strong>.", "alert-circle");
+        return;
+      }
+      let profs = [d.email];
+      const sel = document.getElementById("adm_turma_prof");
+      if (isAdmin(d) && sel && sel.value) profs = [sel.value];
+      store.turmas.push({ id: novoIdTurma(nome), nome, professores: profs, criadaEm: new Date().toLocaleString("pt-BR"), criadaPor: d.nome });
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    window.adminCadastrarDetectada = async function (nome) {
+      const d = store.currentDocente;
+      if (!isAdmin(d) || turmaCanonica(nome)) return;
+      store.turmas.push({ id: novoIdTurma(nome), nome, professores: [d.email], criadaEm: new Date().toLocaleString("pt-BR"), criadaPor: d.nome });
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    window.adminSalvarRenomear = async function (id) {
+      const t = store.turmas.find(x => x.id === id);
+      if (!t || !podeGerirTurma(t)) return;
+      const novo = (document.getElementById("adm_rename_" + id).value || "").trim();
+      if (novo.length < 2) { showMsgModal("Nome da Turma", "Informe um nome com pelo menos 2 caracteres.", "alert-circle"); return; }
+      if (normTurma(novo) !== normTurma(t.nome) && (turmaCanonica(novo) || turmasDetectadas().some(n => normTurma(n) === normTurma(novo)))) {
+        showMsgModal("Turma Já Existe", "Já existe outra turma com este nome.", "alert-circle");
+        return;
+      }
+      const velho = t.nome;
+      t.nome = novo;
+      store.alunos.forEach(a => { if (normTurma(a.turma) === normTurma(velho)) a.turma = novo; });
+      store.agencias.forEach(ag => { if (ag.turma && normTurma(ag.turma) === normTurma(velho)) ag.turma = novo; });
+      store.ocorrencias.forEach(o => { if (normTurma(o.alunoTurma) === normTurma(velho)) o.alunoTurma = novo; });
+      store.candidaturas.forEach(c => { if (normTurma(c.alunoTurma) === normTurma(velho)) c.alunoTurma = novo; });
+      const lib = { ...(store.trilhas_liberacao || {}) };
+      const pre = normTurma(velho) + "::";
+      Object.keys(lib).filter(k => k.startsWith(pre)).forEach(k => {
+        const nk = libKey(novo, k.slice(pre.length));
+        if (nk !== k) { lib[nk] = lib[k]; lib[k] = false; }
+      });
+      store.trilhas_liberacao = lib;
+      if (normTurma(store.docenteTurmaSel) === normTurma(velho)) store.docenteTurmaSel = novo;
+      adminUI.editing = null;
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    window.adminSalvarProfsTurma = async function (id) {
+      const t = store.turmas.find(x => x.id === id);
+      if (!t || !isAdmin(store.currentDocente)) return;
+      const emails = [];
+      store.docentes.forEach((pr, i) => {
+        const cb = document.getElementById(`adm_tp_${id}_${i}`);
+        if (cb && cb.checked) emails.push(pr.email);
+      });
+      t.professores = emails;
+      adminUI.editing = null;
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    window.adminExcluirTurma = async function (id) {
+      const t = store.turmas.find(x => x.id === id);
+      if (!t || !podeGerirTurma(t)) return;
+      const temAlunos = store.alunos.some(a => normTurma(a.turma) === normTurma(t.nome));
+      const temEq = store.agencias.some(ag => normTurma(agenciaTurma(ag)) === normTurma(t.nome));
+      if (temAlunos || temEq) { showMsgModal("Turma com Dados", "Só é possível excluir turma sem alunos e sem equipes.", "alert-circle"); return; }
+      store.turmas = store.turmas.filter(x => x.id !== id);
+      if (normTurma(store.docenteTurmaSel) === normTurma(t.nome)) store.docenteTurmaSel = "";
+      adminUI.confirmDel = null;
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    // ----- Professores (somente administrador) -----
+    function adminProfessoresHtml() {
+      const d = store.currentDocente;
+      const linhas = store.docentes.map(pr => {
+        const ed = adminUI.editing && adminUI.editing.id === pr.id ? adminUI.editing.type : null;
+        const turmasDele = turmasRegistradas().filter(t => (t.professores || []).some(e => String(e).toLowerCase() === String(pr.email).toLowerCase())).map(t => esc(t.nome)).join(", ") || "—";
+        const adm = isAdmin(pr);
+        const eu = pr.id === d.id;
+        let extra = "";
+        if (ed === "edit") {
+          extra = `<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <div><label class="block font-bold text-slate-600 mb-1">Nome</label><input id="adm_pn_${pr.id}" value="${esc(pr.nome)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" /></div>
+            <div><label class="block font-bold text-slate-600 mb-1">E-mail (login)</label><input id="adm_pe_${pr.id}" value="${esc(pr.email)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" /></div>
+            <div><label class="block font-bold text-slate-600 mb-1">Disciplina / Unidade Curricular</label><input id="adm_pd_${pr.id}" value="${esc(pr.disciplina || "")}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" /></div>
+            <div><label class="block font-bold text-slate-600 mb-1">Perfil</label>
+              <select id="adm_pp_${pr.id}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+                <option value="professor" ${adm ? "" : "selected"}>Professor (vê só as turmas dele)</option>
+                <option value="admin" ${adm ? "selected" : ""}>Administrador (vê tudo e gerencia professores)</option>
+              </select></div>
+            <div class="sm:col-span-2 flex gap-2"><button onclick="adminSalvarProf('${pr.id}')" class="${BTN} bg-emerald-600 text-white">Salvar</button><button onclick="adminEdit(null)" class="${BTN} bg-slate-100">Cancelar</button></div>
+          </div>`;
+        }
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong class="text-sm text-[#003366]">${esc(pr.nome)}</strong>
+                <span class="ml-1 px-2 py-0.5 rounded-full font-bold ${adm ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-[#004785]"}">${adm ? "Administrador" : "Professor"}</span>
+                ${eu ? `<span class="ml-1 text-emerald-700 font-bold">(você)</span>` : ""}
+                <div class="text-[11px] text-slate-500">${esc(pr.email)} • ${esc(pr.disciplina || "")} • Turmas: ${turmasDele}</div>
+                <div class="text-[10px] text-slate-400">Último acesso: ${esc(pr.ultimoAcesso || "—")}${pr.senhaHash ? "" : " • senha antiga (será protegida no próximo login)"}</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="adminEdit('edit','${pr.id}')" class="${BTN} bg-blue-600 text-white">Editar</button>
+                <button onclick="adminResetSenhaProf('${pr.id}')" class="${BTN} bg-amber-600 text-white">Redefinir senha</button>
+                ${eu ? "" : (adminUI.confirmDel === pr.id
+                  ? `<button onclick="adminExcluirProf('${pr.id}')" class="${BTN} bg-rose-700 text-white">Confirmar exclusão</button>`
+                  : `<button onclick="adminConfirmarDel('${pr.id}')" class="${BTN} bg-rose-600 text-white">Excluir</button>`)}
+              </div>
+            </div>
+            ${extra}
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+            <p class="font-extrabold text-indigo-900">Incluir professor</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="adm_new_nome" placeholder="Nome completo" class="px-3 py-2 rounded-lg border border-slate-300" />
+              <input id="adm_new_email" placeholder="E-mail (login)" class="px-3 py-2 rounded-lg border border-slate-300" />
+              <input id="adm_new_senha" value="${gerarSenhaTemp(8)}" class="px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+              <select id="adm_new_perfil" class="px-3 py-2 rounded-lg border border-slate-300 bg-white"><option value="professor">Professor</option><option value="admin">Administrador</option></select>
+            </div>
+            <button onclick="adminAddProf()" class="${BTN} bg-indigo-600 text-white py-2">Incluir professor</button>
+            <p class="text-[11px] text-slate-500">A senha acima é provisória: anote e entregue ao professor (ele pode trocar em “Minha conta”).</p>
+          </div>
+          <div class="space-y-2">${linhas}</div>
+        </div>`;
+    }
+
+    window.adminAddProf = async function () {
+      const d = store.currentDocente;
+      if (!isAdmin(d)) return;
+      const nome = (document.getElementById("adm_new_nome").value || "").trim();
+      const email = (document.getElementById("adm_new_email").value || "").trim().toLowerCase();
+      const senha = (document.getElementById("adm_new_senha").value || "").trim();
+      const perfil = document.getElementById("adm_new_perfil").value === "admin" ? "admin" : "professor";
+      if (!nome || !email || senha.length < 6) { showMsgModal("Dados Incompletos", "Informe nome, e-mail e uma senha de pelo menos 6 caracteres.", "alert-circle"); return; }
+      const docId = email.replace(/[^a-z0-9@._-]/g, "_");
+      if (store.docentes.some(x => x.id === docId || String(x.email).toLowerCase() === email)) { showMsgModal("E-mail Já Cadastrado", "Já existe professor com este e-mail.", "alert-circle"); return; }
+      const entry = { id: docId, nome, email, disciplina: "GESTÃO DE PESSOAS", perfil, criadoEm: new Date().toLocaleString("pt-BR"), criadoPor: d.nome };
+      definirSenhaDocente(entry, senha);
+      store.docentes.push(entry);
+      await syncFullState(() => {});
+      renderAdminModal();
+      showMsgModal("Professor Incluído", `<strong>${esc(nome)}</strong> foi cadastrado.<br><br>Login: <code>${esc(email)}</code><br>Senha provisória: <code class="text-base font-black">${esc(senha)}</code><br><br>Anote e entregue ao professor.`, "user-check");
+    };
+
+    window.adminSalvarProf = async function (id) {
+      const d = store.currentDocente;
+      if (!isAdmin(d)) return;
+      const pr = store.docentes.find(x => x.id === id);
+      if (!pr) return;
+      const nome = (document.getElementById("adm_pn_" + id).value || "").trim();
+      const email = (document.getElementById("adm_pe_" + id).value || "").trim().toLowerCase();
+      const disc = (document.getElementById("adm_pd_" + id).value || "").trim();
+      const perfil = document.getElementById("adm_pp_" + id).value === "admin" ? "admin" : "professor";
+      if (!nome || !email) { showMsgModal("Dados Incompletos", "Nome e e-mail são obrigatórios.", "alert-circle"); return; }
+      const novoId = email.replace(/[^a-z0-9@._-]/g, "_");
+      if (novoId !== pr.id && store.docentes.some(x => x.id === novoId || String(x.email).toLowerCase() === email)) { showMsgModal("E-mail Já Cadastrado", "Outro professor já usa este e-mail.", "alert-circle"); return; }
+      if (isAdmin(pr) && perfil !== "admin" && store.docentes.filter(isAdmin).length <= 1) { showMsgModal("Último Administrador", "O sistema precisa ter pelo menos um administrador.", "alert-circle"); return; }
+      const emailAntigo = pr.email;
+      pr.nome = nome; pr.email = email; pr.id = novoId; pr.disciplina = disc || pr.disciplina; pr.perfil = perfil;
+      if (String(emailAntigo).toLowerCase() !== email) {
+        store.turmas.forEach(t => { t.professores = (t.professores || []).map(e => String(e).toLowerCase() === String(emailAntigo).toLowerCase() ? email : e); });
+      }
+      if (store.currentDocente && (store.currentDocente === pr)) {
+        try { localStorage.setItem(SESSION_DOCENTE_KEY, JSON.stringify({ id: pr.id, email: pr.email })); } catch (_) {}
+      }
+      adminUI.editing = null;
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    window.adminResetSenhaProf = async function (id) {
+      if (!isAdmin(store.currentDocente)) return;
+      const pr = store.docentes.find(x => x.id === id);
+      if (!pr) return;
+      const temp = gerarSenhaTemp(8);
+      definirSenhaDocente(pr, temp);
+      await syncFullState(() => {});
+      renderAdminModal();
+      showMsgModal("Senha Redefinida", `Nova senha provisória de <strong>${esc(pr.nome)}</strong>:<br><br><code class="text-lg font-black">${esc(temp)}</code><br><br>Anote e entregue ao professor; ele pode trocar em “Minha conta”.`, "key-round");
+    };
+
+    window.adminExcluirProf = async function (id) {
+      const d = store.currentDocente;
+      if (!isAdmin(d)) return;
+      const pr = store.docentes.find(x => x.id === id);
+      if (!pr || pr.id === d.id) return;
+      if (isAdmin(pr) && store.docentes.filter(isAdmin).length <= 1) { showMsgModal("Último Administrador", "Não é possível excluir o último administrador.", "alert-circle"); return; }
+      store.docentes = store.docentes.filter(x => x.id !== id);
+      store.turmas.forEach(t => { t.professores = (t.professores || []).filter(e => String(e).toLowerCase() !== String(pr.email).toLowerCase()); });
+      adminUI.confirmDel = null;
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    // ----- Sistema, backup e segurança (somente administrador) -----
+    function nomesRepetidos() {
+      const g = {};
+      store.alunos.forEach(a => {
+        const k = normNome(a.nome) + "|" + normTurma(a.turma);
+        (g[k] = g[k] || []).push(a);
+      });
+      return Object.values(g).filter(x => x.length > 1);
+    }
+
+    function adminSistemaHtml() {
+      const bytes = estimateDocBytes();
+      const pct = Math.min(100, Math.round(bytes / DOC_HARD_LIMIT * 100));
+      const cor = pct >= 85 ? "bg-rose-600" : pct >= 65 ? "bg-amber-500" : "bg-emerald-600";
+      const partes = Object.keys(COLL_KEYS).map(c => [c, JSON.stringify(store[c] || []).length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const imgs = store.ocorrencias.filter(o => o.snapshotDataUrl).length;
+      const rep = nomesRepetidos();
+      const seg = codigoProfDefinido();
+      return `
+        <div class="space-y-4">
+          <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+            <p class="font-extrabold text-[#003366]">Espaço do banco de dados</p>
+            <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-3 ${cor}" style="width:${pct}%"></div></div>
+            <p>${(bytes / 1024).toFixed(0)} KB de ~1.024 KB (${pct}%). Maiores partes: ${partes.map(([c, n]) => `${c} ${(n / 1024).toFixed(0)} KB`).join(" • ")}</p>
+            <button onclick="adminLimparEvidencias()" class="${BTN} bg-amber-600 text-white">Liberar espaço: remover as ${imgs} imagem(ns) de evidência de Strike</button>
+            <p class="text-[11px] text-slate-500">Mantém o registro textual das ocorrências; só apaga as imagens.</p>
+          </div>
+
+          <div class="p-3 rounded-xl border ${seg ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"} space-y-2">
+            <p class="font-extrabold ${seg ? "text-emerald-900" : "text-rose-900"}">Código institucional de cadastro de professores: ${seg ? "personalizado ✅" : "PADRÃO — troque agora ⚠️"}</p>
+            ${seg ? "" : `<p class="text-rose-900">O código padrão está escrito no arquivo do sistema e qualquer pessoa pode descobri-lo. Defina um código novo e só repasse aos professores.</p>`}
+            <div class="flex flex-wrap gap-2">
+              <input id="adm_codigo_novo" type="password" placeholder="Novo código (mín. 6 caracteres)" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300" />
+              <button onclick="adminSalvarCodigo()" class="${BTN} bg-indigo-600 text-white">Definir novo código</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+            <p class="font-extrabold text-[#003366]">Backup completo</p>
+            <div class="flex flex-wrap gap-2 items-center">
+              <button onclick="adminBaixarBackup()" class="${BTN} bg-emerald-600 text-white">Baixar backup completo (.json)</button>
+              <label class="${BTN} bg-slate-700 text-white">Restaurar de um backup…
+                <input type="file" accept=".json,application/json" class="hidden" onchange="adminRestaurarArquivo(this)" /></label>
+            </div>
+            ${adminUI.restore ? `
+              <div class="p-3 rounded-lg bg-rose-50 border border-rose-300 space-y-2">
+                <p class="font-bold text-rose-900">Arquivo carregado: ${esc(adminUI.restoreNome)} — ${(adminUI.restore.alunos || []).length} aluno(s), ${(adminUI.restore.turmas || []).length} turma(s).</p>
+                <p class="text-rose-900">Restaurar substitui os alunos, equipes, vagas, notas e turmas atuais pelos do arquivo (professores e código institucional atuais são mantidos). Um backup do estado atual é baixado antes.</p>
+                <div class="flex gap-2"><input id="adm_restore_word" placeholder="Digite RESTAURAR" class="px-3 py-2 rounded-lg border border-slate-300 font-black uppercase" />
+                <button onclick="adminConfirmarRestauracao()" class="${BTN} bg-rose-700 text-white">Confirmar restauração</button></div>
+              </div>` : ""}
+          </div>
+
+          <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+            <p class="font-extrabold text-[#003366]">Possíveis cadastros duplicados (mesmo nome na mesma turma)</p>
+            ${rep.length === 0 ? `<p class="text-slate-500">Nenhum encontrado.</p>` : rep.map(g => `
+              <div class="p-2 rounded-lg bg-amber-50 border border-amber-200"><strong>${esc(g[0].nome)}</strong> — ${esc(g[0].turma)}:
+                ${g.map(a => `<span class="ml-1 px-2 py-0.5 rounded bg-white border border-slate-200">${esc(a.email)}</span>`).join("")}</div>`).join("")}
+            <p class="text-[11px] text-slate-500">Exclua o cadastro extra no painel de alunos (ou combine com o aluno qual e-mail usar).</p>
+          </div>
+
+          <div><button onclick="openDiagModal()" class="${BTN} bg-slate-200 text-slate-800">Diagnóstico de conexão</button></div>
+        </div>`;
+    }
+
+    window.adminSalvarCodigo = async function () {
+      if (!isAdmin(store.currentDocente)) return;
+      const novo = (document.getElementById("adm_codigo_novo").value || "").trim();
+      if (novo.length < 6) { showMsgModal("Código Curto", "Use pelo menos 6 caracteres.", "alert-circle"); return; }
+      const salt = novoSalt();
+      store.config = { ...(store.config || {}), codigoProfSalt: salt, codigoProfHash: sha256(salt + "|" + novo), codigoProfAtualizadoEm: new Date().toLocaleString("pt-BR") };
+      await syncFullState(() => {});
+      renderAdminModal();
+      showMsgModal("Código Atualizado", "O novo código institucional já vale para novos professores. O código antigo deixou de funcionar. Guarde o novo código com você.", "shield-check");
+    };
+
+    window.adminLimparEvidencias = async function () {
+      if (!isAdmin(store.currentDocente)) return;
+      store.ocorrencias.forEach(o => { if (o.snapshotDataUrl) { o.snapshotDataUrl = ""; o.snapshotRemovida = true; } });
+      await syncFullState(() => {});
+      renderAdminModal();
+    };
+
+    window.adminBaixarBackup = function () { baixarBackupCompleto("backup_completo"); };
+
+    window.adminRestaurarArquivo = function (input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data || typeof data !== "object" || !Array.isArray(data.alunos)) throw new Error("formato");
+          adminUI.restore = data;
+          adminUI.restoreNome = f.name;
+          renderAdminModal();
+        } catch (_) {
+          showMsgModal("Arquivo Inválido", "Este arquivo não parece ser um backup completo do sistema.", "alert-circle");
+        }
+      };
+      reader.readAsText(f);
+    };
+
+    window.adminConfirmarRestauracao = async function () {
+      if (!isAdmin(store.currentDocente) || !adminUI.restore) return;
+      if ((document.getElementById("adm_restore_word").value || "").trim().toUpperCase() !== "RESTAURAR") {
+        showMsgModal("Confirmação Inválida", "Digite exatamente <strong>RESTAURAR</strong>.", "alert-circle");
+        return;
+      }
+      baixarBackupCompleto("backup_antes_de_restaurar");
+      const data = adminUI.restore;
+      Object.keys(COLL_KEYS).forEach(c => {
+        if (c === "docentes") return;
+        if (Array.isArray(data[c])) store[c] = JSON.parse(JSON.stringify(data[c]));
+      });
+      if (data.trilhas_liberacao && typeof data.trilhas_liberacao === "object") store.trilhas_liberacao = { ...store.trilhas_liberacao, ...data.trilhas_liberacao };
+      adminUI.restore = null;
+      await syncFullState();
+      renderAdminModal();
+      showMsgModal("Backup Restaurado", "Os dados do arquivo foram restaurados.", "check-circle-2");
+    };
+
+    // ----- Minha conta -----
+    function adminContaHtml() {
+      const d = store.currentDocente;
+      return `
+        <div class="space-y-3 max-w-md">
+          <p class="font-extrabold text-[#003366]">Trocar minha senha</p>
+          <p class="text-slate-500">${esc(d.nome)} • ${esc(d.email)} • ${isAdmin(d) ? "Administrador" : "Professor"}</p>
+          <input id="adm_conta_atual" type="password" placeholder="Senha atual" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          <input id="adm_conta_nova" type="password" placeholder="Nova senha (mín. 6 caracteres)" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          <input id="adm_conta_conf" type="password" placeholder="Repita a nova senha" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          <button onclick="adminTrocarMinhaSenha()" class="${BTN} bg-indigo-600 text-white py-2">Salvar nova senha</button>
+        </div>`;
+    }
+
+    window.adminTrocarMinhaSenha = async function () {
+      const d = store.currentDocente;
+      if (!d) return;
+      const atual = document.getElementById("adm_conta_atual").value;
+      const nova = document.getElementById("adm_conta_nova").value;
+      const conf = document.getElementById("adm_conta_conf").value;
+      if (!docenteSenhaConfere(d, atual)) { showMsgModal("Senha Atual Incorreta", "A senha atual não confere.", "lock"); return; }
+      if (nova.length < 6) { showMsgModal("Senha Curta", "Use pelo menos 6 caracteres.", "alert-circle"); return; }
+      if (nova !== conf) { showMsgModal("Senhas Diferentes", "A confirmação não é igual à nova senha.", "alert-circle"); return; }
+      definirSenhaDocente(d, nova);
+      await syncFullState(() => {});
+      renderAdminModal();
+      showMsgModal("Senha Alterada", "Sua senha foi atualizada.", "shield-check");
+    };
+
+    // ----- Redefinir senha de aluno / equipe (professor da turma) -----
+    window.resetSenhaAluno = async function (id) {
+      const a = store.alunos.find(x => x.id === id);
+      if (!a || !docenteVeTurma(a.turma)) return;
+      const temp = gerarSenhaTemp(6);
+      a.senha = temp;
+      await syncFullState();
+      showMsgModal("Senha Redefinida", `Nova senha de <strong>${esc(a.nome)}</strong>:<br><br><code class="text-lg font-black">${esc(temp)}</code><br><br>Informe ao aluno. Para entrar, ele escolhe o nome na lista e digita esta senha.`, "key-round");
+    };
+
+    window.resetSenhaEquipe = async function (id) {
+      const ag = store.agencias.find(x => x.id === id);
+      if (!ag || !docenteVeTurma(agenciaTurma(ag))) return;
+      const temp = gerarSenhaTemp(6);
+      ag.senha = temp;
+      await syncFullState();
+      showMsgModal("Senha da Equipe Redefinida", `Nova senha da agência <strong>${esc(ag.nome)}</strong>:<br><br><code class="text-lg font-black">${esc(temp)}</code>`, "key-round");
+    };
+
     window.logoutDocente = function () {
       store.currentDocente = null;
+      store.docenteTurmaSel = "";
       localStorage.removeItem(SESSION_DOCENTE_KEY);
       document.getElementById("docenteDashboard").classList.add("hidden");
       document.getElementById("docenteLoginCard").classList.remove("hidden");
@@ -4497,8 +5783,13 @@
       const customName = document.getElementById("genAgNomeCustom").value.trim();
       const senha = document.getElementById("genAgSenha").value.trim() || "RH2026";
       const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
+      const turmaGer = turmaLiberacaoAtual();
+      if (!turmaGer) {
+        showMsgModal("Escolha a Turma", "Selecione a <strong>Turma ativa</strong> (no topo do painel) para gerar as agências dela.", "alert-circle");
+        return;
+      }
 
-      const existingNames = new Set(store.agencias.map(a => a.nome.toLowerCase()));
+      const existingNames = new Set(agenciasDaTurma(turmaGer).map(a => a.nome.toLowerCase()));
       let created = 0;
 
       for (let i = 0; i < qtd; i++) {
@@ -4518,6 +5809,7 @@
           maxMembros,
           membros: [],
           empresaParceira: "Empresa Cliente Simulada SENAI",
+          turma: turmaGer,
           criadaPor: docenteNome,
           criadaEm: new Date().toLocaleString("pt-BR")
         });
@@ -4573,6 +5865,10 @@
       document.getElementById("editTeamMaxMembros").value = ag.maxMembros || 4;
       document.getElementById("editTeamSenha").value = ag.senha || "";
       editingTeamMembersDraft = Array.isArray(ag.membros) ? [...ag.membros] : [];
+      const turmaAtualAg = agenciaTurma(ag);
+      const permEq = docenteTurmasPermitidas();
+      document.getElementById("editTeamTurma").innerHTML = `<option value="">-- Sem turma definida --</option>` +
+        permEq.map(n => `<option value="${esc(n)}" ${normTurma(n) === normTurma(turmaAtualAg) ? "selected" : ""}>${esc(n)}</option>`).join("");
 
       renderEditTeamMembersUI();
       document.getElementById("editTeamModal").classList.remove("hidden");
@@ -4596,7 +5892,9 @@
       }
 
       const sel = document.getElementById("editTeamAddStudentSelect");
+      const turmaSelEq = (document.getElementById("editTeamTurma") || { value: "" }).value;
       const notInDraft = store.alunos.filter(a =>
+        (turmaSelEq ? normTurma(a.turma) === normTurma(turmaSelEq) : docenteVeTurma(a.turma)) &&
         !editingTeamMembersDraft.some(m => m.toLowerCase() === (a.nome || "").toLowerCase())
       );
       sel.innerHTML = `<option value="">-- Selecionar aprendiz cadastrado para adicionar --</option>` +
@@ -4631,8 +5929,13 @@
         return;
       }
 
-      // Garante exclusividade dos membros nesta equipe
+      const novaTurmaEq = document.getElementById("editTeamTurma").value;
+      const turmaRef = novaTurmaEq || agenciaTurma(ag);
+
+      // Garante exclusividade dos membros nesta equipe (apenas dentro da mesma turma)
       store.agencias.forEach(other => {
+        const tOther = agenciaTurma(other);
+        if (turmaRef && tOther && normTurma(tOther) !== normTurma(turmaRef)) return;
         if (other.id !== agId && Array.isArray(other.membros)) {
           other.membros = other.membros.filter(m =>
             !editingTeamMembersDraft.some(dm => dm.toLowerCase() === m.toLowerCase())
@@ -4640,6 +5943,7 @@
         }
       });
 
+      if (novaTurmaEq) ag.turma = novaTurmaEq;
       ag.nome = novoNome;
       ag.empresaParceira = novaEmpresa || "Empresa Parceira SENAI";
       ag.maxMembros = novoMax;
@@ -4688,16 +5992,28 @@
     // ===================================================================
     // CRUD COMPLETO DE ALUNOS PELO DOCENTE (CRIAR, EDITAR E EXCLUIR)
     // ===================================================================
+    // Valida a turma digitada pelo professor: precisa ser uma turma que ele gerencia
+    function validarTurmaDocente(turma) {
+      const d = store.currentDocente;
+      const perm = docenteTurmasPermitidas();
+      const achada = perm.find(n => normTurma(n) === normTurma(turma));
+      if (achada) return achada;
+      showMsgModal("Turma Não Permitida", isAdmin(d)
+        ? "Essa turma não existe. Crie-a em <strong>Turmas, Professores &amp; Sistema</strong> antes de cadastrar alunos nela."
+        : "Você só pode cadastrar alunos nas <strong>suas turmas</strong>. Crie a turma em <strong>Turmas, Professores &amp; Sistema</strong> ou escolha uma das suas.", "alert-circle");
+      return null;
+    }
+
     window.openCreateStudentModal = function () {
       document.getElementById("newStuNome").value = "";
       document.getElementById("newStuEmail").value = "";
       document.getElementById("newStuCelular").value = "";
-      document.getElementById("newStuTurma").value = "";
+      document.getElementById("newStuTurma").value = turmaLiberacaoAtual() || "";
       document.getElementById("newStuSenha").value = "SENAI123";
 
       const sel = document.getElementById("newStuAgencia");
       sel.innerHTML = `<option value="">-- Sem agência (aluno escolherá depois) --</option>` +
-        store.agencias.map(ag => `<option value="${ag.id}">${esc(ag.nome)}</option>`).join("");
+        agenciasDocente().map(ag => `<option value="${ag.id}">${esc(ag.nome)}</option>`).join("");
 
       document.getElementById("createStudentModal").classList.remove("hidden");
       refreshIcons();
@@ -4716,9 +6032,16 @@
         return;
       }
 
+      const turmaCan = validarTurmaDocente(turma);
+      if (!turmaCan) return;
       const alunoDocId = email.replace(/[^a-z0-9@._-]/g, "_");
       if (store.alunos.some(a => a.id === alunoDocId || (a.email && a.email.toLowerCase() === email))) {
         showMsgModal("E-mail Já Cadastrado", "Já existe um aprendiz registrado com este e-mail.", "alert-circle");
+        return;
+      }
+      const dupNome = store.alunos.find(a => normNome(a.nome) === normNome(nome) && normTurma(a.turma) === normTurma(turmaCan));
+      if (dupNome) {
+        showMsgModal("Nome Já Cadastrado na Turma", `Já existe <strong>${esc(dupNome.nome)}</strong> nesta turma (${esc(dupNome.email)}). Para evitar duplicidade, edite o cadastro existente.`, "alert-circle");
         return;
       }
 
@@ -4727,7 +6050,7 @@
         nome,
         email,
         celular,
-        turma,
+        turma: turmaCan,
         senha,
         termoAceito: true,
         termoData: `Cadastrado pelo Docente em ${new Date().toLocaleString("pt-BR")}`,
@@ -4749,7 +6072,7 @@
 
       await syncFullState();
       document.getElementById("createStudentModal").classList.add("hidden");
-      showMsgModal("Aprendiz Cadastrado!", `<strong>${esc(nome)}</strong> foi incluído na turma <strong>${esc(turma)}</strong>!`, "user-check");
+      showMsgModal("Aprendiz Cadastrado!", `<strong>${esc(nome)}</strong> foi incluído na turma <strong>${esc(turmaCan)}</strong>!`, "user-check");
     };
 
     window.openEditStudentModal = function (alunoId) {
@@ -4768,7 +6091,7 @@
 
       const sel = document.getElementById("editStuAgencia");
       sel.innerHTML = `<option value="">-- Sem agência vinculada --</option>` +
-        store.agencias.map(ag =>
+        agenciasDaTurma(aluno.turma).map(ag =>
           `<option value="${ag.id}" ${metrics.agenciaId === ag.id ? "selected" : ""}>${esc(ag.nome)}</option>`
         ).join("");
 
@@ -4786,7 +6109,13 @@
 
       aluno.strikes = 0;
       aluno.avaliacaoBloqueada = false;
-      document.getElementById("editStuStrikesInfo").textContent = "0/2 Strikes (Desbloqueado)";
+      let restauradas = false;
+      if (aluno.notasAntesBloqueio && Object.keys(aluno.notasAntesBloqueio).length) {
+        aluno.notasTrilhas = { ...aluno.notasAntesBloqueio, ...(aluno.notasTrilhas || {}) };
+        restauradas = true;
+      }
+      delete aluno.notasAntesBloqueio;
+      document.getElementById("editStuStrikesInfo").textContent = restauradas ? "0/2 Strikes (Desbloqueado, notas anteriores restauradas)" : "0/2 Strikes (Desbloqueado)";
       await syncFullState();
     };
 
@@ -4809,6 +6138,11 @@
         showMsgModal("Campos Obrigatórios", "Nome, E-mail e Turma são obrigatórios.", "alert-circle");
         return;
       }
+      let novaTurmaCan = novaTurma;
+      if (normTurma(novaTurma) !== normTurma(aluno.turma)) {
+        novaTurmaCan = validarTurmaDocente(novaTurma);
+        if (!novaTurmaCan) return;
+      }
 
       if (notaIndivRaw !== "") {
         const nVal = Number(notaIndivRaw);
@@ -4824,12 +6158,15 @@
 
       aluno.nome = novoNome;
       aluno.email = novoEmail;
+      const turmaAntiga = aluno.turma;
       aluno.celular = novoCelular;
-      aluno.turma = novaTurma;
+      aluno.turma = novaTurmaCan;
       if (novaSenha) aluno.senha = novaSenha;
 
-      // Atualiza vínculo nas agências
+      // Atualiza vínculo nas agências (turma antiga e turma nova)
       store.agencias.forEach(ag => {
+        const tAg = agenciaTurma(ag);
+        if (tAg && normTurma(tAg) !== normTurma(turmaAntiga) && normTurma(tAg) !== normTurma(novaTurmaCan)) return;
         if (Array.isArray(ag.membros)) {
           ag.membros = ag.membros.filter(m => m.toLowerCase() !== oldNome.toLowerCase() && m.toLowerCase() !== novoNome.toLowerCase());
         }
@@ -4847,7 +6184,7 @@
           c.alunoNome = novoNome;
           c.alunoEmail = novoEmail;
           c.alunoCelular = novoCelular;
-          c.alunoTurma = novaTurma;
+          c.alunoTurma = novaTurmaCan;
         }
       });
 
@@ -4877,7 +6214,7 @@
       store.candidaturas = store.candidaturas.filter(c => c.alunoId !== alunoId);
       store.plateia_votos = store.plateia_votos.filter(v => v.alvoId !== alunoId && v.avaliadorId !== alunoId);
 
-      store.agencias.forEach(ag => {
+      agenciasDaTurma(aluno.turma).forEach(ag => {
         if (Array.isArray(ag.membros)) {
           ag.membros = ag.membros.filter(m => m.toLowerCase() !== nomeAlvo.toLowerCase());
         }
@@ -5094,10 +6431,11 @@
       const headers = [
         "Nome", "Email", "Celular", "Turma", "Agencia", "Nota_Curriculo",
         "Media_Trilhas", "Nota_Agencia", "Nota_Plateia", "Nota_Equipe",
-        "Nota_Indiv_Docente", "Media_Geral_360", "Strikes"
+        "Nota_Indiv_Docente", "Media_Geral_360", "Strikes",
+        "Trilhas_Concluidas", "Videos_Marcados", "Cursos_Marcados"
       ];
 
-      const rows = store.alunos.map(a => {
+      const rows = alunosDocente().map(a => {
         const m = getStudentMetrics360(a);
         return [
           `"${(a.nome || "").replace(/"/g, '""')}"`,
@@ -5112,7 +6450,10 @@
           m.notaEquipe.toFixed(1),
           m.notaIndivDocente.toFixed(1),
           m.mediaGeral360.toFixed(1),
-          a.strikes || 0
+          a.strikes || 0,
+          (a.trilhasConcluidas || []).length,
+          Object.values(a.progressoTrilhas || {}).filter(x => x && x.video).length,
+          Object.values(a.progressoTrilhas || {}).filter(x => x && x.curso).length
         ].join(";");
       });
 
@@ -5136,10 +6477,12 @@
       const req = etapasObrigatorias(trilhaId);
       document.getElementById("progressoTrilhaTitulo").textContent = trilha.titulo;
 
-      const alunos = [...store.alunos].sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
-      const cel = (feito, em, via) => feito
-        ? `<span class="text-emerald-700 font-bold">✅ ${via === "auto" ? "Automático" : "Declarado"}</span><span class="block text-[10px] text-slate-400">${esc(em || "")}</span>`
-        : `<span class="text-slate-400">⬜ Pendente</span>`;
+      const alunos = [...alunosDocente()].sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+      const cel = (feito, em, via, alunoId, etapa) => feito
+        ? `<span class="text-emerald-700 font-bold">✅ ${via === "auto" ? "Automático" : via === "professor" ? "Pelo professor" : "Declarado"}</span><span class="block text-[10px] text-slate-400">${esc(em || "")}</span>
+           <button onclick="desmarcarEtapaAluno('${esc(alunoId)}','${trilhaId}','${etapa}')" class="text-[10px] text-rose-600 underline cursor-pointer">desfazer</button>`
+        : `<span class="text-slate-400">⬜ Pendente</span>
+           <button onclick="marcarEtapaPeloProfessor('${esc(alunoId)}','${trilhaId}','${etapa}')" class="block text-[10px] text-indigo-600 underline cursor-pointer">marcar como feito</button>`;
 
       const linhas = alunos.map(a => {
         const pr = (a.progressoTrilhas || {})[trilhaId] || {};
@@ -5149,8 +6492,8 @@
         return `
           <tr class="hover:bg-slate-50">
             <td class="p-2.5"><strong class="text-slate-900 block">${esc(a.nome)}</strong><span class="text-[10px] text-slate-500">${esc(a.turma)}</span></td>
-            <td class="p-2.5">${req.video ? cel(pr.video, pr.videoEm, pr.videoVia) : '<span class="text-slate-400">não exigido</span>'}</td>
-            <td class="p-2.5">${req.curso ? cel(pr.curso, pr.cursoEm, pr.cursoVia) : '<span class="text-slate-400">não exigido</span>'}</td>
+            <td class="p-2.5">${req.video ? cel(pr.video, pr.videoEm, pr.videoVia, a.id, "video") : '<span class="text-slate-400">não exigido</span>'}</td>
+            <td class="p-2.5">${req.curso ? cel(pr.curso, pr.cursoEm, pr.cursoVia, a.id, "curso") : '<span class="text-slate-400">não exigido</span>'}</td>
             <td class="p-2.5">${concluida ? `<span class="font-bold text-emerald-700">Concluída • ${Number(nota || 0).toFixed(1)}</span>` : a.avaliacaoBloqueada ? '<span class="font-bold text-rose-700">Bloqueado</span>' : apto ? '<span class="font-bold text-indigo-700">Apto a responder</span>' : '<span class="text-slate-400">Etapas pendentes</span>'}</td>
           </tr>`;
       }).join("");
@@ -5161,17 +6504,47 @@
       document.getElementById("progressoTrilhaModal").classList.remove("hidden");
     };
 
+    window.desmarcarEtapaAluno = async function (alunoId, trilhaId, etapa) {
+      const a = store.alunos.find(x => x.id === alunoId);
+      if (!a || !docenteVeTurma(a.turma) || (etapa !== "video" && etapa !== "curso")) return;
+      const prog = { ...(a.progressoTrilhas || {}) };
+      const t = { ...(prog[trilhaId] || {}) };
+      delete t[etapa]; delete t[etapa + "Em"]; delete t[etapa + "Via"];
+      prog[trilhaId] = t;
+      a.progressoTrilhas = prog;
+      await syncFullState();
+      openProgressoTrilha(trilhaId);
+    };
+
+    window.marcarEtapaPeloProfessor = async function (alunoId, trilhaId, etapa) {
+      const a = store.alunos.find(x => x.id === alunoId);
+      if (!a || !docenteVeTurma(a.turma) || (etapa !== "video" && etapa !== "curso")) return;
+      const prog = { ...(a.progressoTrilhas || {}) };
+      const t = { ...(prog[trilhaId] || {}) };
+      t[etapa] = true; t[etapa + "Em"] = new Date().toLocaleString("pt-BR"); t[etapa + "Via"] = "professor";
+      prog[trilhaId] = t;
+      a.progressoTrilhas = prog;
+      await syncFullState();
+      openProgressoTrilha(trilhaId);
+    };
+
     window.toggleLiberacaoTrilha = async function (trilhaId) {
-      const atual = !!(store.trilhas_liberacao && store.trilhas_liberacao[trilhaId]);
-      store.trilhas_liberacao = { ...(store.trilhas_liberacao || {}), [trilhaId]: !atual };
+      const turma = turmaLiberacaoAtual();
+      if (!turma) {
+        showMsgModal("Escolha a Turma", "Selecione a <strong>Turma ativa</strong> no topo do painel para liberar ou bloquear a atividade dela.", "alert-circle");
+        return;
+      }
+      const k = libKey(turma, trilhaId);
+      const atual = !!(store.trilhas_liberacao && store.trilhas_liberacao[k]);
+      store.trilhas_liberacao = { ...(store.trilhas_liberacao || {}), [k]: !atual };
       await syncFullState();
     };
 
-    function baixarBackupTrilhas() {
+    function baixarBackupTrilhas(lista) {
       const dados = {
         geradoEm: new Date().toLocaleString("pt-BR"),
         descricao: "Backup das respostas, notas e conclusões das trilhas (gerado antes do reset)",
-        alunos: store.alunos.map(a => ({
+        alunos: lista.map(a => ({
           id: a.id,
           nome: a.nome,
           email: a.email,
@@ -5196,6 +6569,15 @@
     }
 
     window.openResetTrilhasModal = function () {
+      const perm = docenteTurmasPermitidas();
+      if (perm.length === 0) {
+        showMsgModal("Sem Turma", "Crie ou selecione uma turma primeiro (botão <strong>Turmas, Professores &amp; Sistema</strong>).", "alert-circle");
+        return;
+      }
+      const atual = turmaLiberacaoAtual();
+      document.getElementById("resetTrilhasTurma").innerHTML =
+        perm.map(n => `<option value="${esc(n)}" ${atual && normTurma(atual) === normTurma(n) ? "selected" : ""}>${esc(n)}</option>`).join("") +
+        (perm.length > 1 ? `<option value="__TODAS__" ${atual ? "" : "selected"}>Todas as turmas que eu gerencio</option>` : "");
       const sel = document.getElementById("resetTrilhasEscopo");
       sel.innerHTML = `<option value="TODAS">Todas as 6 trilhas</option>` +
         TRILHAS_ESTUDO.map(t => `<option value="${t.id}">${esc(t.titulo)}</option>`).join("");
@@ -5213,16 +6595,22 @@
         return;
       }
 
+      const perm = docenteTurmasPermitidas();
+      const valTurma = document.getElementById("resetTrilhasTurma").value;
+      const alvoTurmas = valTurma === "__TODAS__" ? perm : perm.filter(n => normTurma(n) === normTurma(valTurma));
+      if (alvoTurmas.length === 0) return;
+      const noAlvo = a => alvoTurmas.some(n => normTurma(n) === normTurma(a.turma));
+
       const escopo = document.getElementById("resetTrilhasEscopo").value;
       const zerarStrikes = document.getElementById("resetTrilhasStrikes").checked;
       const bloquear = document.getElementById("resetTrilhasBloquear").checked;
       const apagarMarcacoes = document.getElementById("resetTrilhasMarcacoes").checked;
 
-      // Backup automático ANTES de apagar
-      baixarBackupTrilhas();
+      const afetadosLista = store.alunos.filter(noAlvo);
+      baixarBackupTrilhas(afetadosLista);
 
       let afetados = 0;
-      store.alunos.forEach(a => {
+      afetadosLista.forEach(a => {
         const temDados = (a.trilhasConcluidas || []).length > 0 ||
           Object.keys(a.notasTrilhas || {}).length > 0 ||
           Object.keys(a.respostasTrilhas || {}).length > 0;
@@ -5255,16 +6643,16 @@
         if (zerarStrikes) {
           a.strikes = 0;
           a.avaliacaoBloqueada = false;
+          delete a.notasAntesBloqueio;
         }
       });
 
       if (bloquear) {
         const novo = { ...(store.trilhas_liberacao || {}) };
-        if (escopo === "TODAS") {
-          TRILHAS_ESTUDO.forEach(t => { novo[t.id] = false; });
-        } else {
-          novo[escopo] = false;
-        }
+        alvoTurmas.forEach(n => {
+          if (escopo === "TODAS") TRILHAS_ESTUDO.forEach(t => { novo[libKey(n, t.id)] = false; });
+          else novo[libKey(n, escopo)] = false;
+        });
         store.trilhas_liberacao = novo;
       }
 
@@ -5272,42 +6660,71 @@
       document.getElementById("resetTrilhasModal").classList.add("hidden");
       showMsgModal(
         "Trilhas Resetadas!",
-        `As respostas de trilhas foram apagadas (${afetados} aluno(s) tinham dados). Um arquivo de backup foi baixado no seu computador. ${bloquear ? "A atividade foi bloqueada: libere no painel quando a turma terminar o vídeo e o curso." : ""}`,
+        `As respostas de trilhas foram apagadas para ${afetadosLista.length} aluno(s) (${afetados} tinham dados) de: <strong>${alvoTurmas.map(esc).join(", ")}</strong>. Um arquivo de backup foi baixado no seu computador. ${bloquear ? "A atividade foi bloqueada: libere no painel quando a turma terminar o vídeo e o curso." : ""}`,
         "rotate-ccw"
       );
     };
 
     window.openResetTurmaModal = function () {
+      const d = store.currentDocente;
+      const turma = turmaLiberacaoAtual();
+      if (!turma && !isAdmin(d)) {
+        showMsgModal("Escolha a Turma", "Selecione a <strong>Turma ativa</strong> que será limpa.", "alert-circle");
+        return;
+      }
+      document.getElementById("resetTurmaAlvo").textContent = turma ? `a turma ${turma}` : "TODAS as turmas (administrador)";
       document.getElementById("resetPassConfirm").value = "";
       document.getElementById("resetWordConfirm").value = "";
       document.getElementById("resetTurmaModal").classList.remove("hidden");
     };
 
     window.executeTurmaReset = async function () {
+      const d = store.currentDocente;
+      if (!d) return;
       const pass = document.getElementById("resetPassConfirm").value.trim();
       const word = document.getElementById("resetWordConfirm").value.trim().toUpperCase();
+      const senhaOk = docenteSenhaConfere(d, pass) || (!codigoProfDefinido() && isAdmin(d) && pass === DOCENTE_MASTER_CODE);
 
-      if (pass !== DOCENTE_MASTER_CODE || word !== "ZERAR") {
-        showMsgModal("Confirmação Inválida", "Informe a senha institucional <code>SENAI2026</code> e digite exatamente <strong>ZERAR</strong>.", "alert-circle");
+      if (!senhaOk || word !== "ZERAR") {
+        showMsgModal("Confirmação Inválida", "Informe a <strong>sua senha de professor</strong> e digite exatamente <strong>ZERAR</strong>.", "alert-circle");
         return;
       }
 
-      store.agencias = [];
-      store.vagas = [];
-      store.alunos = [];
-      store.candidaturas = [];
-      store.ocorrencias = [];
-      store.equipes_avaliacao = [];
-      store.plateia_votos = [];
-      store.loggedAlunoId = null;
-      store.loggedAgenciaId = null;
+      const turma = turmaLiberacaoAtual();
+      if (!turma && !isAdmin(d)) return;
 
-      localStorage.removeItem(SESSION_ALUNO_KEY);
-      localStorage.removeItem(SESSION_AGENCIA_KEY);
+      baixarBackupCompleto("backup_antes_de_zerar");
+
+      if (!turma) {
+        store.agencias = [];
+        store.vagas = [];
+        store.alunos = [];
+        store.candidaturas = [];
+        store.ocorrencias = [];
+        store.equipes_avaliacao = [];
+        store.plateia_votos = [];
+        store.loggedAlunoId = null;
+        store.loggedAgenciaId = null;
+        localStorage.removeItem(SESSION_ALUNO_KEY);
+        localStorage.removeItem(SESSION_AGENCIA_KEY);
+      } else {
+        const noAlvo = t => normTurma(t) === normTurma(turma);
+        const agIds = new Set(store.agencias.filter(ag => noAlvo(agenciaTurma(ag))).map(a => a.id));
+        const alIds = new Set(store.alunos.filter(a => noAlvo(a.turma)).map(a => a.id));
+        store.alunos = store.alunos.filter(a => !alIds.has(a.id));
+        store.agencias = store.agencias.filter(a => !agIds.has(a.id));
+        store.vagas = store.vagas.filter(v => !agIds.has(v.agenciaId));
+        store.candidaturas = store.candidaturas.filter(c => !alIds.has(c.alunoId) && !agIds.has(c.agenciaId));
+        store.equipes_avaliacao = store.equipes_avaliacao.filter(e => !agIds.has(e.agenciaId));
+        store.plateia_votos = store.plateia_votos.filter(v => !alIds.has(v.alvoId) && !alIds.has(v.avaliadorId) && !agIds.has(v.alvoId));
+        store.ocorrencias = store.ocorrencias.filter(o => !noAlvo(o.alunoTurma));
+        if (store.loggedAlunoId && alIds.has(store.loggedAlunoId)) { store.loggedAlunoId = null; localStorage.removeItem(SESSION_ALUNO_KEY); }
+        if (store.loggedAgenciaId && agIds.has(store.loggedAgenciaId)) { store.loggedAgenciaId = null; localStorage.removeItem(SESSION_AGENCIA_KEY); }
+      }
 
       await syncFullState();
       document.getElementById("resetTurmaModal").classList.add("hidden");
-      showMsgModal("Sistema Reiniciado!", "Todos os dados da turma anterior foram limpos com sucesso (os vídeos e cursos cadastrados nas trilhas foram preservados).", "rotate-ccw");
+      showMsgModal("Limpeza Concluída!", `Os dados de ${turma ? `<strong>${esc(turma)}</strong>` : "<strong>todas as turmas</strong>"} foram limpos (os vídeos e cursos das trilhas e as outras turmas foram preservados). Um backup completo foi baixado antes.`, "rotate-ccw");
     };
 
     // ===================================================================
@@ -5330,6 +6747,18 @@
       document.getElementById("docenteHeaderDisciplina").textContent = store.currentDocente.disciplina || "Unidade Curricular";
       document.getElementById("docenteHeaderEmail").textContent = store.currentDocente.email;
 
+      // Turma ativa (tudo no painel vale só para ela)
+      const permitidas = docenteTurmasPermitidas();
+      const adminLogado = isAdmin(store.currentDocente);
+      if (store.docenteTurmaSel && !permitidas.some(n => normTurma(n) === normTurma(store.docenteTurmaSel))) store.docenteTurmaSel = "";
+      if (!store.docenteTurmaSel && !adminLogado && permitidas.length > 0) store.docenteTurmaSel = permitidas[0];
+      const selEl = document.getElementById("docenteScopeTurma");
+      selEl.innerHTML = (adminLogado ? `<option value="">Todas as turmas (visão do administrador)</option>` : "") +
+        permitidas.map(n => `<option value="${esc(n)}" ${normTurma(n) === normTurma(store.docenteTurmaSel) ? "selected" : ""}>${esc(n)} (${store.alunos.filter(a => normTurma(a.turma) === normTurma(n)).length} alunos)</option>`).join("");
+      document.getElementById("docenteScopeInfo").innerHTML = permitidas.length === 0
+        ? `<span class="text-amber-800 font-bold">Você ainda não tem turma. Clique em “Turmas, Professores &amp; Sistema”, crie a sua e passe o nome aos alunos.</span>`
+        : `Perfil: <strong>${adminLogado ? "Administrador" : "Professor"}</strong> • ${permitidas.length} turma(s)`;
+
       // Lista de Docentes Ativos
       document.getElementById("docentesCountBadge").textContent = `${store.docentes.length} docente(s)`;
       document.getElementById("docentesListContainer").innerHTML = store.docentes.map(d => `
@@ -5341,13 +6770,15 @@
       // Gerenciador de Vídeos & Cursos SENAI das 6 Trilhas
       document.getElementById("docenteTrilhasMidiaList").innerHTML = TRILHAS_ESTUDO.map(t => {
         const m = store.trilhas_midia.find(item => item.trilhaId === t.id) || {};
-        const lib = !!(store.trilhas_liberacao && store.trilhas_liberacao[t.id]);
-        const totalAl = store.alunos.length;
+        const turmaLib = turmaLiberacaoAtual();
+        const lib = turmaLib ? trilhaLiberada(turmaLib, t.id) : false;
+        const alunosEsc = alunosDocente();
+        const totalAl = alunosEsc.length;
         const progDe = a => (a.progressoTrilhas || {})[t.id] || {};
-        const nVideo = store.alunos.filter(a => progDe(a).video).length;
-        const nCurso = store.alunos.filter(a => progDe(a).curso).length;
-        const nAptos = store.alunos.filter(a => etapasCompletas(a, t.id)).length;
-        const nConcl = store.alunos.filter(a => (a.trilhasConcluidas || []).includes(t.id)).length;
+        const nVideo = alunosEsc.filter(a => progDe(a).video).length;
+        const nCurso = alunosEsc.filter(a => progDe(a).curso).length;
+        const nAptos = alunosEsc.filter(a => etapasCompletas(a, t.id)).length;
+        const nConcl = alunosEsc.filter(a => (a.trilhasConcluidas || []).includes(t.id)).length;
         return `
           <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5 text-xs">
             <div class="flex items-center justify-between gap-2">
@@ -5356,12 +6787,14 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl ${lib ? "bg-emerald-50 border border-emerald-300" : "bg-amber-50 border border-amber-300"}">
               <span class="font-extrabold ${lib ? "text-emerald-800" : "text-amber-900"}">
-                ${lib ? "🔓 Atividade LIBERADA para os alunos" : "🔒 Atividade BLOQUEADA (alunos veem só o conteúdo)"}
+                ${turmaLib
+                  ? (lib ? `🔓 Atividade LIBERADA — turma ${esc(turmaLib)}` : `🔒 Atividade BLOQUEADA — turma ${esc(turmaLib)}`)
+                  : "Escolha uma turma no topo para liberar ou bloquear"}
               </span>
-              <button type="button" onclick="toggleLiberacaoTrilha('${t.id}')"
+              ${turmaLib ? `<button type="button" onclick="toggleLiberacaoTrilha('${t.id}')"
                 class="px-3 py-1.5 rounded-lg ${lib ? "bg-amber-600 hover:bg-amber-700" : "bg-emerald-600 hover:bg-emerald-700"} text-white font-bold cursor-pointer">
                 ${lib ? "Bloquear novamente" : "Liberar atividade"}
-              </button>
+              </button>` : ""}
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700">
               <span>🎥 Vídeo: <strong>${nVideo}/${totalAl}</strong> • 📘 Curso: <strong>${nCurso}/${totalAl}</strong> • ✅ Aptos a responder: <strong>${nAptos}/${totalAl}</strong> • 📝 Concluíram: <strong>${nConcl}/${totalAl}</strong></span>
@@ -5419,10 +6852,11 @@
 
       // Lista de Agências / Equipes (Editar, Imprimir A4, Avaliar, Excluir)
       const eqListEl = document.getElementById("docenteEquipesAvaliacaoList");
-      if (store.agencias.length === 0) {
-        eqListEl.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma agência gerada ainda.</div>`;
+      const agsDoc = agenciasDocente();
+      if (agsDoc.length === 0) {
+        eqListEl.innerHTML = `<div class="col-span-full text-xs text-slate-400">Nenhuma agência nesta turma ainda.</div>`;
       } else {
-        eqListEl.innerHTML = store.agencias.map(ag => {
+        eqListEl.innerHTML = agsDoc.map(ag => {
           const membros = Array.isArray(ag.membros) ? ag.membros : [];
           const maxM = ag.maxMembros || 4;
           const eqAval = store.equipes_avaliacao.find(e => e.agenciaId === ag.id) || {};
@@ -5432,10 +6866,12 @@
                 <div>
                   <strong class="text-sm text-[#003366]">${esc(ag.nome)}</strong>
                   <span class="ml-1.5 px-2 py-0.5 rounded-full bg-blue-100 text-[#004785] font-bold">${membros.length}/${maxM}</span>
+                  <span class="ml-1 text-[10px] text-slate-400">${esc(agenciaTurma(ag) || "sem turma")}</span>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   <button onclick="openEditTeamModal('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Editar</button>
                   <button onclick="openTeamDossier('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Relatório A4</button>
+                  <button onclick="resetSenhaEquipe('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">Redefinir senha</button>
                   <button onclick="openDeleteTeamModal('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Excluir</button>
                 </div>
               </div>
@@ -5459,15 +6895,11 @@
       }
 
       // Filtro de Turmas
-      const turmaSel = document.getElementById("docenteFilterTurma");
-      const currentTurmaFilter = turmaSel.value || "TODAS";
-      const turmasUnicas = Array.from(new Set(store.alunos.map(a => a.turma).filter(Boolean))).sort();
-      turmaSel.innerHTML = `<option value="TODAS">Todas as Turmas (${store.alunos.length} alunos)</option>` +
-        turmasUnicas.map(t => `<option value="${esc(t)}" ${currentTurmaFilter === t ? "selected" : ""}>Turma: ${esc(t)}</option>`).join("");
+      const currentTurmaFilter = "TODAS";
 
       const searchTerm = (document.getElementById("docenteSearchAluno").value || "").trim().toLowerCase();
       const filteredAlunos = store.alunos.filter(a => {
-        const matchTurma = currentTurmaFilter === "TODAS" || a.turma === currentTurmaFilter;
+        const matchTurma = docenteVeTurma(a.turma);
         const matchSearch = !searchTerm ||
           (a.nome || "").toLowerCase().includes(searchTerm) ||
           (a.email || "").toLowerCase().includes(searchTerm);
@@ -5503,6 +6935,7 @@
               <td class="p-3 text-right whitespace-nowrap space-x-1">
                 <button onclick="openEditStudentModal('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Editar</button>
                 <button onclick="openStudentDossier('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Relatório A4</button>
+                <button onclick="resetSenhaAluno('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">Redefinir senha</button>
                 <button onclick="openDeleteStudentModal('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Excluir</button>
               </td>
             </tr>
@@ -5511,12 +6944,13 @@
       }
 
       // Auditoria de Integridade (2-Strikes)
-      document.getElementById("docenteOcorrenciasCount").textContent = `${store.ocorrencias.length} ocorrência(s)`;
+      const ocsDoc = store.ocorrencias.filter(oc => docenteVeTurma(oc.alunoTurma));
+      document.getElementById("docenteOcorrenciasCount").textContent = `${ocsDoc.length} ocorrência(s)`;
       const ocList = document.getElementById("docenteOcorrenciasList");
-      if (store.ocorrencias.length === 0) {
+      if (ocsDoc.length === 0) {
         ocList.innerHTML = `<p class="text-xs text-rose-900/70">Nenhuma ocorrência de violação de integridade registrada até o momento.</p>`;
       } else {
-        ocList.innerHTML = [...store.ocorrencias].reverse().map(oc => `
+        ocList.innerHTML = [...ocsDoc].reverse().map(oc => `
           <div class="p-3 rounded-xl bg-white border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
               <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-black mr-1.5">Strike ${oc.strikeNumero}/2</span>
@@ -5533,6 +6967,7 @@
     }
 
     function renderAllViews(fromRemote = false) {
+      refreshTurmasDatalist();
       renderMural();
       renderAlunoPortal(fromRemote);
       renderAgenciaPortal();
@@ -5571,6 +7006,7 @@
     updateBetoContextAndTip();
     renderAllViews();
     initFirebaseBackground();
+    setInterval(renderSyncBanner, 2000);
   </script>
 </body>
 </html>

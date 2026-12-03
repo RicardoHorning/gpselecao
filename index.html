@@ -751,8 +751,47 @@
               Sugestões de Dinâmicas de Grupo &amp; Metodologias de Entrevista
             </h3>
             <p class="text-xs text-slate-600">
-              Escolha uma dinâmica ou metodologia abaixo e vincule diretamente à vaga que sua agência publicar!
+              Escolha uma dinâmica ou metodologia abaixo e vincule diretamente à vaga que sua agência publicar! Não encontrou a ideal? Crie a <strong>dinâmica própria da sua agência</strong>.
             </p>
+            <button onclick="abrirFormDinamicaPropria()" class="mt-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow cursor-pointer">
+              ➕ Criar dinâmica própria da agência
+            </button>
+          </div>
+
+          <div id="dinamicaPropriaForm" class="hidden p-4 rounded-xl bg-white border-2 border-indigo-300 space-y-3 text-xs">
+            <h4 id="dinamicaFormTitulo" class="font-extrabold text-[#003366] text-sm">Nova dinâmica da agência</h4>
+            <p class="text-slate-500">Preencha o roteiro completo, com os mesmos itens das dinâmicas sugeridas pelo sistema.</p>
+            <input type="hidden" id="dinId" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Título da dinâmica *</label>
+                <input type="text" id="dinTitulo" maxlength="80" placeholder="Ex: Dinâmica do Elevador" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Categoria *</label>
+                <select id="dinCategoria" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option>Dinâmica de Grupo</option>
+                  <option>Dinâmica Individual</option>
+                  <option>Dinâmica de Grupo / Duplas</option>
+                  <option>Metodologia de Entrevista</option>
+                  <option>Teste Situacional</option>
+                  <option>Metodologia Técnica</option>
+                  <option>Outra</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">O que esta dinâmica avalia (competências observadas) *</label>
+              <textarea id="dinResumo" rows="2" maxlength="300" placeholder="Ex: Avalia comunicação objetiva, síntese e postura profissional sob pressão." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Roteiro: como aplicar (passo a passo, tempo e materiais) *</label>
+              <textarea id="dinRoteiro" rows="4" maxlength="800" placeholder="Ex: Cada candidato tem 60 segundos para se apresentar ao 'diretor da empresa' no elevador..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="salvarDinamicaPropria()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Salvar dinâmica</button>
+              <button onclick="fecharFormDinamicaPropria()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Cancelar</button>
+            </div>
           </div>
 
           <div id="metodologiasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -4659,6 +4698,92 @@
       document.getElementById("agenciaLoginCard").classList.remove("hidden");
     };
 
+    // ===================================================================
+    // DINÂMICAS PRÓPRIAS DA AGÊNCIA (mesmos itens das dinâmicas sugeridas)
+    // ===================================================================
+    let dinConfirmDel = null;
+
+    function dinamicasDaAgencia(ag) { return Array.isArray(ag.dinamicas) ? ag.dinamicas : []; }
+    function todasDinamicasDaAgencia(ag) {
+      const proprias = dinamicasDaAgencia(ag).map(d => ({ ...d, propria: true, cor: "border-teal-400 bg-teal-50", badge: "bg-teal-100 text-teal-900" }));
+      return [...proprias, ...METODOLOGIAS_DINAMICAS];
+    }
+
+    window.abrirFormDinamicaPropria = function (id) {
+      const ag = store.agencias.find(a => a.id === store.loggedAgenciaId);
+      if (!ag) return;
+      const existente = id ? dinamicasDaAgencia(ag).find(d => d.id === id) : null;
+      document.getElementById("dinId").value = existente ? existente.id : "";
+      document.getElementById("dinTitulo").value = existente ? existente.titulo : "";
+      document.getElementById("dinCategoria").value = existente ? existente.categoria : "Dinâmica de Grupo";
+      document.getElementById("dinResumo").value = existente ? existente.resumo : "";
+      document.getElementById("dinRoteiro").value = existente ? existente.roteiro : "";
+      document.getElementById("dinamicaFormTitulo").textContent = existente ? "Editar dinâmica da agência" : "Nova dinâmica da agência";
+      const f = document.getElementById("dinamicaPropriaForm");
+      f.classList.remove("hidden");
+      if (f.scrollIntoView) f.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.fecharFormDinamicaPropria = function () {
+      document.getElementById("dinamicaPropriaForm").classList.add("hidden");
+    };
+
+    window.salvarDinamicaPropria = async function () {
+      const ag = store.agencias.find(a => a.id === store.loggedAgenciaId);
+      if (!ag) return;
+      const id = document.getElementById("dinId").value;
+      const titulo = document.getElementById("dinTitulo").value.trim();
+      const categoria = document.getElementById("dinCategoria").value;
+      const resumo = document.getElementById("dinResumo").value.trim();
+      const roteiro = document.getElementById("dinRoteiro").value.trim();
+
+      if (titulo.length < 3 || resumo.length < 15 || roteiro.length < 30) {
+        showMsgModal("Roteiro Incompleto", "Preencha todos os itens: <strong>título</strong>, <strong>categoria</strong>, <strong>o que a dinâmica avalia</strong> (mín. 15 caracteres) e o <strong>roteiro de aplicação</strong> (mín. 30 caracteres, com passo a passo, tempo e materiais).", "alert-circle");
+        return;
+      }
+      const tKey = normNome(titulo);
+      const repetidaCatalogo = METODOLOGIAS_DINAMICAS.some(m => normNome(m.titulo) === tKey);
+      const repetidaAgencia = dinamicasDaAgencia(ag).some(d => d.id !== id && normNome(d.titulo) === tKey);
+      if (repetidaCatalogo || repetidaAgencia) {
+        showMsgModal("Título Repetido", "Já existe uma dinâmica com este título. Use um título diferente.", "alert-circle");
+        return;
+      }
+
+      const lista = dinamicasDaAgencia(ag).map(d => ({ ...d }));
+      if (id) {
+        const i = lista.findIndex(d => d.id === id);
+        if (i < 0) return;
+        const tituloAntigo = lista[i].titulo;
+        lista[i] = { ...lista[i], titulo, categoria, resumo, roteiro };
+        // vagas já publicadas com esta dinâmica acompanham o novo título e roteiro
+        store.vagas.forEach(v => {
+          if (v.agenciaId === ag.id && v.metodologia === tituloAntigo) {
+            v.metodologia = titulo;
+            v.metodologiaDetalhe = { categoria, resumo, roteiro };
+          }
+        });
+      } else {
+        lista.push({ id: `din_${Date.now()}`, titulo, categoria, resumo, roteiro, criadaEm: new Date().toLocaleString("pt-BR"), criadaPor: ag.nome });
+      }
+      ag.dinamicas = lista;
+      document.getElementById("dinamicaPropriaForm").classList.add("hidden");
+      await syncFullState();
+      showMsgModal("Dinâmica Salva!", `A dinâmica <strong>${esc(titulo)}</strong> já está disponível para vincular às vagas da sua agência.`, "check-circle-2");
+    };
+
+    window.confirmarExclusaoDinamica = function (id) {
+      dinConfirmDel = id;
+      renderAgenciaPortal();
+    };
+
+    window.excluirDinamicaPropria = async function (id) {
+      const ag = store.agencias.find(a => a.id === store.loggedAgenciaId);
+      if (!ag) return;
+      ag.dinamicas = dinamicasDaAgencia(ag).filter(d => d.id !== id);
+      dinConfirmDel = null;
+      await syncFullState();
+    };
+
     window.selectMetodologiaForVaga = function (tituloMetodologia) {
       const sel = document.getElementById("vagaMetodologia");
       if (sel) {
@@ -4690,6 +4815,7 @@
         return;
       }
 
+      const dinProp = dinamicasDaAgencia(ag).find(d => d.titulo === metodologia);
       store.vagas.push({
         id: `vaga_${Date.now()}`,
         agenciaId: ag.id,
@@ -4698,6 +4824,7 @@
         empresa,
         tipoContrato,
         metodologia,
+        ...(dinProp ? { metodologiaDetalhe: { categoria: dinProp.categoria, resumo: dinProp.resumo, roteiro: dinProp.roteiro } } : {}),
         salario,
         cargaHoraria,
         descricao,
@@ -4802,9 +4929,10 @@
       document.getElementById("agHeaderMeta").textContent =
         `Equipe: ${membros.join(", ") || "Sem integrantes"} • Empresa Parceira: ${ag.empresaParceira || "Corporativa SENAI"}`;
 
-      document.getElementById("metodologiasGrid").innerHTML = METODOLOGIAS_DINAMICAS.map(m => `
+      document.getElementById("metodologiasGrid").innerHTML = todasDinamicasDaAgencia(ag).map(m => `
         <div class="p-3.5 rounded-xl border ${m.cor} shadow-xs flex flex-col justify-between gap-2 text-xs">
           <div class="space-y-1.5">
+            ${m.propria ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-teal-600 text-white">⭐ PRÓPRIA DA AGÊNCIA</span><br>` : ""}
             <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${m.badge}">${esc(m.categoria)}</span>
             <h4 class="font-extrabold text-slate-900 text-sm">${esc(m.titulo)}</h4>
             <p class="text-slate-600 leading-relaxed">${esc(m.resumo)}</p>
@@ -4816,10 +4944,16 @@
             class="w-full py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold transition cursor-pointer">
             Vincular à Vaga
           </button>
+          ${m.propria ? `<div class="flex gap-2">
+            <button onclick="abrirFormDinamicaPropria('${esc(m.id)}')" class="flex-1 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold cursor-pointer">Editar</button>
+            ${dinConfirmDel === m.id
+              ? `<button onclick="excluirDinamicaPropria('${esc(m.id)}')" class="flex-1 py-1.5 rounded-lg bg-rose-700 text-white font-bold cursor-pointer">Confirmar exclusão</button>`
+              : `<button onclick="confirmarExclusaoDinamica('${esc(m.id)}')" class="flex-1 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold cursor-pointer">Excluir</button>`}
+          </div>` : ""}
         </div>
       `).join("");
 
-      document.getElementById("vagaMetodologia").innerHTML = METODOLOGIAS_DINAMICAS.map(m =>
+      document.getElementById("vagaMetodologia").innerHTML = todasDinamicasDaAgencia(ag).map(m =>
         `<option value="${esc(m.titulo)}">${esc(m.titulo)}</option>`
       ).join("");
 
@@ -4839,6 +4973,7 @@
               <div>
                 <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">${esc(v.titulo)}</h4>
                 <p class="text-xs text-slate-500">${esc(v.empresa)} • ${esc(v.tipoContrato)} • Dinâmica: <strong>${esc(v.metodologia || "-")}</strong></p>
+                ${v.metodologiaDetalhe ? `<p class="text-[11px] text-teal-800 mt-1"><strong>Roteiro (${esc(v.metodologiaDetalhe.categoria)}):</strong> ${esc(v.metodologiaDetalhe.roteiro)}</p>` : ""}
               </div>
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${v.status === "Aberta" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${esc(v.status)}</span>
             </div>
@@ -6406,6 +6541,7 @@
             : vagasAg.map(v => `
               <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
                 <strong>${esc(v.titulo)}</strong> (${esc(v.tipoContrato)}) — Empresa: ${esc(v.empresa)} • Dinâmica: <strong>${esc(v.metodologia || "-")}</strong> • Status: ${esc(v.status)}
+                ${v.metodologiaDetalhe ? `<div class="mt-1 text-[11px] text-teal-800"><strong>Dinâmica própria — avalia:</strong> ${esc(v.metodologiaDetalhe.resumo)}<br><strong>Roteiro:</strong> ${esc(v.metodologiaDetalhe.roteiro)}</div>` : ""}
               </div>
             `).join("")
           }

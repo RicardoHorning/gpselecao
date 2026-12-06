@@ -349,6 +349,7 @@
 
       <!-- Área Logada do Aluno -->
       <div id="alunoDashboard" class="hidden space-y-5">
+        <div id="alunoFaseBanner" class="hidden"></div>
         <!-- Cabeçalho Resumo do Aluno Logado -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="space-y-1">
@@ -973,6 +974,9 @@
           </button>
         </div>
 
+        <!-- PAINEL DAS FASES (1 individual → 2 agência/candidato → 3 prática) -->
+        <div id="painelFases" class="space-y-3"></div>
+
         <!-- Corpo Docente Ativo (Multi-Professores) -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1501,6 +1505,31 @@
   <!-- =====================================================================
        MODAL: ADMINISTRAÇÃO (TURMAS / PROFESSORES / SISTEMA / MINHA CONTA)
   ====================================================================== -->
+  <div id="faseDecisaoModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border-2 border-indigo-300 space-y-3 text-xs">
+      <h3 id="faseDecTitulo" class="text-base font-extrabold text-[#003366]">Decisão</h3>
+      <div id="faseDecInfo" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
+      <input type="hidden" id="faseDecAluno" /><input type="hidden" id="faseDecFase" />
+      <div class="space-y-1.5">
+        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 cursor-pointer font-bold text-emerald-900">
+          <input type="radio" name="faseDecRadio" value="aprovado" /> <span id="faseDecLabelAprovar">Aprovar</span></label>
+        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-rose-300 bg-rose-50 cursor-pointer font-bold text-rose-900">
+          <input type="radio" name="faseDecRadio" value="nao_aprovado" /> <span id="faseDecLabelNao">Não aprovar</span></label>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Justificativa <span id="faseDecJustObrig" class="font-normal text-slate-500">(opcional)</span></label>
+        <textarea id="faseDecJust" rows="3" maxlength="400" placeholder="Registre o motivo da decisão. Ela aparece no relatório para a pedagogia." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+      </div>
+      <div class="flex flex-wrap justify-between gap-2">
+        <button onclick="limparDecisaoFase()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Remover decisão</button>
+        <div class="flex gap-2">
+          <button onclick="document.getElementById('faseDecisaoModal').classList.add('hidden')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Cancelar</button>
+          <button onclick="salvarDecisaoFase()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Salvar decisão</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-start justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-5 shadow-2xl border border-slate-200 space-y-3 my-4">
       <div class="flex items-center justify-between gap-2">
@@ -3370,6 +3399,8 @@
         }
         store.loggedAlunoId = existing.id;
         localStorage.setItem(SESSION_ALUNO_KEY, existing.id);
+        existing.ultimoAcesso = new Date().toLocaleString("pt-BR");
+        await syncFullState(() => {});
       } else {
         if (!nome || !celular || !turma) {
           showMsgModal("Primeiro Acesso", "Como este é seu primeiro acesso, preencha também seu <strong>Nome Completo</strong>, <strong>Celular/WhatsApp</strong> e <strong>Turma</strong>.", "user-plus");
@@ -3504,6 +3535,8 @@
       const cvView = document.getElementById("alunoCurriculoView");
       const vagasAgView = document.getElementById("alunoVagasAgenciaView");
       const av360View = document.getElementById("alunoAvaliacao360View");
+
+      renderAlunoFaseBanner(aluno);
 
       // Atualização de outro usuário: não redesenha o que o aluno está vendo/preenchendo
       if (fromRemote) {
@@ -4356,6 +4389,19 @@
         return;
       }
 
+      if (!alunoPodeCandidatar(aluno)) {
+        const stF = statusFase1(aluno);
+        const d1F = decisaoFase(aluno, "f1");
+        showMsgModal("Candidatura Não Liberada",
+          d1F && d1F.decisao === "nao_aprovado"
+            ? "O professor <strong>não liberou</strong> sua participação como candidato(a) nesta fase. Converse com seu professor."
+            : stF.cumpriu
+              ? "Você cumpriu os requisitos da <strong>Fase 1</strong>. Agora aguarde a <strong>decisão do professor</strong> para participar como candidato(a)."
+              : `Para se candidatar é preciso concluir a <strong>Fase 1</strong> (currículo, cursos e as 6 trilhas) e ser liberado(a) pelo professor. Falta: <strong>${esc(stF.faltas.join("; "))}</strong>.`,
+          "lock");
+        return;
+      }
+
       const vaga = store.vagas.find(v => v.id === vagaId);
       if (!vaga) return;
 
@@ -4699,6 +4745,393 @@
     };
 
     // ===================================================================
+    // FASES: 1 (individual) → 2 (agência / candidato) → 3 (prática com a pedagogia)
+    // O sistema calcula os requisitos; a DECISÃO de quem avança é sempre do professor.
+    // ===================================================================
+    function faseKey(turma) { return "fases::" + normTurma(turma); }
+    function controleFasesAtivo(turma) { return !!(store.config && store.config[faseKey(turma)]); }
+
+    function statusFase1(a) {
+      const cv = a.curriculo;
+      const nCursos = cv && Array.isArray(cv.cursos) ? cv.cursos.length : 0;
+      const nIdiomas = cv && Array.isArray(cv.idiomas) ? cv.idiomas.length : 0;
+      const cvCampos = !!(cv && cv.objetivo && cv.instituicaoEnsino && cv.competencias && cv.resumo);
+      const cvOk = cvCampos && nCursos >= 1;
+      const concl = Array.isArray(a.trilhasConcluidas) ? a.trilhasConcluidas : [];
+      const feitasIds = TRILHAS_ESTUDO.filter(t => concl.includes(t.id)).map(t => t.id);
+      const faltam = TRILHAS_ESTUDO.filter(t => !feitasIds.includes(t.id));
+      const faltas = [];
+      if (!cv) faltas.push("currículo não preenchido");
+      else {
+        if (!cvCampos) faltas.push("currículo incompleto");
+        if (nCursos < 1) faltas.push("nenhum curso cadastrado");
+      }
+      if (faltam.length) faltas.push(`trilhas ${feitasIds.length}/${TRILHAS_ESTUDO.length} (faltam ${faltam.map(t => "T" + t.numero).join(", ")})`);
+      const semAtividade = !cv && feitasIds.length === 0 && Object.keys(a.progressoTrilhas || {}).length === 0;
+      return {
+        cumpriu: faltas.length === 0, faltas, cvOk, cvCampos, nCursos, nIdiomas,
+        feitas: feitasIds.length, total: TRILHAS_ESTUDO.length,
+        trilhasFeitas: TRILHAS_ESTUDO.map(t => feitasIds.includes(t.id)), semAtividade
+      };
+    }
+    function decisaoFase(a, fase) { return (a.fases && a.fases[fase]) || null; }
+    function aprovadoFase(a, fase) { const d = decisaoFase(a, fase); return !!(d && d.decisao === "aprovado"); }
+    function alunoPodeCandidatar(a) { return !controleFasesAtivo(a.turma) || aprovadoFase(a, "f1"); }
+    function alunoNaFase3(a) { return !controleFasesAtivo(a.turma) || (aprovadoFase(a, "f1") && aprovadoFase(a, "f3")); }
+    function badgeFase3(alunoId) {
+      const a = store.alunos.find(x => x.id === alunoId);
+      if (!a || !controleFasesAtivo(a.turma)) return "";
+      return alunoNaFase3(a)
+        ? ` <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✅ Fase 3</span>`
+        : ` <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">⛔ Fora da Fase 3</span>`;
+    }
+
+    function renderAlunoFaseBanner(aluno) {
+      const el = document.getElementById("alunoFaseBanner");
+      if (!el) return;
+      if (!controleFasesAtivo(aluno.turma)) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      const st = statusFase1(aluno);
+      const d1 = decisaoFase(aluno, "f1");
+      const d3 = decisaoFase(aluno, "f3");
+      const f1txt = d1
+        ? (d1.decisao === "aprovado" ? "✅ Aprovado(a) pelo professor" : "⛔ Não aprovado(a) para a Fase 2 como candidato")
+        : (st.cumpriu ? "⏳ Requisitos cumpridos — aguardando a decisão do professor" : "⬜ Em andamento");
+      const f3txt = !aprovadoFase(aluno, "f1") ? "🔒 Depende da aprovação na Fase 1"
+        : d3 ? (d3.decisao === "aprovado" ? "✅ Liberado(a) para a Fase 3" : "⛔ Não liberado(a) para a Fase 3")
+        : "⏳ Aguardando decisão do professor";
+      const check = (ok, txt) => `<li>${ok ? "✅" : "⬜"} ${txt}</li>`;
+      el.innerHTML = `
+        <div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-4 space-y-3 text-xs">
+          <p class="font-extrabold text-[#003366] text-sm">🚦 Minha jornada nas fases</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+              <p class="font-extrabold text-slate-900">Fase 1 — Individual</p>
+              <ul class="space-y-0.5 text-slate-700">
+                ${check(st.cvCampos, "Currículo completo")}
+                ${check(st.nCursos >= 1, `Cursos cadastrados (${st.nCursos})`)}
+                ${check(st.feitas === st.total, `Trilhas concluídas (${st.feitas}/${st.total})`)}
+              </ul>
+              <p class="font-bold ${d1 ? (d1.decisao === "aprovado" ? "text-emerald-700" : "text-rose-700") : "text-slate-600"}">${f1txt}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+              <p class="font-extrabold text-slate-900">Fase 2 — Agência</p>
+              <p class="text-slate-700">✅ Atuar como agência: liberado</p>
+              <p class="font-bold ${aprovadoFase(aluno, "f1") ? "text-emerald-700" : "text-amber-700"}">${aprovadoFase(aluno, "f1") ? "✅ Ser candidato(a) a vagas: liberado" : "🔒 Ser candidato(a) a vagas: bloqueado até a aprovação na Fase 1"}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+              <p class="font-extrabold text-slate-900">Fase 3 — Prática</p>
+              <p class="font-bold text-slate-700">${f3txt}</p>
+            </div>
+          </div>
+          ${st.cumpriu ? "" : `<p class="text-amber-900 font-semibold">Para participar como candidato(a), falta: ${esc(st.faltas.join("; "))}.</p>`}
+        </div>`;
+      el.classList.remove("hidden");
+    }
+
+    // ----- Painel do professor -----
+    let faseLoteConfirm = null;
+
+    function badgeDecisao(d, st, fase) {
+      if (!d) return st && fase === "f1"
+        ? (st.cumpriu ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-extrabold">⏳ Cumpriu — decidir</span>` : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-extrabold">⬜ Pendente</span>`)
+        : `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-extrabold">⏳ Decidir</span>`;
+      const tip = esc(`${d.por || ""} • ${d.em || ""}${d.justificativa ? " • " + d.justificativa : ""}`);
+      if (d.decisao === "aprovado") {
+        const exc = fase === "f1" && st && !st.cumpriu ? ` <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">EXCEÇÃO</span>` : "";
+        return `<span title="${tip}" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">✅ Aprovado</span>${exc}`;
+      }
+      const rig = fase === "f1" && st && st.cumpriu ? ` <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">DECISÃO DO PROFESSOR</span>` : "";
+      return `<span title="${tip}" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-extrabold">⛔ Não aprovado</span>${rig}`;
+    }
+
+    function renderPainelFases() {
+      const box = document.getElementById("painelFases");
+      if (!box) return;
+      const turma = turmaLiberacaoAtual();
+      if (!turma) {
+        box.innerHTML = `<div class="bg-white rounded-2xl p-4 border-2 border-dashed border-slate-300 text-xs text-slate-500">🚦 <strong>Fases da turma:</strong> escolha uma turma em “Turma ativa” para ver quem concluiu cada fase.</div>`;
+        return;
+      }
+      const alunos = store.alunos.filter(a => normTurma(a.turma) === normTurma(turma))
+        .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+      const total = alunos.length;
+      const ativo = controleFasesAtivo(turma);
+      const L = alunos.map(a => ({ a, st: statusFase1(a), d1: decisaoFase(a, "f1"), d3: decisaoFase(a, "f3") }));
+      const nCumpriu = L.filter(x => x.st.cumpriu).length;
+      const nSem = L.filter(x => !x.st.cumpriu && x.st.semAtividade).length;
+      const nParcial = total - nCumpriu - nSem;
+      const ap1 = L.filter(x => x.d1 && x.d1.decisao === "aprovado").length;
+      const nao1 = L.filter(x => x.d1 && x.d1.decisao === "nao_aprovado").length;
+      const ag1 = total - ap1 - nao1;
+      const ap3 = L.filter(x => x.d3 && x.d3.decisao === "aprovado" && aprovadoFase(x.a, "f1")).length;
+      const nao3 = L.filter(x => x.d3 && x.d3.decisao === "nao_aprovado").length;
+      const ag3 = L.filter(x => aprovadoFase(x.a, "f1") && !x.d3).length;
+      const pct = n => (total ? Math.round(n / total * 100) : 0);
+      const loteF1 = L.filter(x => x.st.cumpriu && !x.d1).length;
+      const loteF3 = L.filter(x => aprovadoFase(x.a, "f1") && !x.d3).length;
+      const naoCumpriram = L.filter(x => !x.st.cumpriu).sort((x, y) => x.st.feitas - y.st.feitas);
+
+      const barra = `<div class="flex w-full h-3 rounded-full overflow-hidden bg-slate-200">
+        <div class="bg-emerald-500" style="width:${pct(nCumpriu)}%"></div>
+        <div class="bg-amber-400" style="width:${pct(nParcial)}%"></div>
+        <div class="bg-rose-500" style="width:${pct(nSem)}%"></div></div>`;
+
+      const btnLote = (fase, n, texto) => faseLoteConfirm === fase
+        ? `<button onclick="aprovarLoteFase('${fase}')" class="px-3 py-2 rounded-xl bg-rose-700 text-white font-bold cursor-pointer">Confirmar: aprovar ${n} aluno(s)</button>
+           <button onclick="cancelarLoteFase()" class="px-3 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer">Cancelar</button>`
+        : `<button onclick="aprovarLoteFase('${fase}')" ${n ? "" : "disabled"} class="px-3 py-2 rounded-xl ${n ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer" : "bg-slate-200 text-slate-400"} font-bold">${texto} (${n})</button>`;
+
+      const linhas = L.map(({ a, st, d1, d3 }) => {
+        const fundo = st.cumpriu ? "bg-emerald-50/60" : st.semAtividade ? "bg-rose-50" : "bg-amber-50/60";
+        const quad = TRILHAS_ESTUDO.map((t, i) => `<span title="${esc(t.titulo)}" class="inline-flex w-6 h-6 rounded text-[9px] font-black items-center justify-center ${st.trilhasFeitas[i] ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"}">T${t.numero}</span>`).join(" ");
+        const cv = st.cvOk ? "✅ Completo" : st.cvCampos ? "🟡 Sem curso" : a.curriculo ? "🟠 Incompleto" : "❌ Não fez";
+        const f1ok = aprovadoFase(a, "f1");
+        return `
+          <tr class="${fundo} border-b border-slate-200">
+            <td class="p-2.5"><strong class="text-slate-900 block">${esc(a.nome)}</strong><span class="text-[10px] text-slate-500">Último acesso: ${esc(a.ultimoAcesso || a.termoData || "—")}</span></td>
+            <td class="p-2.5 whitespace-nowrap">${cv}</td>
+            <td class="p-2.5 text-center font-bold">${st.nCursos}</td>
+            <td class="p-2.5"><div class="flex flex-wrap gap-1 items-center">${quad}<span class="ml-1 font-extrabold ${st.feitas === st.total ? "text-emerald-700" : "text-slate-600"}">${st.feitas}/${st.total}</span></div></td>
+            <td class="p-2.5 space-y-1">${badgeDecisao(d1, st, "f1")}<br><button onclick="abrirDecisaoFase('${esc(a.id)}','f1')" class="text-[11px] text-indigo-700 underline cursor-pointer">decidir</button></td>
+            <td class="p-2.5 space-y-1">${f1ok ? badgeDecisao(d3, st, "f3") + `<br><button onclick="abrirDecisaoFase('${esc(a.id)}','f3')" class="text-[11px] text-indigo-700 underline cursor-pointer">decidir</button>` : `<span class="text-slate-400">🔒 depende da Fase 1</span>`}</td>
+          </tr>`;
+      }).join("");
+
+      box.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-indigo-300 space-y-4 text-xs">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-[#003366]">🚦 Fases da turma ${esc(turma)}</h3>
+              <p class="text-slate-600">O sistema mostra quem cumpriu cada requisito. <strong>Quem avança é decisão sua</strong> (você pode ser mais flexível ou mais rígido, e a justificativa vai para o relatório).</p>
+            </div>
+            <button onclick="toggleControleFases()" class="px-3.5 py-2 rounded-xl ${ativo ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-500 hover:bg-slate-600"} text-white font-bold cursor-pointer">
+              ${ativo ? "🔒 Controle de fases LIGADO — só aprovados se candidatam" : "🔓 Controle de fases DESLIGADO — ninguém é bloqueado (clique para ligar)"}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <p class="font-extrabold text-slate-900">Fase 1 — Individual <span class="font-normal text-slate-500">(currículo + cursos + 6 trilhas)</span></p>
+              <p class="text-3xl font-black text-emerald-700">${nCumpriu}<span class="text-lg text-slate-400">/${total}</span> <span class="text-sm font-bold text-slate-600">cumpriram tudo</span></p>
+              ${barra}
+              <p class="text-[11px] text-slate-600">🟢 ${nCumpriu} completos • 🟡 ${nParcial} em andamento • 🔴 ${nSem} sem nenhuma atividade</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <p class="font-extrabold text-slate-900">Fase 2 — Agência <span class="font-normal text-slate-500">(candidato liberado)</span></p>
+              <p class="text-3xl font-black text-indigo-700">${ap1}<span class="text-lg text-slate-400">/${total}</span> <span class="text-sm font-bold text-slate-600">aprovados</span></p>
+              <p class="text-[11px] text-slate-600">✅ ${ap1} aprovados • ⛔ ${nao1} não aprovados • ⏳ ${ag1} aguardando sua decisão</p>
+              <p class="text-[11px] text-slate-500">Todos atuam como agência; só os aprovados se candidatam a vagas.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <p class="font-extrabold text-slate-900">Fase 3 — Prática <span class="font-normal text-slate-500">(com a pedagogia)</span></p>
+              <p class="text-3xl font-black text-purple-700">${ap3}<span class="text-lg text-slate-400">/${total}</span> <span class="text-sm font-bold text-slate-600">liberados</span></p>
+              <p class="text-[11px] text-slate-600">✅ ${ap3} liberados • ⛔ ${nao3} não liberados • ⏳ ${ag3} aguardando decisão</p>
+            </div>
+          </div>
+
+          ${naoCumpriram.length ? `
+          <div class="p-3.5 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-2">
+            <p class="font-extrabold text-rose-900 text-sm">🚨 ${naoCumpriram.length} aluno(s) ainda NÃO cumpriram a Fase 1</p>
+            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-auto">
+              ${naoCumpriram.map(x => `<span class="px-2.5 py-1 rounded-lg ${x.st.semAtividade ? "bg-rose-200 text-rose-950" : "bg-amber-100 text-amber-950"} font-semibold">
+                ${esc(x.a.nome)}: ${x.st.semAtividade ? "nenhuma atividade" : esc(x.st.faltas.join("; "))}</span>`).join("")}
+            </div>
+          </div>` : (total ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 font-bold text-emerald-900">🎉 Todos os alunos da turma cumpriram a Fase 1.</div>` : "")}
+
+          <div class="flex flex-wrap gap-2 items-center">
+            ${btnLote("f1", loteF1, "✅ Aprovar Fase 1 de todos que cumpriram tudo")}
+            ${btnLote("f3", loteF3, "✅ Liberar Fase 3 para todos aprovados na Fase 1")}
+            <button onclick="abrirRelatorioFases()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">📄 Relatório para a pedagogia (imprimir / PDF)</button>
+            <button onclick="exportarFasesCSV()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-bold cursor-pointer">⬇️ Planilha das fases (CSV)</button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr><th class="p-2.5">Aluno</th><th class="p-2.5">Currículo</th><th class="p-2.5">Cursos</th><th class="p-2.5">6 trilhas</th><th class="p-2.5">Decisão Fase 1<br><span class="font-normal">(candidato na Fase 2)</span></th><th class="p-2.5">Decisão Fase 3</th></tr>
+              </thead>
+              <tbody>${linhas || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhum aluno cadastrado nesta turma.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    window.toggleControleFases = async function () {
+      const turma = turmaLiberacaoAtual();
+      if (!turma) return;
+      const k = faseKey(turma);
+      store.config = { ...(store.config || {}), [k]: !controleFasesAtivo(turma) };
+      await syncFullState();
+    };
+
+    window.abrirDecisaoFase = function (alunoId, fase) {
+      const a = store.alunos.find(x => x.id === alunoId);
+      if (!a || !docenteVeTurma(a.turma)) return;
+      const st = statusFase1(a);
+      const d = decisaoFase(a, fase);
+      document.getElementById("faseDecAluno").value = alunoId;
+      document.getElementById("faseDecFase").value = fase;
+      document.getElementById("faseDecTitulo").textContent = fase === "f1"
+        ? `Fase 1 → Fase 2: ${a.nome}` : `Fase 3 (prática): ${a.nome}`;
+      document.getElementById("faseDecLabelAprovar").textContent = fase === "f1" ? "Aprovar: pode participar como candidato(a) na Fase 2" : "Liberar para participar da Fase 3";
+      document.getElementById("faseDecLabelNao").textContent = fase === "f1" ? "Não aprovar: só atua como agência, não se candidata" : "Não liberar para a Fase 3";
+      document.getElementById("faseDecInfo").innerHTML = `
+        <p>${st.cvCampos ? "✅" : "❌"} Currículo completo • ${st.nCursos >= 1 ? "✅" : "❌"} Cursos cadastrados (${st.nCursos}) • ${st.feitas === st.total ? "✅" : "❌"} Trilhas ${st.feitas}/${st.total}</p>
+        <p class="font-bold ${st.cumpriu ? "text-emerald-700" : "text-rose-700"}">${st.cumpriu ? "Cumpriu todos os requisitos da Fase 1." : "Não cumpriu: " + esc(st.faltas.join("; "))}</p>`;
+      document.querySelectorAll('input[name="faseDecRadio"]').forEach(r => { r.checked = !!(d && d.decisao === r.value); });
+      document.getElementById("faseDecJust").value = d ? (d.justificativa || "") : "";
+      document.getElementById("faseDecJustObrig").textContent = fase === "f1"
+        ? (st.cumpriu ? "(obrigatória se você NÃO aprovar quem cumpriu tudo)" : "(obrigatória se você APROVAR quem não cumpriu — exceção)")
+        : "(opcional)";
+      document.getElementById("faseDecisaoModal").classList.remove("hidden");
+    };
+
+    window.salvarDecisaoFase = async function () {
+      const me = store.currentDocente;
+      const a = store.alunos.find(x => x.id === document.getElementById("faseDecAluno").value);
+      const fase = document.getElementById("faseDecFase").value;
+      if (!me || !a || !docenteVeTurma(a.turma)) return;
+      const radio = document.querySelector('input[name="faseDecRadio"]:checked');
+      if (!radio) { showMsgModal("Escolha a Decisão", "Marque <strong>Aprovar</strong> ou <strong>Não aprovar</strong>.", "alert-circle"); return; }
+      const dec = radio.value;
+      const just = document.getElementById("faseDecJust").value.trim();
+      const st = statusFase1(a);
+      if (fase === "f1") {
+        if (dec === "aprovado" && !st.cumpriu && just.length < 10) {
+          showMsgModal("Justifique a Exceção", "Este aluno <strong>não cumpriu</strong> todos os requisitos da Fase 1. Para aprová-lo mesmo assim, escreva a justificativa (mín. 10 caracteres): ela aparecerá no relatório.", "alert-circle");
+          return;
+        }
+        if (dec === "nao_aprovado" && st.cumpriu && just.length < 10) {
+          showMsgModal("Justifique a Decisão", "Este aluno <strong>cumpriu</strong> todos os requisitos. Para não aprová-lo, escreva a justificativa (mín. 10 caracteres).", "alert-circle");
+          return;
+        }
+      }
+      if (fase === "f3" && dec === "aprovado" && !aprovadoFase(a, "f1")) {
+        showMsgModal("Fase 1 Pendente", "Só é possível liberar para a Fase 3 quem foi aprovado na Fase 1.", "lock");
+        return;
+      }
+      const agora = new Date().toLocaleString("pt-BR");
+      const fases = { ...(a.fases || {}) };
+      fases[fase] = { decisao: dec, justificativa: just, por: me.nome, porEmail: me.email, em: agora, cumpriaNoMomento: st.cumpriu };
+      if (fase === "f1" && dec !== "aprovado") delete fases.f3;
+      a.fases = fases;
+      document.getElementById("faseDecisaoModal").classList.add("hidden");
+      await syncFullState();
+    };
+
+    window.limparDecisaoFase = async function () {
+      const a = store.alunos.find(x => x.id === document.getElementById("faseDecAluno").value);
+      const fase = document.getElementById("faseDecFase").value;
+      if (!a || !docenteVeTurma(a.turma)) return;
+      const fases = { ...(a.fases || {}) };
+      delete fases[fase];
+      if (fase === "f1") delete fases.f3;
+      a.fases = fases;
+      document.getElementById("faseDecisaoModal").classList.add("hidden");
+      await syncFullState();
+    };
+
+    window.cancelarLoteFase = function () { faseLoteConfirm = null; renderPainelFases(); };
+
+    window.aprovarLoteFase = async function (fase) {
+      const me = store.currentDocente;
+      const turma = turmaLiberacaoAtual();
+      if (!me || !turma) return;
+      const alvo = store.alunos.filter(a => normTurma(a.turma) === normTurma(turma) && (fase === "f1"
+        ? (statusFase1(a).cumpriu && !decisaoFase(a, "f1"))
+        : (aprovadoFase(a, "f1") && !decisaoFase(a, "f3"))));
+      if (!alvo.length) return;
+      if (faseLoteConfirm !== fase) { faseLoteConfirm = fase; renderPainelFases(); return; }
+      const agora = new Date().toLocaleString("pt-BR");
+      alvo.forEach(a => {
+        a.fases = { ...(a.fases || {}), [fase]: {
+          decisao: "aprovado",
+          justificativa: fase === "f1" ? "Cumpriu todos os requisitos da Fase 1 (aprovação em lote)" : "Aprovado na Fase 1 (liberação em lote para a Fase 3)",
+          por: me.nome, porEmail: me.email, em: agora, cumpriaNoMomento: statusFase1(a).cumpriu
+        } };
+      });
+      faseLoteConfirm = null;
+      await syncFullState();
+    };
+
+    // ----- Relatórios -----
+    function linhasRelatorioFases(turma) {
+      return store.alunos.filter(a => normTurma(a.turma) === normTurma(turma))
+        .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"))
+        .map(a => {
+          const st = statusFase1(a), d1 = decisaoFase(a, "f1"), d3 = decisaoFase(a, "f3");
+          const naFase3 = aprovadoFase(a, "f1") && aprovadoFase(a, "f3");
+          let motivo = "";
+          if (!naFase3) {
+            if (!aprovadoFase(a, "f1")) motivo = d1 && d1.decisao === "nao_aprovado"
+              ? `Não aprovado na Fase 1${d1.justificativa ? ": " + d1.justificativa : ""}${st.cumpriu ? "" : " (" + st.faltas.join("; ") + ")"}`
+              : (st.cumpriu ? "Cumpriu a Fase 1, aguardando decisão do professor" : "Não concluiu a Fase 1: " + st.faltas.join("; "));
+            else motivo = d3 && d3.decisao === "nao_aprovado" ? `Não liberado para a Fase 3${d3.justificativa ? ": " + d3.justificativa : ""}` : "Aguardando decisão para a Fase 3";
+          }
+          return { a, st, d1, d3, naFase3, motivo };
+        });
+    }
+
+    window.exportarFasesCSV = function () {
+      const turma = turmaLiberacaoAtual();
+      if (!turma) return;
+      const cab = ["Turma", "Aluno", "E-mail", "Curriculo_Completo", "Cursos_Cadastrados", "Trilhas_Concluidas", "Itens_Faltantes", "Ultimo_Acesso",
+        "Decisao_Fase1", "Justificativa_Fase1", "Responsavel_Fase1", "Data_Fase1", "Decisao_Fase3", "Justificativa_Fase3", "Responsavel_Fase3", "Data_Fase3",
+        "Candidato_Fase2", "Participa_Fase3", "Motivo_Nao_Participa"];
+      const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+      const dec = d => d ? (d.decisao === "aprovado" ? "Aprovado" : "Nao aprovado") : "Sem decisao";
+      const rows = linhasRelatorioFases(turma).map(({ a, st, d1, d3, naFase3, motivo }) => [
+        a.turma, a.nome, a.email, st.cvOk ? "Sim" : "Nao", st.nCursos, `${st.feitas}/${st.total}`, st.faltas.join(" | "), a.ultimoAcesso || a.termoData || "",
+        dec(d1), d1 ? d1.justificativa : "", d1 ? d1.por : "", d1 ? d1.em : "", dec(d3), d3 ? d3.justificativa : "", d3 ? d3.por : "", d3 ? d3.em : "",
+        aprovadoFase(a, "f1") ? "Sim" : "Nao", naFase3 ? "Sim" : "Nao", motivo
+      ].map(q).join(";"));
+      const csv = "\uFEFF" + [cab.join(";"), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `SENAI_Fases_${normTurma(turma).replace(/[^a-z0-9]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+
+    window.abrirRelatorioFases = function () {
+      const turma = turmaLiberacaoAtual();
+      const me = store.currentDocente;
+      if (!turma || !me) return;
+      const L = linhasRelatorioFases(turma);
+      const participam = L.filter(x => x.naFase3), fora = L.filter(x => !x.naFase3);
+      const dec = d => d ? (d.decisao === "aprovado" ? "Aprovado" : "Não aprovado") : "Sem decisão";
+      const linha = x => `<tr><td>${esc(x.a.nome)}</td><td>${x.st.cvOk ? "Completo" : x.st.cvCampos ? "Sem curso" : x.a.curriculo ? "Incompleto" : "Não fez"}</td><td>${x.st.nCursos}</td><td>${x.st.feitas}/${x.st.total}</td>
+        <td>${dec(x.d1)}${x.d1 && x.d1.justificativa ? `<br><small>${esc(x.d1.justificativa)}</small>` : ""}${x.d1 ? `<br><small>${esc(x.d1.por || "")} — ${esc(x.d1.em || "")}</small>` : ""}</td>
+        <td>${dec(x.d3)}${x.d3 && x.d3.justificativa ? `<br><small>${esc(x.d3.justificativa)}</small>` : ""}</td></tr>`;
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório das Fases — ${esc(turma)}</title>
+        <style>body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:24px}h1{font-size:18px;color:#003366;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;color:#003366}
+        table{border-collapse:collapse;width:100%;margin-bottom:10px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#e8eef6}small{color:#444}
+        .box{border:1px solid #999;padding:8px;margin:8px 0;background:#f7f7f7}.no{color:#a00}</style></head><body>
+        <h1>Relatório de Participação por Fases — Turma ${esc(turma)}</h1>
+        <p>Emitido em ${esc(new Date().toLocaleString("pt-BR"))} • Professor responsável pelas decisões: <strong>${esc(me.nome)}</strong></p>
+        <div class="box"><strong>Critérios da Fase 1 (individual):</strong> currículo completo (objetivo, instituição de ensino, habilidades e projetos), pelo menos 1 curso complementar cadastrado e conclusão das ${TRILHAS_ESTUDO.length} trilhas obrigatórias. A decisão de participação nas fases seguintes é do professor, que registra justificativa quando difere dos critérios.<br>
+        <strong>Resumo:</strong> ${L.length} aluno(s) • ${L.filter(x => x.st.cumpriu).length} cumpriram a Fase 1 • ${L.filter(x => aprovadoFase(x.a, "f1")).length} aprovados para candidatura (Fase 2) • ${participam.length} liberados para a Fase 3.</div>
+        <h2>Participam da Fase 3 (${participam.length})</h2>
+        <table><tr><th>Aluno</th><th>Currículo</th><th>Cursos</th><th>Trilhas</th><th>Decisão Fase 1</th><th>Decisão Fase 3</th></tr>${participam.map(linha).join("") || '<tr><td colspan="6">Nenhum.</td></tr>'}</table>
+        <h2 class="no">Não participam da Fase 3 (${fora.length}) — com o motivo</h2>
+        <table><tr><th>Aluno</th><th>Currículo</th><th>Cursos</th><th>Trilhas</th><th>Motivo</th></tr>${fora.map(x => `<tr><td>${esc(x.a.nome)}</td><td>${x.st.cvOk ? "Completo" : x.st.cvCampos ? "Sem curso" : x.a.curriculo ? "Incompleto" : "Não fez"}</td><td>${x.st.nCursos}</td><td>${x.st.feitas}/${x.st.total}</td><td>${esc(x.motivo)}</td></tr>`).join("") || '<tr><td colspan="5">Nenhum.</td></tr>'}</table>
+        </body></html>`;
+      let w = null;
+      try { w = window.open("", "_blank"); } catch (_) {}
+      if (!w) {
+        showMsgModal("Janela Bloqueada", "O navegador bloqueou a janela do relatório. Libere os pop-ups deste site ou use a <strong>planilha CSV</strong>.", "alert-circle");
+        return;
+      }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 400);
+    };
+
+    // ===================================================================
     // DINÂMICAS PRÓPRIAS DA AGÊNCIA (mesmos itens das dinâmicas sugeridas)
     // ===================================================================
     let dinConfirmDel = null;
@@ -4999,7 +5432,7 @@
                       <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <strong class="text-sm text-slate-900">${esc(c.alunoNome)}</strong>
+                            <strong class="text-sm text-slate-900">${esc(c.alunoNome)}${badgeFase3(c.alunoId)}</strong>
                             <span class="text-slate-500"> • ${esc(c.alunoTurma)}</span>
                             <div class="text-[11px] text-slate-600 mt-1 flex flex-wrap items-center gap-2">
                               ${emailCand ? `<a href="mailto:${esc(emailCand)}?subject=${encodeURIComponent(`Processo Seletivo: ${v.titulo} - ${ag.nome}`)}" class="px-2 py-0.5 rounded bg-blue-50 text-[#004785] font-bold hover:bg-blue-100">E-mail: ${esc(emailCand)}</a>` : ""}
@@ -6901,6 +7334,7 @@
       document.getElementById("docenteScopeInfo").innerHTML = permitidas.length === 0
         ? `<span class="text-amber-800 font-bold">Você ainda não tem turma. Clique em “Turmas, Professores &amp; Sistema”, crie a sua e passe o nome aos alunos.</span>`
         : `Perfil: <strong>${adminLogado ? "Administrador" : "Professor"}</strong> • ${permitidas.length} turma(s)`;
+      renderPainelFases();
 
       // Lista de Docentes Ativos
       document.getElementById("docentesCountBadge").textContent = `${store.docentes.length} docente(s)`;

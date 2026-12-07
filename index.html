@@ -1520,6 +1520,10 @@
         <label class="block font-bold text-slate-700 mb-1">Justificativa <span id="faseDecJustObrig" class="font-normal text-slate-500">(opcional)</span></label>
         <textarea id="faseDecJust" rows="3" maxlength="400" placeholder="Registre o motivo da decisão. Ela aparece no relatório para a pedagogia." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
       </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Recado para o aluno <span class="font-normal text-slate-500">(opcional — ele lê no comunicado ao entrar no sistema)</span></label>
+        <textarea id="faseDecMsg" rows="2" maxlength="250" placeholder="Ex: Conclua as trilhas 4, 5 e 6 até sexta e fale comigo." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+      </div>
       <div class="flex flex-wrap justify-between gap-2">
         <button onclick="limparDecisaoFase()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Remover decisão</button>
         <div class="flex gap-2">
@@ -2947,6 +2951,8 @@
         connecting = false;
         firstAttemptDone = true;
         renderSyncBanner();
+        const alLog = store.loggedAlunoId ? store.alunos.find(a => a.id === store.loggedAlunoId) : null;
+        if (alLog) renderAlunoFaseBanner(alLog);
       }
     }
 
@@ -3452,6 +3458,7 @@
     };
 
     window.logoutAluno = function () {
+      try { if (store.loggedAlunoId) sessionStorage.removeItem("comunicado_fases_" + store.loggedAlunoId); } catch (_) {}
       store.loggedAlunoId = null;
       localStorage.removeItem(SESSION_ALUNO_KEY);
       alunoLimparSelecao(true);
@@ -4749,7 +4756,8 @@
     // O sistema calcula os requisitos; a DECISÃO de quem avança é sempre do professor.
     // ===================================================================
     function faseKey(turma) { return "fases::" + normTurma(turma); }
-    function controleFasesAtivo(turma) { return !!(store.config && store.config[faseKey(turma)]); }
+    // Ligado por padrão: só fica desligado se o professor desligar explicitamente a turma
+    function controleFasesAtivo(turma) { return !(store.config && store.config[faseKey(turma)] === false); }
 
     function statusFase1(a) {
       const cv = a.curriculo;
@@ -4786,6 +4794,37 @@
         : ` <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">⛔ Fora da Fase 3</span>`;
     }
 
+    function comunicadoFases(aluno) {
+      if (!controleFasesAtivo(aluno.turma)) return null;
+      const st = statusFase1(aluno), d1 = decisaoFase(aluno, "f1"), d3 = decisaoFase(aluno, "f3");
+      let corpo = "", curto = "";
+      if (!aprovadoFase(aluno, "f1")) {
+        if (d1 && d1.decisao === "nao_aprovado") {
+          corpo = `O professor <strong>não liberou</strong> sua participação como candidato(a) na Fase 2.`;
+          curto = "Você não foi liberado(a) para se candidatar na Fase 2.";
+        } else if (st.cumpriu) {
+          corpo = `Você <strong>cumpriu</strong> os requisitos da Fase 1. Agora aguarde a <strong>decisão do professor</strong> para poder participar como candidato(a).`;
+          curto = "Você cumpriu a Fase 1 e aguarda a decisão do professor.";
+        } else {
+          corpo = `Você ainda <strong>não concluiu a Fase 1</strong> (currículo completo, cursos cadastrados e as ${st.total} trilhas obrigatórias).<br>Falta: <strong>${esc(st.faltas.join("; "))}</strong>.`;
+          curto = `Você ainda não concluiu a Fase 1. Falta: ${esc(st.faltas.join("; "))}.`;
+        }
+        corpo += `<br><br>Por enquanto:<br>✅ você <strong>pode atuar como agência</strong>;<br>⛔ você <strong>não pode se candidatar a vagas</strong> nem participar como candidato(a) das entrevistas;<br>⛔ você <strong>não participa da Fase 3</strong> (dinâmicas na prática com a pedagogia).<br><br>Conclua a Fase 1 e converse com seu professor para ser liberado(a).`;
+      } else if (d3 && d3.decisao === "nao_aprovado") {
+        corpo = `Você foi aprovado(a) na Fase 1, mas <strong>não foi liberado(a) para a Fase 3</strong> (prática com a pedagogia).`;
+        curto = "Você não foi liberado(a) para a Fase 3.";
+      } else {
+        return null;
+      }
+      const rec = !aprovadoFase(aluno, "f1") ? d1 : d3;
+      const recado = rec && rec.mensagemAluno ? rec.mensagemAluno : "";
+      return {
+        sig: [d1 ? d1.decisao : "", d3 ? d3.decisao : "", st.faltas.join(","), recado].join("|"),
+        html: corpo + (recado ? `<br><br><strong>Recado do professor:</strong> ${esc(recado)}` : ""),
+        curto: curto + (recado ? ` Recado do professor: ${esc(recado)}` : "")
+      };
+    }
+
     function renderAlunoFaseBanner(aluno) {
       const el = document.getElementById("alunoFaseBanner");
       if (!el) return;
@@ -4800,9 +4839,11 @@
         : d3 ? (d3.decisao === "aprovado" ? "✅ Liberado(a) para a Fase 3" : "⛔ Não liberado(a) para a Fase 3")
         : "⏳ Aguardando decisão do professor";
       const check = (ok, txt) => `<li>${ok ? "✅" : "⬜"} ${txt}</li>`;
+      const com = comunicadoFases(aluno);
       el.innerHTML = `
         <div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-4 space-y-3 text-xs">
           <p class="font-extrabold text-[#003366] text-sm">🚦 Minha jornada nas fases</p>
+          ${com ? `<div class="p-3 rounded-xl bg-rose-100 border-2 border-rose-400 text-rose-950 font-semibold">📢 <strong>Comunicado:</strong> ${com.curto}</div>` : ""}
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
               <p class="font-extrabold text-slate-900">Fase 1 — Individual</p>
@@ -4826,6 +4867,16 @@
           ${st.cumpriu ? "" : `<p class="text-amber-900 font-semibold">Para participar como candidato(a), falta: ${esc(st.faltas.join("; "))}.</p>`}
         </div>`;
       el.classList.remove("hidden");
+
+      // Janela de comunicado: aparece ao entrar no sistema (uma vez por sessão e a cada mudança de situação)
+      const chave = "comunicado_fases_" + aluno.id;
+      let jaMostrado = null;
+      try { jaMostrado = sessionStorage.getItem(chave); } catch (_) {}
+      if (com && store.activeMainTab === "aluno" && firstAttemptDone && jaMostrado !== com.sig) {
+        try { sessionStorage.setItem(chave, com.sig); } catch (_) {}
+        showMsgModal("📢 Comunicado do Professor", com.html, "megaphone");
+      }
+      if (!com) { try { sessionStorage.removeItem(chave); } catch (_) {} }
     }
 
     // ----- Painel do professor -----
@@ -4905,7 +4956,7 @@
               <p class="text-slate-600">O sistema mostra quem cumpriu cada requisito. <strong>Quem avança é decisão sua</strong> (você pode ser mais flexível ou mais rígido, e a justificativa vai para o relatório).</p>
             </div>
             <button onclick="toggleControleFases()" class="px-3.5 py-2 rounded-xl ${ativo ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-500 hover:bg-slate-600"} text-white font-bold cursor-pointer">
-              ${ativo ? "🔒 Controle de fases LIGADO — só aprovados se candidatam" : "🔓 Controle de fases DESLIGADO — ninguém é bloqueado (clique para ligar)"}
+              ${ativo ? "🔒 Controle de fases LIGADO — só aprovados se candidatam (clique para desligar)" : "🔓 Controle de fases DESLIGADO — ninguém é bloqueado (clique para ligar)"}
             </button>
           </div>
 
@@ -4980,6 +5031,7 @@
         <p class="font-bold ${st.cumpriu ? "text-emerald-700" : "text-rose-700"}">${st.cumpriu ? "Cumpriu todos os requisitos da Fase 1." : "Não cumpriu: " + esc(st.faltas.join("; "))}</p>`;
       document.querySelectorAll('input[name="faseDecRadio"]').forEach(r => { r.checked = !!(d && d.decisao === r.value); });
       document.getElementById("faseDecJust").value = d ? (d.justificativa || "") : "";
+      document.getElementById("faseDecMsg").value = d ? (d.mensagemAluno || "") : "";
       document.getElementById("faseDecJustObrig").textContent = fase === "f1"
         ? (st.cumpriu ? "(obrigatória se você NÃO aprovar quem cumpriu tudo)" : "(obrigatória se você APROVAR quem não cumpriu — exceção)")
         : "(opcional)";
@@ -5012,7 +5064,7 @@
       }
       const agora = new Date().toLocaleString("pt-BR");
       const fases = { ...(a.fases || {}) };
-      fases[fase] = { decisao: dec, justificativa: just, por: me.nome, porEmail: me.email, em: agora, cumpriaNoMomento: st.cumpriu };
+      fases[fase] = { decisao: dec, justificativa: just, mensagemAluno: document.getElementById("faseDecMsg").value.trim(), por: me.nome, porEmail: me.email, em: agora, cumpriaNoMomento: st.cumpriu };
       if (fase === "f1" && dec !== "aprovado") delete fases.f3;
       a.fases = fases;
       document.getElementById("faseDecisaoModal").classList.add("hidden");
@@ -5399,13 +5451,16 @@
       }
 
       container.innerHTML = minhasVagas.map(v => {
-        const inscritos = store.candidaturas.filter(c => c.vagaId === v.id);
+        const inscritosTodos = store.candidaturas.filter(c => c.vagaId === v.id);
+        const inscritos = inscritosTodos.filter(c => { const alC = store.alunos.find(x => x.id === c.alunoId); return !alC || alunoPodeCandidatar(alC); });
+        const ocultos = inscritosTodos.length - inscritos.length;
         return `
           <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
               <div>
                 <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">${esc(v.titulo)}</h4>
                 <p class="text-xs text-slate-500">${esc(v.empresa)} • ${esc(v.tipoContrato)} • Dinâmica: <strong>${esc(v.metodologia || "-")}</strong></p>
+                ${ocultos ? `<p class="text-[11px] text-rose-700 font-bold mt-1">⛔ ${ocultos} candidatura(s) oculta(s): aluno(s) ainda não liberado(s) na Fase 1.</p>` : ""}
                 ${v.metodologiaDetalhe ? `<p class="text-[11px] text-teal-800 mt-1"><strong>Roteiro (${esc(v.metodologiaDetalhe.categoria)}):</strong> ${esc(v.metodologiaDetalhe.roteiro)}</p>` : ""}
               </div>
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${v.status === "Aberta" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${esc(v.status)}</span>
@@ -5845,6 +5900,19 @@
             <button onclick="adminSalvarRenomear('${t.id}')" class="${BTN} bg-emerald-600 text-white">Salvar nome</button>
             <button onclick="adminEdit(null)" class="${BTN} bg-slate-100">Cancelar</button></div>`;
         }
+        if (ed === "merge") {
+          const outras = turmasRegistradas().filter(x => x.id !== t.id);
+          const sug = outras.find(x => chaveFrouxa(x.nome) === chaveFrouxa(t.nome));
+          extra = `<div class="mt-2 p-3 rounded-lg bg-amber-50 border border-amber-300 space-y-2">
+            <p class="font-bold text-amber-900">Unir esta turma a outra (move os ${nAl} aluno(s), equipes e registros, e remove esta turma da lista):</p>
+            <div class="flex flex-wrap gap-2">
+              <select id="adm_merge_${t.id}" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+                ${outras.map(x => `<option value="${x.id}" ${sug && sug.id === x.id ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}
+              </select>
+              <button onclick="adminUnirTurma('${t.id}')" class="${BTN} bg-amber-600 text-white">Unir turmas</button>
+              <button onclick="adminEdit(null)" class="${BTN} bg-slate-100">Cancelar</button>
+            </div></div>`;
+        }
         if (ed === "profs") {
           extra = `<div class="mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
             <p class="font-bold text-slate-700">Professores desta turma:</p>
@@ -5866,6 +5934,7 @@
               <div class="flex flex-wrap gap-1.5">
                 <button onclick="adminEdit('rename','${t.id}')" class="${BTN} bg-blue-600 text-white">Renomear</button>
                 ${admin ? `<button onclick="adminEdit('profs','${t.id}')" class="${BTN} bg-indigo-600 text-white">Professores</button>` : ""}
+                ${admin && turmasRegistradas().length > 1 ? `<button onclick="adminEdit('merge','${t.id}')" class="${BTN} bg-amber-600 text-white">Unir a outra turma</button>` : ""}
                 ${vazia
                   ? (adminUI.confirmDel === t.id
                       ? `<button onclick="adminExcluirTurma('${t.id}')" class="${BTN} bg-rose-700 text-white">Confirmar exclusão</button>`
@@ -5898,9 +5967,60 @@
             </div>
           </div>
           ${detectHtml}
+          ${admin && alunosComGrafiaDiferente().length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-amber-900">${alunosComGrafiaDiferente().length} aluno(s) com a turma escrita diferente do nome oficial (maiúsculas/minúsculas ou espaços).</span>
+            <button onclick="adminPadronizarCaixa()" class="${BTN} bg-amber-600 text-white">Padronizar automaticamente</button></div>` : ""}
+          ${admin ? `<p class="text-[11px] text-slate-500">Turmas com nomes parecidos (ex.: “Turma A” e “turma-a”)? Use <strong>Unir a outra turma</strong> na turma errada: os alunos vão para a turma certa de uma vez.</p>` : ""}
           <div class="space-y-2">${linhas}</div>
         </div>`;
     }
+
+    function chaveFrouxa(t) { return normNome(t).replace(/[^a-z0-9]/g, ""); }
+
+    function moverAlunosParaTurma(origemNome, destinoNome) {
+      const kO = normTurma(origemNome);
+      const ids = new Set();
+      store.alunos.forEach(a => { if (normTurma(a.turma) === kO) { a.turma = destinoNome; ids.add(a.id); } });
+      store.candidaturas.forEach(c => { if (ids.has(c.alunoId) || normTurma(c.alunoTurma) === kO) c.alunoTurma = destinoNome; });
+      store.ocorrencias.forEach(o => { if (ids.has(o.alunoId) || normTurma(o.alunoTurma) === kO) o.alunoTurma = destinoNome; });
+      store.agencias.forEach(ag => { if (ag.turma && normTurma(ag.turma) === kO) ag.turma = destinoNome; });
+      return ids.size;
+    }
+
+    function alunosComGrafiaDiferente() {
+      return store.alunos.filter(a => {
+        const can = turmaCanonica(a.turma);
+        return can && can !== a.turma;
+      });
+    }
+
+    window.adminPadronizarCaixa = async function () {
+      if (!isAdmin(store.currentDocente)) return;
+      let n = 0;
+      store.alunos.forEach(a => { const can = turmaCanonica(a.turma); if (can && can !== a.turma) { a.turma = can; n++; } });
+      store.candidaturas.forEach(c => { const can = turmaCanonica(c.alunoTurma); if (can && can !== c.alunoTurma) c.alunoTurma = can; });
+      store.ocorrencias.forEach(o => { const can = turmaCanonica(o.alunoTurma); if (can && can !== o.alunoTurma) o.alunoTurma = can; });
+      store.agencias.forEach(ag => { const can = ag.turma ? turmaCanonica(ag.turma) : null; if (can && can !== ag.turma) ag.turma = can; });
+      await syncFullState(() => {});
+      renderAdminModal();
+      showMsgModal("Turmas Padronizadas", `${n} aluno(s) tiveram a turma ajustada para o nome oficial (maiúsculas, minúsculas e espaços).`, "check-circle-2");
+    };
+
+    window.adminUnirTurma = async function (id) {
+      const origem = store.turmas.find(x => x.id === id);
+      if (!origem || !isAdmin(store.currentDocente)) return;
+      const destId = (document.getElementById("adm_merge_" + id) || {}).value;
+      const destino = store.turmas.find(x => x.id === destId);
+      if (!destino || destino.id === origem.id) { showMsgModal("Escolha a Turma", "Escolha a turma de destino.", "alert-circle"); return; }
+      const n = moverAlunosParaTurma(origem.nome, destino.nome);
+      destino.professores = Array.from(new Set([...(destino.professores || []), ...(origem.professores || [])]));
+      store.turmas = store.turmas.filter(x => x.id !== origem.id);
+      if (normTurma(store.docenteTurmaSel) === normTurma(origem.nome)) store.docenteTurmaSel = destino.nome;
+      adminUI.editing = null;
+      await syncFullState(() => {});
+      renderAdminModal();
+      showMsgModal("Turmas Unidas", `${n} aluno(s) de <strong>${esc(origem.nome)}</strong> foram movidos para <strong>${esc(destino.nome)}</strong>, e a turma antiga foi removida da lista.`, "check-circle-2");
+    };
 
     window.adminConfirmarDel = function (id) { adminUI.confirmDel = id; renderAdminModal(); };
 

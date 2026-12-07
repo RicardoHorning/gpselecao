@@ -1092,7 +1092,7 @@
             </div>
             <div class="sm:col-span-12">
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Buscar Aprendiz (Nome ou E-mail)</label>
-              <input type="text" id="docenteSearchAluno" oninput="renderDocentePortal()"
+              <input type="search" id="docenteSearchAluno" name="busca-aprendiz-painel" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" oninput="renderDocentePortal()"
                 placeholder="Digite o nome ou e-mail do aluno..."
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
             </div>
@@ -5814,6 +5814,8 @@
       try { localStorage.setItem(SESSION_DOCENTE_KEY, JSON.stringify({ id: entry.id, email: entry.email })); } catch (_) {}
       document.getElementById("docenteSenhaInput").value = "";
       if (document.getElementById("docenteCodigoInput")) document.getElementById("docenteCodigoInput").value = "";
+      const buscaAl = document.getElementById("docenteSearchAluno");
+      if (buscaAl) buscaAl.value = "";
       ensureTurmasRegistry();
       await syncFullState();
       renderDocentePortal();

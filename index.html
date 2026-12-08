@@ -1069,7 +1069,7 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Qtd. de Agências</label>
               <input type="number" id="genAgQtd" min="1" max="15" value="4"
@@ -1079,6 +1079,12 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">Máx. Membros / Equipe</label>
               <input type="number" id="genAgMaxMembros" min="1" max="15" value="4"
                 class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Turma de destino</label>
+              <select id="genAgTurma" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                <option value="">Usar turma ativa</option>
+              </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Nome Específico (Opcional)</label>
@@ -1722,6 +1728,161 @@
     const SESSION_AGENCIA_KEY = "senai_sim_agencia_session_2026";
     const SESSION_DOCENTE_KEY = "senai_sim_docente_session_2026";
     const PENDING_KEY = "senai_simulador_rh_pendentes_2026";
+
+    // Controle de sessão exclusiva do aluno (lease com renovação periódica).
+    // O bloqueio é registrado no documento principal do Firestore para evitar
+    // depender de uma nova coleção com regras ainda não verificadas.
+    const STUDENT_LOCK_TTL_MS = 90000;
+    const STUDENT_LOCK_HEARTBEAT_MS = 25000;
+    const STUDENT_TAB_SESSION_KEY = "senai_sim_aluno_tab_session_2026";
+    let studentLockHeartbeat = null;
+    let studentLockSessionId = "";
+    let studentLockConflictAtStartup = false;
+
+    function getStudentTabSessionId() {
+      try {
+        let id = sessionStorage.getItem(STUDENT_TAB_SESSION_KEY);
+        if (!id) {
+          id = (globalThis.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : "tab-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+          sessionStorage.setItem(STUDENT_TAB_SESSION_KEY, id);
+        }
+        studentLockSessionId = id;
+        return id;
+      } catch (_) {
+        if (!studentLockSessionId) {
+          studentLockSessionId = "tab-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+        }
+        return studentLockSessionId;
+      }
+    }
+
+    function studentLockFieldKey(studentId) {
+      const encoded = btoa(unescape(encodeURIComponent(String(studentId || ""))))
+        .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+      return "a_" + encoded;
+    }
+
+    function stopStudentLockHeartbeat() {
+      if (studentLockHeartbeat) clearInterval(studentLockHeartbeat);
+      studentLockHeartbeat = null;
+    }
+
+    async function acquireStudentExclusiveSession(studentId) {
+      if (!studentId || !isFirebaseOnline || !db || !auth || !auth.currentUser) {
+        return { ok: false, reason: "offline" };
+      }
+      const tabSession = getStudentTabSessionId();
+      const uid = auth.currentUser.uid;
+      const ref = doc(db, FIREBASE_COLLECTION, FIREBASE_DOC_ID);
+      const field = "sessoesAtivas." + studentLockFieldKey(studentId);
+
+      try {
+        const ok = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error("Documento principal indisponível.");
+          const data = snap.data() || {};
+          const lock = (data.sessoesAtivas || {})[studentLockFieldKey(studentId)];
+          const lockFresh = lock && lock.status === "active" &&
+            Number(lock.lastSeenAt || 0) > Date.now() - STUDENT_LOCK_TTL_MS;
+
+          if (lockFresh && lock.sessionId !== tabSession) return false;
+
+          tx.update(ref, {
+            [field]: {
+              alunoId: String(studentId),
+              sessionId: tabSession,
+              uid,
+              lastSeenAt: Date.now(),
+              status: "active"
+            }
+          });
+          return true;
+        });
+        return { ok, reason: ok ? "" : "already-active" };
+      } catch (err) {
+        console.warn("Não foi possível reservar a sessão exclusiva do aluno:", err);
+        return { ok: false, reason: "firebase-error", error: err };
+      }
+    }
+
+    async function refreshStudentExclusiveSession(studentId) {
+      if (!studentId || !isFirebaseOnline || !db || !auth || !auth.currentUser) return false;
+      const tabSession = getStudentTabSessionId();
+      const uid = auth.currentUser.uid;
+      const ref = doc(db, FIREBASE_COLLECTION, FIREBASE_DOC_ID);
+      const key = studentLockFieldKey(studentId);
+      const field = "sessoesAtivas." + key;
+
+      return runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return false;
+        const lock = ((snap.data() || {}).sessoesAtivas || {})[key];
+        if (!lock || lock.status !== "active" ||
+            lock.sessionId !== tabSession || lock.uid !== uid) return false;
+        tx.update(ref, {
+          [field]: { ...lock, lastSeenAt: Date.now(), status: "active" }
+        });
+        return true;
+      });
+    }
+
+    function startStudentLockHeartbeat(studentId) {
+      stopStudentLockHeartbeat();
+      studentLockHeartbeat = setInterval(async () => {
+        if (store.loggedAlunoId !== studentId) {
+          stopStudentLockHeartbeat();
+          return;
+        }
+        try {
+          const stillOwner = await refreshStudentExclusiveSession(studentId);
+          if (stillOwner) return;
+
+          stopStudentLockHeartbeat();
+          store.loggedAlunoId = null;
+          localStorage.removeItem(SESSION_ALUNO_KEY);
+          alunoLimparSelecao(true);
+          document.getElementById("alunoDashboard")?.classList.add("hidden");
+          document.getElementById("alunoLoginCard")?.classList.remove("hidden");
+          showMsgModal(
+            "Sessão não confirmada",
+            "O sistema não conseguiu confirmar que esta sessão continua sendo a sessão ativa. Por segurança, o acesso foi encerrado. Entre novamente quando estiver conectado.",
+            "shield-alert"
+          );
+        } catch (err) {
+          // Falhas transitórias de rede não derrubam imediatamente a sessão ativa.
+          console.warn("Falha temporária ao renovar sessão do aluno:", err);
+        }
+      }, STUDENT_LOCK_HEARTBEAT_MS);
+    }
+
+    async function releaseStudentExclusiveSession(studentId) {
+      if (!studentId || !isFirebaseOnline || !db || !auth || !auth.currentUser) return;
+      const tabSession = getStudentTabSessionId();
+      const uid = auth.currentUser.uid;
+      const ref = doc(db, FIREBASE_COLLECTION, FIREBASE_DOC_ID);
+      const key = studentLockFieldKey(studentId);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const lock = ((snap.data() || {}).sessoesAtivas || {})[key];
+          if (!lock || lock.sessionId !== tabSession || lock.uid !== uid) return;
+          tx.update(ref, {
+            ["sessoesAtivas." + key]: {
+              alunoId: String(studentId),
+              sessionId: "",
+              uid,
+              lastSeenAt: 0,
+              status: "released"
+            }
+          });
+        });
+      } catch (err) {
+        console.warn("Liberação da sessão será concluída pela expiração automática:", err);
+      }
+    }
 
     let app = null;
     let auth = null;
@@ -2909,6 +3070,9 @@
         e.returnValue = "Há alterações ainda não enviadas ao servidor.";
       }
     });
+    window.addEventListener("pagehide", () => {
+      if (store.loggedAlunoId) releaseStudentExclusiveSession(store.loggedAlunoId);
+    });
 
     async function initFirebaseBackground() {
       if (connecting) return;
@@ -2954,7 +3118,26 @@
             applyRemoteData(initialSnap.data());
             persistToLocalStorage();
             syncDraftCurriculumFromStore();
+            if (store.loggedAlunoId) {
+              const restoredId = store.loggedAlunoId;
+              const restoreLock = await acquireStudentExclusiveSession(restoredId);
+              if (restoreLock.ok) {
+                startStudentLockHeartbeat(restoredId);
+              } else {
+                store.loggedAlunoId = null;
+                localStorage.removeItem(SESSION_ALUNO_KEY);
+                studentLockConflictAtStartup = restoreLock.reason === "already-active";
+              }
+            }
             renderAllViews();
+            if (studentLockConflictAtStartup) {
+              setTimeout(() => showMsgModal(
+                "Aluno já conectado",
+                "Este cadastro já está ativo em outro computador ou navegador. Este segundo acesso foi bloqueado.",
+                "shield-alert"
+              ), 300);
+              studentLockConflictAtStartup = false;
+            }
           } finally {
             isApplyingRemoteSnapshot = false;
           }
@@ -3458,8 +3641,21 @@
           showMsgModal("Senha Incorreta", "A senha informada não confere com este cadastro.", "lock");
           return;
         }
+        const lockResult = await acquireStudentExclusiveSession(existing.id);
+        if (!lockResult.ok) {
+          const message = lockResult.reason === "already-active"
+            ? "Este cadastro já está conectado em outro computador ou navegador. O segundo acesso foi bloqueado para preservar a identidade e as atividades do aluno."
+            : "Não foi possível confirmar a sessão exclusiva no Firebase. Verifique a conexão e tente novamente. O sistema não liberou um acesso sem validação.";
+          showMsgModal(
+            lockResult.reason === "already-active" ? "Aluno já conectado" : "Não foi possível entrar",
+            message,
+            "shield-alert"
+          );
+          return;
+        }
         store.loggedAlunoId = existing.id;
         localStorage.setItem(SESSION_ALUNO_KEY, existing.id);
+        startStudentLockHeartbeat(existing.id);
         existing.ultimoAcesso = new Date().toLocaleString("pt-BR");
         await syncFullState(() => {});
       } else {
@@ -3483,6 +3679,15 @@
           alunoNomeSugerir();
           return;
         }
+        const lockResult = await acquireStudentExclusiveSession(alunoDocId);
+        if (!lockResult.ok) {
+          showMsgModal(
+            "Não foi possível criar o acesso",
+            "O cadastro precisa ser validado no Firebase para impedir acessos duplicados. Verifique a conexão antes de continuar.",
+            "shield-alert"
+          );
+          return;
+        }
         store.alunos.push({
           id: alunoDocId,
           nome,
@@ -3502,6 +3707,7 @@
         });
         store.loggedAlunoId = alunoDocId;
         localStorage.setItem(SESSION_ALUNO_KEY, alunoDocId);
+        startStudentLockHeartbeat(alunoDocId);
         await syncFullState();
       }
 
@@ -3513,6 +3719,9 @@
     };
 
     window.logoutAluno = function () {
+      const alunoSaindoId = store.loggedAlunoId;
+      stopStudentLockHeartbeat();
+      if (alunoSaindoId) releaseStudentExclusiveSession(alunoSaindoId);
       try { if (store.loggedAlunoId) sessionStorage.removeItem("comunicado_fases_" + store.loggedAlunoId); } catch (_) {}
       store.loggedAlunoId = null;
       localStorage.removeItem(SESSION_ALUNO_KEY);
@@ -6172,7 +6381,7 @@
       if (!d) { document.getElementById("adminModal").classList.add("hidden"); return; }
       const admin = isAdmin(d);
       const tabs = [["turmas", "Turmas"]];
-      if (admin) { tabs.push(["professores", "Professores"]); tabs.push(["vagas", "Vagas"]); tabs.push(["sistema", "Sistema & Backup"]); }
+      if (admin) { tabs.push(["professores", "Professores"]); tabs.push(["agencias", "Agências"]); tabs.push(["vagas", "Vagas"]); tabs.push(["sistema", "Sistema & Backup"]); }
       tabs.push(["conta", "Minha conta"]);
       if (!tabs.some(t => t[0] === adminUI.tab)) adminUI.tab = "turmas";
       document.getElementById("adminTabs").innerHTML = tabs.map(([id, label]) =>
@@ -6181,6 +6390,7 @@
       const body = document.getElementById("adminBody");
       if (adminUI.tab === "turmas") body.innerHTML = adminTurmasHtml(admin);
       else if (adminUI.tab === "professores" && admin) body.innerHTML = adminProfessoresHtml();
+      else if (adminUI.tab === "agencias" && admin) body.innerHTML = adminAgenciasAdminHtml();
       else if (adminUI.tab === "vagas" && admin) body.innerHTML = adminVagasHtml();
       else if (adminUI.tab === "sistema" && admin) body.innerHTML = adminSistemaHtml();
       else body.innerHTML = adminContaHtml();
@@ -6188,7 +6398,63 @@
 
     const BTN = "px-3 py-1.5 rounded-lg font-bold cursor-pointer";
 
-    // Gestão administrativa de vagas: exclusão lógica para preservar candidaturas e avaliações.
+    // Gestão administrativa centralizada de agências: permite atribuir/alterar turma sem recriar equipes.
+    function adminAgenciasAdminHtml() {
+      const turmas = turmasRegistradas().map(t => t.nome);
+      const lista = [...store.agencias].sort((a,b) => String(a.nome||"").localeCompare(String(b.nome||"")));
+      const cards = lista.map(ag => {
+        const turmaAtual = agenciaTurma(ag);
+        const membros = Array.isArray(ag.membros) ? ag.membros : [];
+        const vagasAg = store.vagas.filter(v => v.agenciaId === ag.id).length;
+        const inscricoes = store.candidaturas.filter(c => c.agenciaId === ag.id).length;
+        const opts = `<option value="">— Sem turma —</option>` + turmas.map(t =>
+          `<option value="${esc(t)}" ${normTurma(t)===normTurma(turmaAtual)?"selected":""}>${esc(t)}</option>`).join("");
+        return `<article class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+          <div class="flex flex-wrap justify-between gap-2">
+            <div><strong class="text-sm text-[#003366]">${esc(ag.nome||"Agência sem nome")}</strong>
+              <p class="text-[11px] text-slate-500">${membros.length} integrante(s) • ${vagasAg} vaga(s) • ${inscricoes} candidatura(s)</p></div>
+            <span class="text-xs font-bold ${turmaAtual?"text-emerald-700":"text-rose-700"}">${esc(turmaAtual||"SEM TURMA")}</span>
+          </div>
+          <div class="flex flex-wrap items-end gap-2">
+            <label class="flex-1 min-w-[180px] text-xs font-bold text-slate-600">Vincular agência à turma
+              <select id="adm_ag_turma_${esc(ag.id)}" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">${opts}</select>
+            </label>
+            <button onclick="adminAtribuirTurmaAgencia('${esc(ag.id)}')" class="${BTN} bg-blue-600 text-white">Salvar turma</button>
+            <button onclick="openTeamDossier('${esc(ag.id)}')" class="${BTN} bg-slate-700 text-white">Relatório A4</button>
+          </div>
+        </article>`;
+      }).join("");
+      return `<div class="space-y-3">
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+          <h4 class="font-extrabold text-indigo-900">Vincular agências existentes às turmas</h4>
+          <p class="text-xs text-indigo-800 mt-1">Selecione a turma de cada agência já criada. As vagas dessa agência acompanharão a turma selecionada. Candidaturas e avaliações serão preservadas.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-sm text-[#003366]">${lista.length} agência(s) cadastrada(s)</strong>
+          <button onclick="renderAdminModal()" class="${BTN} bg-slate-700 text-white">Atualizar lista</button></div>
+        <div class="space-y-2">${cards || `<p class="p-4 text-center text-slate-500 border rounded-xl">Nenhuma agência cadastrada.</p>`}</div>
+      </div>`;
+    }
+
+    window.adminAtribuirTurmaAgencia = async function(id) {
+      if (!isAdmin(store.currentDocente)) return;
+      const ag = store.agencias.find(x => x.id === id); if (!ag) return;
+      const el = document.getElementById(`adm_ag_turma_${id}`);
+      const nova = el ? el.value : "";
+      const turmaCanon = nova ? turmaCanonica(nova) : "";
+      if (nova && !turmaCanon) { showMsgModal("Turma inválida","Selecione uma turma cadastrada.","alert-circle"); return; }
+      const turmaAntiga = agenciaTurma(ag);
+      const temHistorico = store.candidaturas.some(c => c.agenciaId === id) || store.vagas.some(v => v.agenciaId === id);
+      if (temHistorico && normTurma(turmaAntiga) !== normTurma(turmaCanon) &&
+          !confirm(`Esta agência possui vagas ou candidaturas. Alterar de "${turmaAntiga || "Sem turma"}" para "${turmaCanon || "Sem turma"}" também atualizará a turma das vagas. O histórico será preservado. Deseja continuar?`)) return;
+      ag.turma = turmaCanon || "";
+      store.vagas.filter(v => v.agenciaId === id).forEach(v => { v.turma = turmaCanon || ""; });
+      await syncFullState();
+      renderAdminModal();
+      renderAllViews();
+      showMsgModal("Turma atualizada", `A agência ${esc(ag.nome)} foi vinculada a ${esc(turmaCanon || "nenhuma turma")}. Vagas relacionadas foram atualizadas e candidaturas/avaliações foram preservadas.`, "check-circle-2");
+    };
+
+    // Gestão administrativa de vagas: edição, criação, candidaturas e exclusão com preservação do histórico.
     function adminVagasHtml() {
       const escopoTurma = store.docenteTurmaSel;
       const vagas = [...store.vagas].filter(v => {
@@ -6197,6 +6463,24 @@
         return !!ag && normTurma(agenciaTurma(ag)) === normTurma(escopoTurma);
       }).sort((a, b) => String(b.criadaEm || "").localeCompare(String(a.criadaEm || "")));
       const editing = adminUI.editing && adminUI.editing.type === "vaga" ? adminUI.editing.id : null;
+      const turmaFiltro = store.docenteTurmaSel;
+      const agenciasParaNova = store.agencias.filter(a => !turmaFiltro || normTurma(agenciaTurma(a)) === normTurma(turmaFiltro));
+      const novaVagaForm = `<details class="p-3 rounded-xl border border-indigo-200 bg-indigo-50">
+        <summary class="font-extrabold text-indigo-900 cursor-pointer">+ Criar vaga como administrador</summary>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+          <label class="text-xs font-bold text-slate-600">Agência<select id="adm_nova_vaga_agencia" class="mt-1 w-full p-2 border rounded-lg bg-white">${agenciasParaNova.map(a=>`<option value="${esc(a.id)}">${esc(a.nome)} — ${esc(agenciaTurma(a)||"Sem turma")}</option>`).join("")}</select></label>
+          <label class="text-xs font-bold text-slate-600">Título<input id="adm_nova_vaga_titulo" class="mt-1 w-full p-2 border rounded-lg bg-white"></label>
+          <label class="text-xs font-bold text-slate-600">Empresa<input id="adm_nova_vaga_empresa" class="mt-1 w-full p-2 border rounded-lg bg-white"></label>
+          <label class="text-xs font-bold text-slate-600">Tipo de contrato<input id="adm_nova_vaga_tipo" value="Jovem Aprendiz" class="mt-1 w-full p-2 border rounded-lg bg-white"></label>
+          <label class="text-xs font-bold text-slate-600">Remuneração<input id="adm_nova_vaga_salario" class="mt-1 w-full p-2 border rounded-lg bg-white"></label>
+          <label class="text-xs font-bold text-slate-600">Carga horária<input id="adm_nova_vaga_carga" class="mt-1 w-full p-2 border rounded-lg bg-white"></label>
+          <label class="text-xs font-bold text-slate-600 sm:col-span-2">Dinâmica / metodologia<input id="adm_nova_vaga_metodologia" class="mt-1 w-full p-2 border rounded-lg bg-white"></label>
+          <label class="text-xs font-bold text-slate-600 sm:col-span-2">Descrição<textarea id="adm_nova_vaga_descricao" rows="2" class="mt-1 w-full p-2 border rounded-lg bg-white"></textarea></label>
+          <label class="text-xs font-bold text-slate-600 sm:col-span-2">Requisitos<textarea id="adm_nova_vaga_requisitos" rows="2" class="mt-1 w-full p-2 border rounded-lg bg-white"></textarea></label>
+        </div>
+        <button onclick="adminCriarVaga()" class="mt-3 ${BTN} bg-emerald-600 text-white" ${agenciasParaNova.length?"":"disabled"}>Publicar vaga</button>
+        ${agenciasParaNova.length?"":`<p class="text-xs text-rose-700 mt-2">Não há agências cadastradas para esta turma. Selecione outra turma ou cadastre uma agência.</p>`}
+      </details>`;
       const totalAbertas = vagas.filter(v => v.status === "Aberta").length;
       const totalInscritos = vagas.reduce((n, v) => n + store.candidaturas.filter(c => c.vagaId === v.id).length, 0);
       const cards = vagas.map(v => {
@@ -6217,16 +6501,74 @@
             <label class="block font-bold text-slate-600">Requisitos<textarea id="adm_vaga_requisitos" rows="2" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal">${esc(v.requisitos || "")}</textarea></label>
             <div class="flex flex-wrap gap-2"><button onclick="adminSalvarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Salvar alterações</button><button onclick="adminEdit(null)" class="${BTN} bg-slate-100 text-slate-700">Cancelar</button></div>
           </div>` : "";
+        const candHtml = inscricoes.length ? `<details class="mt-3"><summary class="cursor-pointer text-xs font-extrabold text-indigo-800">Ver candidaturas (${inscricoes.length})</summary><div class="mt-2 overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="p-1">Candidato</th><th class="p-1">Turma</th><th class="p-1">Etapa</th><th class="p-1">Nota</th></tr></thead><tbody>${inscricoes.map(c=>`<tr class="border-t"><td class="p-1 font-bold">${esc(c.alunoNome||"Aluno")}</td><td class="p-1">${esc(c.alunoTurma||"—")}</td><td class="p-1">${esc(c.status||"Inscrito")}</td><td class="p-1">${c.notaAgencia==null?"—":esc(c.notaAgencia)}</td></tr>`).join("")}</tbody></table></div></details>` : `<p class="mt-2 text-[11px] text-slate-400">Nenhuma candidatura registrada.</p>`;
         return `<article class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-          <div class="flex flex-wrap justify-between gap-2"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-[#003366]">${esc(v.titulo || "Vaga sem título")}</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${status === "Aberta" ? "bg-emerald-100 text-emerald-800" : status === "Encerrada" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"}">${esc(status)}</span></div><p class="text-xs text-slate-600 mt-1">${esc(v.empresa || "Empresa não informada")} • ${esc(v.agenciaNome || "Agência não identificada")} • ${esc(v.tipoContrato || "Contrato não informado")}</p><p class="text-[11px] text-slate-500 mt-1">${inscricoes.length} candidatura(s) • Publicada: ${esc(v.criadaEm || "Data não registrada")}</p></div><div class="flex flex-wrap gap-1.5 self-start"><button onclick="adminEdit('vaga','${esc(v.id)}')" class="${BTN} bg-blue-600 text-white">Editar</button>${status !== "Excluída" ? `<button onclick="adminRetirarVaga('${esc(v.id)}')" class="${BTN} bg-rose-600 text-white">Retirar do mural</button>` : `<button onclick="adminReativarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Restaurar vaga</button>`}</div></div>${editForm}
+          <div class="flex flex-wrap justify-between gap-2"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-[#003366]">${esc(v.titulo || "Vaga sem título")}</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${status === "Aberta" ? "bg-emerald-100 text-emerald-800" : status === "Encerrada" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"}">${esc(status)}</span></div><p class="text-xs text-slate-600 mt-1">${esc(v.empresa || "Empresa não informada")} • ${esc(v.agenciaNome || "Agência não identificada")} • ${esc(v.tipoContrato || "Contrato não informado")} • ${esc(v.turma || (store.agencias.find(a=>a.id===v.agenciaId)?agenciaTurma(store.agencias.find(a=>a.id===v.agenciaId)):"Sem turma"))}</p><p class="text-[11px] text-slate-500 mt-1">${inscricoes.length} candidatura(s) • Publicada: ${esc(v.criadaEm || "Data não registrada")}</p></div><div class="flex flex-wrap gap-1.5 self-start"><button onclick="adminEdit('vaga','${esc(v.id)}')" class="${BTN} bg-blue-600 text-white">Editar</button>${status !== "Excluída" ? `<button onclick="adminRetirarVaga('${esc(v.id)}')" class="${BTN} bg-rose-600 text-white">Retirar do mural</button>` : `<button onclick="adminReativarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Restaurar vaga</button>`}<button onclick="adminExcluirVagaDefinitivo('${esc(v.id)}')" class="${BTN} bg-rose-800 text-white">Excluir definitivamente</button></div></div>${candHtml}${editForm}
         </article>`;
       }).join("");
+      const candidaturasArquivadas = store.candidaturas.filter(c => c.vagaExcluida && (!escopoTurma || normTurma(c.vagaSnapshot?.turma || c.alunoTurma) === normTurma(escopoTurma)));
+      const historicoExcluidas = candidaturasArquivadas.length ? `<details class="p-3 rounded-xl border border-amber-200 bg-amber-50"><summary class="cursor-pointer font-extrabold text-amber-900">Histórico de vagas excluídas (${candidaturasArquivadas.length} candidatura(s) preservada(s))</summary><div class="overflow-x-auto mt-2"><table class="w-full text-xs"><thead><tr class="text-left"><th class="p-2">Vaga</th><th class="p-2">Candidato</th><th class="p-2">Turma</th><th class="p-2">Etapa</th><th class="p-2">Nota</th></tr></thead><tbody>${candidaturasArquivadas.map(c=>`<tr class="border-t border-amber-200"><td class="p-2">${esc(c.vagaSnapshot?.titulo||c.vagaTitulo||"Vaga excluída")}<br><span class="text-slate-500">${esc(c.vagaSnapshot?.empresa||c.empresa||"")}</span></td><td class="p-2 font-bold">${esc(c.alunoNome||"")}</td><td class="p-2">${esc(c.alunoTurma||c.vagaSnapshot?.turma||"—")}</td><td class="p-2">${esc(c.status||"Inscrito")}</td><td class="p-2">${c.notaAgencia==null?"—":esc(c.notaAgencia)}</td></tr>`).join("")}</tbody></table></div></details>` : "";
       return `<div class="space-y-3">
+        ${novaVagaForm}
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100"><div class="text-[10px] uppercase font-bold text-indigo-700">Vagas cadastradas</div><div class="text-2xl font-black text-indigo-900">${vagas.length}</div></div><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div class="text-[10px] uppercase font-bold text-emerald-700">Vagas abertas</div><div class="text-2xl font-black text-emerald-900">${totalAbertas}</div></div><div class="p-3 rounded-xl bg-slate-100 border border-slate-200 col-span-2 sm:col-span-1"><div class="text-[10px] uppercase font-bold text-slate-600">Candidaturas vinculadas</div><div class="text-2xl font-black text-slate-900">${totalInscritos}</div></div></div>
         <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-extrabold text-[#003366]">Todas as vagas publicadas</h4><p class="text-[11px] text-slate-500">Edite informações, encerre ou retire publicações incorretas. Candidaturas e avaliações são preservadas.</p></div><button onclick="adminImprimirVagas()" class="${BTN} bg-slate-800 text-white">Imprimir relatório</button></div>
         <div class="space-y-2">${cards || `<p class="p-4 text-center text-slate-500 border rounded-xl">Nenhuma vaga cadastrada.</p>`}</div>
+        ${historicoExcluidas}
       </div>`;
     }
+
+    window.adminCriarVaga = async function() {
+      if (!isAdmin(store.currentDocente)) return;
+      const get = id => (document.getElementById(id)?.value || "").trim();
+      const ag = store.agencias.find(a => a.id === get("adm_nova_vaga_agencia"));
+      const titulo=get("adm_nova_vaga_titulo"), empresa=get("adm_nova_vaga_empresa");
+      const descricao=get("adm_nova_vaga_descricao"), requisitos=get("adm_nova_vaga_requisitos");
+      if (!ag || !titulo || !empresa || !descricao || !requisitos) {
+        showMsgModal("Dados incompletos","Selecione uma agência e preencha título, empresa, descrição e requisitos.","alert-circle"); return;
+      }
+      const metodologia=get("adm_nova_vaga_metodologia");
+      const dinProp = metodologia ? dinamicasDaAgencia(ag).find(d => d.titulo === metodologia) : null;
+      store.vagas.push({
+        id:`vaga_admin_${Date.now()}`, agenciaId:ag.id, agenciaNome:ag.nome,
+        turma:agenciaTurma(ag)||"", titulo, empresa, tipoContrato:get("adm_nova_vaga_tipo")||"Jovem Aprendiz",
+        metodologia, ...(dinProp?{metodologiaDetalhe:{categoria:dinProp.categoria,resumo:dinProp.resumo,roteiro:dinProp.roteiro}}:{}),
+        salario:get("adm_nova_vaga_salario"), cargaHoraria:get("adm_nova_vaga_carga"),
+        descricao,requisitos,status:"Aberta",criadaEm:new Date().toLocaleString("pt-BR"),
+        criadaPor:store.currentDocente.nome, criadaPeloAdministrador:true
+      });
+      await syncFullState();
+      if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal();
+      renderAllViews();
+      showMsgModal("Vaga publicada","A vaga foi criada em nome da agência selecionada e vinculada à turma correspondente.","check-circle-2");
+    };
+
+    window.adminExcluirVagaDefinitivo = async function(id) {
+      if (!isAdmin(store.currentDocente)) return;
+      const idx = store.vagas.findIndex(v => v.id === id); if (idx < 0) return;
+      const v = store.vagas[idx];
+      const inscricoes = store.candidaturas.filter(c => c.vagaId === id);
+      const aviso = inscricoes.length
+        ? `A vaga "${v.titulo}" possui ${inscricoes.length} candidatura(s). A publicação será removida definitivamente, mas os registros de candidatura e suas avaliações serão preservados como histórico, com uma cópia dos dados da vaga.`
+        : `A vaga "${v.titulo}" será removida definitivamente.`;
+      if (!confirm(`${aviso}\n\nEsta ação não poderá ser desfeita. Deseja continuar?`)) return;
+      inscricoes.forEach(c => {
+        c.vagaExcluida = true;
+        c.vagaExcluidaEm = new Date().toLocaleString("pt-BR");
+        c.vagaSnapshot = {
+          id:v.id, titulo:v.titulo||"", empresa:v.empresa||"", agenciaId:v.agenciaId||"",
+          agenciaNome:v.agenciaNome||"", turma:v.turma||"", tipoContrato:v.tipoContrato||"",
+          metodologia:v.metodologia||"", salario:v.salario||"", cargaHoraria:v.cargaHoraria||""
+        };
+      });
+      store.vagas.splice(idx,1);
+      await syncFullState();
+      adminUI.editing = null;
+      if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal();
+      renderAllViews();
+      showMsgModal("Vaga excluída", inscricoes.length
+        ? `A publicação foi removida. ${inscricoes.length} candidatura(s) e suas avaliações foram preservadas no histórico.`
+        : "A publicação foi removida definitivamente.", "check-circle-2");
+    };
 
     window.adminSalvarVaga = async function(id) {
       if (!isAdmin(store.currentDocente)) return;
@@ -6862,7 +7204,16 @@
       const customName = document.getElementById("genAgNomeCustom").value.trim();
       const senha = document.getElementById("genAgSenha").value.trim() || "RH2026";
       const docenteNome = store.currentDocente ? store.currentDocente.nome : "Docente SENAI";
-      const turmaGer = turmaLiberacaoAtual();
+      const turmaEscolhida = (document.getElementById("genAgTurma")?.value || "").trim();
+      const turmaGer = turmaEscolhida ? turmaCanonica(turmaEscolhida) : turmaLiberacaoAtual();
+      if (turmaEscolhida && !turmaGer) {
+        showMsgModal("Turma inválida", "A turma selecionada não está cadastrada. Atualize a lista de turmas e tente novamente.", "alert-circle");
+        return;
+      }
+      if (turmaGer && !docenteVeTurma(turmaGer)) {
+        showMsgModal("Sem permissão", "Seu perfil não pode gerar agências para esta turma.", "lock");
+        return;
+      }
       if (!turmaGer) {
         showMsgModal("Escolha a Turma", "Selecione a <strong>Turma ativa</strong> (no topo do painel) para gerar as agências dela.", "alert-circle");
         return;
@@ -7850,6 +8201,13 @@
       const selEl = document.getElementById("docenteScopeTurma");
       selEl.innerHTML = (adminLogado ? `<option value="">Todas as turmas (visão do administrador)</option>` : "") +
         permitidas.map(n => `<option value="${esc(n)}" ${normTurma(n) === normTurma(store.docenteTurmaSel) ? "selected" : ""}>${esc(n)} (${store.alunos.filter(a => normTurma(a.turma) === normTurma(n)).length} alunos)</option>`).join("");
+      const genTurmaEl = document.getElementById("genAgTurma");
+      if (genTurmaEl) {
+        const genAtual = genTurmaEl.value || turmaLiberacaoAtual() || "";
+        genTurmaEl.innerHTML = `<option value="">Usar turma ativa (${esc(turmaLiberacaoAtual() || "não selecionada")})</option>` +
+          permitidas.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        if (genAtual && permitidas.some(n => normTurma(n) === normTurma(genAtual))) genTurmaEl.value = genAtual;
+      }
       document.getElementById("docenteScopeInfo").innerHTML = permitidas.length === 0
         ? `<span class="text-amber-800 font-bold">Você ainda não tem turma. Clique em “Turmas, Professores &amp; Sistema”, crie a sua e passe o nome aos alunos.</span>`
         : `Perfil: <strong>${adminLogado ? "Administrador" : "Professor"}</strong> • ${permitidas.length} turma(s)`;

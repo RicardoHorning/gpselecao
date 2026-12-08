@@ -13,6 +13,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <style>
+    .admin-main-tab { padding: .55rem .9rem; border-radius: .75rem; font-size: .75rem; font-weight: 800; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; transition: all .15s ease; cursor: pointer; }
+    .admin-main-tab[aria-selected="true"] { background: #004785; color: #fff; border-color: #004785; box-shadow: 0 2px 6px rgba(0,51,102,.12); }
+    .admin-main-tab:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
     body {
       font-family: 'Inter', sans-serif;
     }
@@ -970,18 +974,19 @@
           </div>
         </div>
 
-        <!-- Navegação por áreas do Administrador -->
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-indigo-200 space-y-2">
-          <div class="text-xs font-extrabold uppercase tracking-wide text-indigo-800">Áreas de Administração</div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="openAdminModal('professores')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">Professores</button>
-            <button onclick="openAdminModal('turmas')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">Turmas</button>
-            <button onclick="adminFocusArea('docenteAlunosTableBody')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">Alunos</button>
-            <button onclick="adminFocusArea('docenteTrilhasMidiaList')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">Trilhas</button>
-            <button onclick="adminFocusArea('docenteEquipesAvaliacaoList')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">Agências</button>
-            <button onclick="adminFocusArea('docenteAlunosTableBody')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">Avaliação 360°</button>
+        <!-- Navegação por abas do Administrador -->
+        <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Áreas do Portal do Administrador">
+            <button type="button" role="tab" data-admin-tab="visao" onclick="switchDocenteAdminTab('visao')" class="admin-main-tab">Visão geral</button>
+            <button type="button" role="tab" data-admin-tab="professores" onclick="switchDocenteAdminTab('professores')" class="admin-main-tab">Professores</button>
+            <button type="button" role="tab" data-admin-tab="turmas" onclick="switchDocenteAdminTab('turmas')" class="admin-main-tab">Turmas</button>
+            <button type="button" role="tab" data-admin-tab="alunos" onclick="switchDocenteAdminTab('alunos')" class="admin-main-tab">Alunos</button>
+            <button type="button" role="tab" data-admin-tab="trilhas" onclick="switchDocenteAdminTab('trilhas')" class="admin-main-tab">Trilhas</button>
+            <button type="button" role="tab" data-admin-tab="agencias" onclick="switchDocenteAdminTab('agencias')" class="admin-main-tab">Agências</button>
+            <button type="button" role="tab" data-admin-tab="vagas" onclick="switchDocenteAdminTab('vagas')" class="admin-main-tab">Vagas</button>
+            <button type="button" role="tab" data-admin-tab="avaliacao" onclick="switchDocenteAdminTab('avaliacao')" class="admin-main-tab">Avaliação 360°</button>
           </div>
-          <p class="text-[11px] text-slate-500">Os atalhos abrem os gerenciadores já existentes nesta versão. A gestão específica de Vagas e a separação completa de cada área em telas próprias ficam como próxima etapa.</p>
+          <p class="text-[11px] text-slate-500 mt-2 px-1">Selecione uma área para administrar. O filtro de turma acima será aplicado aos dados pedagógicos e às equipes.</p>
         </div>
 
         <!-- TURMA ATIVA (tudo no painel vale só para a turma escolhida) -->
@@ -997,11 +1002,24 @@
           </button>
         </div>
 
+        <div id="docenteAdminPanel-turmas" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div><h3 class="text-base font-extrabold text-[#003366]">Gestão de Turmas</h3><p class="text-xs text-slate-500 mt-1">Cadastre turmas, vincule professores, revise alunos e mantenha os dados de cada grupo separados.</p></div>
+          <div class="flex flex-wrap items-center gap-2"><button onclick="openAdminModal('turmas')" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Abrir gestão de turmas</button><span class="text-xs text-slate-500">Turma selecionada: <strong id="docenteTurmaTabLabel">Todas as turmas</strong></span></div>
+        </div>
+        <div id="docenteAdminPanel-vagas" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div id="docenteAdminVagasInline"></div>
+        </div>
+        <div id="docenteAdminPanel-avaliacao" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-base font-extrabold text-[#003366]">Painel de Avaliação 360°</h3><p class="text-xs text-slate-500">Consolidação das evidências individuais, avaliação das agências, avaliação da plateia e parecer docente, filtrada pela turma selecionada.</p></div><button onclick="printDocente360Report()" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Imprimir relatório 360°</button></div>
+          <div id="docenteAdmin360Summary" class="grid grid-cols-2 md:grid-cols-4 gap-2"></div>
+          <div class="overflow-x-auto"><table class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100"><th class="p-2">Aluno</th><th class="p-2">Agência</th><th class="p-2">Currículo</th><th class="p-2">Trilhas</th><th class="p-2">Seleção</th><th class="p-2">Equipe</th><th class="p-2">Docente</th><th class="p-2">Média 360°</th></tr></thead><tbody id="docenteAdmin360Body" class="divide-y divide-slate-200"></tbody></table></div>
+        </div>
+
         <!-- PAINEL DAS FASES (1 individual → 2 agência/candidato → 3 prática) -->
-        <div id="painelFases" class="space-y-3"></div>
+        <div id="painelFases" class="space-y-3 hidden"></div>
 
         <!-- Corpo Docente Ativo (Multi-Professores) -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+        <div id="docenteAdminPanel-professores" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3 hidden">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-[#003366] flex items-center gap-2">
               <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
@@ -1020,7 +1038,7 @@
         </div>
 
         <!-- GERENCIADOR DE VÍDEOS & CURSOS SENAI DAS 6 TRILHAS -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-200 space-y-4">
+        <div id="docenteAdminPanel-trilhas" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-200 space-y-4 hidden">
           <div class="border-b border-slate-100 pb-3">
             <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase">
               Curadoria Multimídia &amp; Cursos EAD SENAI
@@ -1038,7 +1056,7 @@
         </div>
 
         <!-- GESTÃO DE AGÊNCIAS / EQUIPES (INDIVIDUAL E EM LOTE) -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 space-y-4">
+        <div id="docenteAdminPanel-agencias" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 space-y-4 hidden">
           <div>
             <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-[#004785] text-[10px] font-black uppercase">
               Organização das Equipes
@@ -1086,7 +1104,7 @@
         </div>
 
         <!-- ADMINISTRAÇÃO DE ALUNOS & TURMAS (CRUD COMPLETO + MATRIZ 360° + RELATÓRIO A4) -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div id="docenteAdminPanel-alunos" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4 hidden">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
@@ -1142,7 +1160,7 @@
         </div>
 
         <!-- AUDITORIA DE INTEGRIDADE (2-STRIKES) -->
-        <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-5 shadow-sm space-y-3">
+        <div id="docenteAdminPanel-auditoria" class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-5 shadow-sm space-y-3 hidden">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-extrabold text-rose-900 flex items-center gap-2">
               <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600"></i>
@@ -3199,7 +3217,7 @@
       document.getElementById("kpiContratacoes").textContent = contratacoes.length;
 
       const filter = document.getElementById("muralFilterType").value;
-      const filteredVagas = vagasCtx().filter(v => filter === "TODOS" || v.tipoContrato === filter);
+      const filteredVagas = vagasCtx().filter(v => v.status !== "Excluída").filter(v => filter === "TODOS" || v.tipoContrato === filter);
       const listEl = document.getElementById("muralVagasList");
 
       if (filteredVagas.length === 0) {
@@ -4391,8 +4409,8 @@
       const targetAg = store.agencias.find(a => a.id === agId);
       if (!targetAg) return;
       const turmaAg = agenciaTurma(targetAg);
-      if (turmaAg && normTurma(turmaAg) !== normTurma(aluno.turma)) {
-        showMsgModal("Agência de Outra Turma", "Esta agência pertence a outra turma.", "alert-circle");
+      if (!turmaAg || !aluno.turma || normTurma(turmaAg) !== normTurma(aluno.turma)) {
+        showMsgModal("Agência indisponível", "Esta agência não está vinculada à sua turma. Escolha uma equipe da sua própria turma ou peça ao professor para conferir o cadastro.", "alert-circle");
         return;
       }
 
@@ -4458,6 +4476,12 @@
 
       const vaga = store.vagas.find(v => v.id === vagaId);
       if (!vaga) return;
+      const agenciaVaga = store.agencias.find(a => a.id === vaga.agenciaId);
+      const turmaVaga = vaga.turma || (agenciaVaga ? agenciaTurma(agenciaVaga) : "");
+      if (!turmaVaga || !aluno.turma || normTurma(turmaVaga) !== normTurma(aluno.turma)) {
+        showMsgModal("Vaga de outra turma", "Você só pode se candidatar às vagas publicadas pelas agências da sua própria turma.", "alert-circle");
+        return;
+      }
 
       const candId = `cand_${vaga.id}_${aluno.id}`;
       const existingIdx = store.candidaturas.findIndex(c => c.id === candId);
@@ -5530,6 +5554,7 @@
         id: `vaga_${Date.now()}`,
         agenciaId: ag.id,
         agenciaNome: ag.nome,
+        turma: agenciaTurma(ag) || ag.turma || "",
         titulo,
         empresa,
         tipoContrato,
@@ -5886,6 +5911,10 @@
     window.setDocenteScopeTurma = function (v) {
       store.docenteTurmaSel = v || "";
       renderAllViews();
+      const label = document.getElementById("docenteTurmaTabLabel");
+      if (label) label.textContent = store.docenteTurmaSel || "Todas as turmas";
+      if (docenteAdminActiveTab === "vagas") renderAdminVagasInline();
+      if (docenteAdminActiveTab === "avaliacao") renderAdmin360Panel();
     };
 
     // Equipes: a turma vem do cadastro da equipe; se não houver, deduz pelos integrantes
@@ -5901,15 +5930,17 @@
       return keys[0] || "";
     }
     function agenciasDaTurma(turma) {
+      const chave = normTurma(turma);
+      if (!chave) return [];
       return store.agencias.filter(ag => {
         const t = agenciaTurma(ag);
-        return !t || normTurma(t) === normTurma(turma);
+        return !!t && normTurma(t) === chave;
       });
     }
     function vagasDaTurma(turma) {
       const ags = agenciasDaTurma(turma);
       const ids = new Set(ags.map(a => a.id));
-      return store.vagas.filter(v => ids.has(v.agenciaId) || !store.agencias.some(a => a.id === v.agenciaId));
+      return store.vagas.filter(v => ids.has(v.agenciaId));
     }
     function tagTurmaAg(ag) {
       const t = agenciaTurma(ag);
@@ -5925,11 +5956,11 @@
         const ag = store.agencias.find(a => a.id === store.loggedAgenciaId);
         if (ag) {
           const t = agenciaTurma(ag);
-          return !t || !turma || normTurma(t) === normTurma(turma);
+          return !!t && !!turma && normTurma(t) === normTurma(turma);
         }
       }
       const al = store.loggedAlunoId ? store.alunos.find(a => a.id === store.loggedAlunoId) : null;
-      if (al) return !turma || normTurma(al.turma) === normTurma(turma);
+      if (al) return !!turma && !!al.turma && normTurma(al.turma) === normTurma(turma);
       if (store.currentDocente && tab === "mural") return docenteVeTurma(turma);
       return true;
     }
@@ -5937,7 +5968,7 @@
     function alunosCtx() { return store.alunos.filter(a => ctxVeTurma(a.turma)); }
     function vagasCtx() {
       const ids = new Set(agenciasCtx().map(a => a.id));
-      return store.vagas.filter(v => ids.has(v.agenciaId) || !store.agencias.some(a => a.id === v.agenciaId));
+      return store.vagas.filter(v => ids.has(v.agenciaId));
     }
     function candidaturasCtx() {
       const ids = new Set(vagasCtx().map(v => v.id));
@@ -5952,6 +5983,57 @@
       const lib = store.trilhas_liberacao || {};
       return !!lib[libKey(turma, trilhaId)];
     }
+
+    let docenteAdminActiveTab = "visao";
+    const ADMIN_TAB_STYLE = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer";
+    window.switchDocenteAdminTab = function(tab) {
+      const allowed = ["visao","professores","turmas","alunos","trilhas","agencias","vagas","avaliacao"];
+      if (!allowed.includes(tab)) return;
+      docenteAdminActiveTab = tab;
+      allowed.forEach(key => {
+        const panel = key === "visao" ? document.getElementById("painelFases") : document.getElementById(`docenteAdminPanel-${key}`);
+        if (panel) panel.classList.toggle("hidden", key !== tab);
+        const btn = document.querySelector(`[data-admin-tab="${key}"]`);
+        if (btn) {
+          btn.className = `${ADMIN_TAB_STYLE} ${key === tab ? "bg-[#004785] text-white border-[#004785] shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50"}`;
+          btn.setAttribute("aria-selected", key === tab ? "true" : "false");
+        }
+      });
+      const auditoria = document.getElementById("docenteAdminPanel-auditoria");
+      if (auditoria) auditoria.classList.toggle("hidden", tab !== "avaliacao");
+      if (tab === "vagas") renderAdminVagasInline();
+      if (tab === "avaliacao") renderAdmin360Panel();
+      const turmaLabel = document.getElementById("docenteTurmaTabLabel");
+      if (turmaLabel) turmaLabel.textContent = store.docenteTurmaSel || "Todas as turmas";
+      if (window.lucide) lucide.createIcons();
+    };
+    function renderAdminVagasInline() {
+      const host = document.getElementById("docenteAdminVagasInline");
+      if (host && store.currentDocente && isAdmin(store.currentDocente)) host.innerHTML = adminVagasHtml();
+      else if (host) host.innerHTML = `<p class="text-sm text-slate-500">A gestão de vagas é restrita ao administrador.</p>`;
+    }
+    function renderAdmin360Panel() {
+      const alunos = alunosDocente();
+      const rows = alunos.map(a => ({ aluno:a, m:getStudentMetrics360(a) }));
+      const body = document.getElementById("docenteAdmin360Body");
+      const summary = document.getElementById("docenteAdmin360Summary");
+      if (!body || !summary) return;
+      const medias = rows.map(x => x.m.mediaGeral360);
+      const mediaGeral = medias.length ? (medias.reduce((a,b)=>a+b,0)/medias.length).toFixed(1) : "0,0";
+      const comAgencia = rows.filter(x => x.m.agenciaId).length;
+      const avaliados = rows.filter(x => x.m.notaIndivDocente > 0).length;
+      summary.innerHTML = [[rows.length,"Alunos na turma"],[mediaGeral,"Média geral 360°"],[comAgencia,"Vinculados a agências"],[avaliados,"Com nota docente"]].map(([v,l])=>`<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-xl font-black text-[#003366]">${v}</div><div class="text-[10px] text-slate-500 font-bold">${l}</div></div>`).join("");
+      body.innerHTML = rows.map(({aluno:a,m})=>`<tr><td class="p-2 font-bold">${esc(a.nome)}</td><td class="p-2">${esc(m.agenciaNome)}</td><td class="p-2">${m.notaCV.toFixed(1)}</td><td class="p-2">${m.mediaTrilhas.toFixed(1)}</td><td class="p-2">${m.notaSelecao360.toFixed(1)}</td><td class="p-2">${m.notaEquipe.toFixed(1)}</td><td class="p-2">${m.notaIndivDocente.toFixed(1)}</td><td class="p-2 font-black text-[#004785]">${m.mediaGeral360.toFixed(1)}</td></tr>`).join("") || `<tr><td colspan="8" class="p-4 text-center text-slate-400">Nenhum aluno nesta turma.</td></tr>`;
+    }
+    window.printDocente360Report = function() {
+      if (!store.currentDocente) return;
+      renderAdmin360Panel();
+      const panel = document.getElementById("docenteAdminPanel-avaliacao");
+      const w = window.open("", "_blank");
+      if (!w) { showMsgModal("Impressão bloqueada", "Permita janelas pop-up para imprimir o relatório.", "alert-circle"); return; }
+      w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Avaliação 360°</title><style>body{font:12px Arial;padding:24px;color:#172033}h1{color:#003366}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:7px;text-align:left}th{background:#eaf1f8}</style></head><body><h1>Relatório de Avaliação 360°</h1><p>Turma: ${esc(store.docenteTurmaSel || "Todas as turmas")} • Emitido em ${new Date().toLocaleString("pt-BR")}</p>${panel.querySelector("table").outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
+      w.document.close();
+    };
 
     function ensureTurmasRegistry() {
       const d = store.currentDocente;
@@ -6083,14 +6165,14 @@
       renderAllViews();
     };
     window.adminSetTab = function (t) { adminUI.tab = t; adminUI.editing = null; adminUI.confirmDel = null; renderAdminModal(); };
-    window.adminEdit = function (type, id) { adminUI.editing = type ? { type, id } : null; adminUI.confirmDel = null; renderAdminModal(); };
+    window.adminEdit = function (type, id) { adminUI.editing = type ? { type, id } : null; adminUI.confirmDel = null; if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal(); };
 
     function renderAdminModal() {
       const d = store.currentDocente;
       if (!d) { document.getElementById("adminModal").classList.add("hidden"); return; }
       const admin = isAdmin(d);
       const tabs = [["turmas", "Turmas"]];
-      if (admin) { tabs.push(["professores", "Professores"]); tabs.push(["sistema", "Sistema & Backup"]); }
+      if (admin) { tabs.push(["professores", "Professores"]); tabs.push(["vagas", "Vagas"]); tabs.push(["sistema", "Sistema & Backup"]); }
       tabs.push(["conta", "Minha conta"]);
       if (!tabs.some(t => t[0] === adminUI.tab)) adminUI.tab = "turmas";
       document.getElementById("adminTabs").innerHTML = tabs.map(([id, label]) =>
@@ -6099,11 +6181,86 @@
       const body = document.getElementById("adminBody");
       if (adminUI.tab === "turmas") body.innerHTML = adminTurmasHtml(admin);
       else if (adminUI.tab === "professores" && admin) body.innerHTML = adminProfessoresHtml();
+      else if (adminUI.tab === "vagas" && admin) body.innerHTML = adminVagasHtml();
       else if (adminUI.tab === "sistema" && admin) body.innerHTML = adminSistemaHtml();
       else body.innerHTML = adminContaHtml();
     }
 
     const BTN = "px-3 py-1.5 rounded-lg font-bold cursor-pointer";
+
+    // Gestão administrativa de vagas: exclusão lógica para preservar candidaturas e avaliações.
+    function adminVagasHtml() {
+      const escopoTurma = store.docenteTurmaSel;
+      const vagas = [...store.vagas].filter(v => {
+        if (!escopoTurma) return true;
+        const ag = store.agencias.find(a => a.id === v.agenciaId);
+        return !!ag && normTurma(agenciaTurma(ag)) === normTurma(escopoTurma);
+      }).sort((a, b) => String(b.criadaEm || "").localeCompare(String(a.criadaEm || "")));
+      const editing = adminUI.editing && adminUI.editing.type === "vaga" ? adminUI.editing.id : null;
+      const totalAbertas = vagas.filter(v => v.status === "Aberta").length;
+      const totalInscritos = vagas.reduce((n, v) => n + store.candidaturas.filter(c => c.vagaId === v.id).length, 0);
+      const cards = vagas.map(v => {
+        const inscricoes = store.candidaturas.filter(c => c.vagaId === v.id);
+        const status = v.status || "Aberta";
+        const editForm = editing === v.id ? `
+          <div class="mt-3 p-3 rounded-xl bg-white border border-indigo-200 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="block font-bold text-slate-600">Título da vaga<input id="adm_vaga_titulo" value="${esc(v.titulo || "")}" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal" /></label>
+              <label class="block font-bold text-slate-600">Empresa<input id="adm_vaga_empresa" value="${esc(v.empresa || "")}" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal" /></label>
+              <label class="block font-bold text-slate-600">Tipo de contrato<select id="adm_vaga_tipo" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"><option ${v.tipoContrato === "Jovem Aprendiz" ? "selected" : ""}>Jovem Aprendiz</option><option ${v.tipoContrato === "CLT Padrão" ? "selected" : ""}>CLT Padrão</option><option ${v.tipoContrato && !["Jovem Aprendiz","CLT Padrão"].includes(v.tipoContrato) ? "selected" : ""}>${esc(v.tipoContrato || "Outro")}</option></select></label>
+              <label class="block font-bold text-slate-600">Situação<select id="adm_vaga_status" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"><option value="Aberta" ${status === "Aberta" ? "selected" : ""}>Aberta</option><option value="Encerrada" ${status === "Encerrada" ? "selected" : ""}>Encerrada</option><option value="Excluída" ${status === "Excluída" ? "selected" : ""}>Retirada do mural (exclusão lógica)</option></select></label>
+              <label class="block font-bold text-slate-600">Dinâmica / metodologia<input id="adm_vaga_metodologia" value="${esc(v.metodologia || "")}" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal" /></label>
+              <label class="block font-bold text-slate-600">Remuneração<input id="adm_vaga_salario" value="${esc(v.salario || "")}" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal" /></label>
+              <label class="block font-bold text-slate-600">Carga horária<input id="adm_vaga_carga" value="${esc(v.cargaHoraria || "")}" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal" /></label>
+            </div>
+            <label class="block font-bold text-slate-600">Descrição<textarea id="adm_vaga_descricao" rows="3" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal">${esc(v.descricao || "")}</textarea></label>
+            <label class="block font-bold text-slate-600">Requisitos<textarea id="adm_vaga_requisitos" rows="2" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-normal">${esc(v.requisitos || "")}</textarea></label>
+            <div class="flex flex-wrap gap-2"><button onclick="adminSalvarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Salvar alterações</button><button onclick="adminEdit(null)" class="${BTN} bg-slate-100 text-slate-700">Cancelar</button></div>
+          </div>` : "";
+        return `<article class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="flex flex-wrap justify-between gap-2"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-[#003366]">${esc(v.titulo || "Vaga sem título")}</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${status === "Aberta" ? "bg-emerald-100 text-emerald-800" : status === "Encerrada" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"}">${esc(status)}</span></div><p class="text-xs text-slate-600 mt-1">${esc(v.empresa || "Empresa não informada")} • ${esc(v.agenciaNome || "Agência não identificada")} • ${esc(v.tipoContrato || "Contrato não informado")}</p><p class="text-[11px] text-slate-500 mt-1">${inscricoes.length} candidatura(s) • Publicada: ${esc(v.criadaEm || "Data não registrada")}</p></div><div class="flex flex-wrap gap-1.5 self-start"><button onclick="adminEdit('vaga','${esc(v.id)}')" class="${BTN} bg-blue-600 text-white">Editar</button>${status !== "Excluída" ? `<button onclick="adminRetirarVaga('${esc(v.id)}')" class="${BTN} bg-rose-600 text-white">Retirar do mural</button>` : `<button onclick="adminReativarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Restaurar vaga</button>`}</div></div>${editForm}
+        </article>`;
+      }).join("");
+      return `<div class="space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100"><div class="text-[10px] uppercase font-bold text-indigo-700">Vagas cadastradas</div><div class="text-2xl font-black text-indigo-900">${vagas.length}</div></div><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div class="text-[10px] uppercase font-bold text-emerald-700">Vagas abertas</div><div class="text-2xl font-black text-emerald-900">${totalAbertas}</div></div><div class="p-3 rounded-xl bg-slate-100 border border-slate-200 col-span-2 sm:col-span-1"><div class="text-[10px] uppercase font-bold text-slate-600">Candidaturas vinculadas</div><div class="text-2xl font-black text-slate-900">${totalInscritos}</div></div></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-extrabold text-[#003366]">Todas as vagas publicadas</h4><p class="text-[11px] text-slate-500">Edite informações, encerre ou retire publicações incorretas. Candidaturas e avaliações são preservadas.</p></div><button onclick="adminImprimirVagas()" class="${BTN} bg-slate-800 text-white">Imprimir relatório</button></div>
+        <div class="space-y-2">${cards || `<p class="p-4 text-center text-slate-500 border rounded-xl">Nenhuma vaga cadastrada.</p>`}</div>
+      </div>`;
+    }
+
+    window.adminSalvarVaga = async function(id) {
+      if (!isAdmin(store.currentDocente)) return;
+      const v = store.vagas.find(x => x.id === id); if (!v) return;
+      const formRoot = docenteAdminActiveTab === "vagas" ? document.getElementById("docenteAdminVagasInline") : document.getElementById("adminBody");
+      const get = key => (formRoot?.querySelector(`#${key}`)?.value || "").trim();
+      const titulo=get("adm_vaga_titulo"), empresa=get("adm_vaga_empresa"), descricao=get("adm_vaga_descricao"), requisitos=get("adm_vaga_requisitos");
+      if (!titulo || !empresa || !descricao || !requisitos) { showMsgModal("Campos obrigatórios", "Preencha título, empresa, descrição e requisitos.", "alert-circle"); return; }
+      v.titulo=titulo; v.empresa=empresa; v.tipoContrato=get("adm_vaga_tipo"); v.status=get("adm_vaga_status"); v.metodologia=get("adm_vaga_metodologia"); v.salario=get("adm_vaga_salario"); v.cargaHoraria=get("adm_vaga_carga"); v.descricao=descricao; v.requisitos=requisitos;
+      await syncFullState(); adminUI.editing=null; if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal(); renderAllViews();
+      showMsgModal("Vaga atualizada", "As alterações foram salvas. As candidaturas e avaliações vinculadas foram mantidas.", "check-circle-2");
+    };
+    window.adminRetirarVaga = async function(id) {
+      if (!isAdmin(store.currentDocente)) return;
+      const v=store.vagas.find(x=>x.id===id); if(!v) return;
+      v.status="Excluída"; v.retiradaEm=new Date().toLocaleString("pt-BR");
+      await syncFullState(); adminUI.editing=null; if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal(); renderAllViews();
+      showMsgModal("Publicação retirada", "A vaga não aparece mais no mural nem recebe novas candidaturas. Os registros de candidaturas e avaliações foram preservados. Você pode restaurá-la pela administração.", "check-circle-2");
+    };
+    window.adminReativarVaga = async function(id) {
+      if (!isAdmin(store.currentDocente)) return;
+      const v=store.vagas.find(x=>x.id===id); if(!v) return;
+      v.status="Aberta"; delete v.retiradaEm;
+      await syncFullState(); if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal(); renderAllViews();
+    };
+    window.adminImprimirVagas = function() {
+      if (!isAdmin(store.currentDocente)) return;
+      const escopo = store.docenteTurmaSel;
+      const vagasRel = store.vagas.filter(v => { if (!escopo) return true; const ag=store.agencias.find(a=>a.id===v.agenciaId); return !!ag && normTurma(agenciaTurma(ag))===normTurma(escopo); });
+      const rows=vagasRel.map(v=>{const n=store.candidaturas.filter(c=>c.vagaId===v.id).length;return `<tr><td>${esc(v.titulo||"")}</td><td>${esc(v.empresa||"")}</td><td>${esc(v.agenciaNome||"")}</td><td>${esc(v.tipoContrato||"")}</td><td>${esc(v.status||"Aberta")}</td><td>${n}</td><td>${esc(v.criadaEm||"")}</td></tr>`}).join("");
+      const w=window.open("", "_blank"); if(!w){showMsgModal("Impressão bloqueada", "Permita janelas pop-up para gerar o relatório de vagas.", "alert-circle");return;}
+      w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de Vagas - SENAI</title><style>body{font:12px Arial,sans-serif;padding:24px;color:#172033}h1{color:#003366}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #cbd5e1;padding:7px;text-align:left}th{background:#eaf1f8}small{color:#64748b}@media print{button{display:none}}</style></head><body><h1>Relatório de Vagas — Simulador de Agência de Empregos & RH SENAI</h1><small>Emitido em ${new Date().toLocaleString("pt-BR")} • Turma: ${esc(escopo || "Todas")} • Total: ${vagasRel.length} vaga(s)</small><table><thead><tr><th>Vaga</th><th>Empresa</th><th>Agência</th><th>Contrato</th><th>Status</th><th>Candidaturas</th><th>Publicação</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
+      w.document.close();
+    };
 
     function adminTurmasHtml(admin) {
       const d = store.currentDocente;
@@ -7697,6 +7854,7 @@
         ? `<span class="text-amber-800 font-bold">Você ainda não tem turma. Clique em “Turmas, Professores &amp; Sistema”, crie a sua e passe o nome aos alunos.</span>`
         : `Perfil: <strong>${adminLogado ? "Administrador" : "Professor"}</strong> • ${permitidas.length} turma(s)`;
       renderPainelFases();
+      switchDocenteAdminTab(docenteAdminActiveTab);
 
       // Lista de Docentes Ativos
       document.getElementById("docentesCountBadge").textContent = `${store.docentes.length} docente(s)`;

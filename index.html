@@ -40,27 +40,24 @@
 
     /* Regras de Impressão / PDF A4 (Relatório Individual e Relatório de Equipe) */
     @media print {
-      body * {
-        visibility: hidden !important;
+      @page { size: A4; margin: 10mm; }
+      html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #ffffff !important; display: block !important; }
+      body.printing-individual > *:not(#dossierModal),
+      body.printing-team > *:not(#teamReportModal) {
+        display: none !important;
       }
       body.printing-individual #dossierModal,
-      body.printing-individual #dossierModal * {
-        visibility: visible !important;
-      }
-      body.printing-team #teamReportModal,
-      body.printing-team #teamReportModal * {
-        visibility: visible !important;
-      }
-      #dossierModal, #teamReportModal {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
+      body.printing-team #teamReportModal {
+        position: static !important;
+        display: block !important;
+        inset: auto !important;
+        height: auto !important;
         background: #ffffff !important;
         padding: 0 !important;
         margin: 0 !important;
         box-shadow: none !important;
         overflow: visible !important;
+        backdrop-filter: none !important;
       }
       #dossierPrintableSheet, #teamPrintableSheet {
         box-shadow: none !important;
@@ -68,13 +65,12 @@
         max-width: 100% !important;
         width: 100% !important;
         margin: 0 !important;
-        padding: 8mm !important;
+        padding: 0 !important;
         max-height: none !important;
+        height: auto !important;
         overflow: visible !important;
       }
-      .no-print {
-        display: none !important;
-      }
+      .no-print { display: none !important; }
     }
   </style>
 </head>
@@ -130,6 +126,16 @@
           class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span>Portal do Administrador</span>
+        </button>
+        <button onclick="switchMainTab('p360')" id="tabBtn-p360"
+          class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="star" class="w-4 h-4"></i>
+          <span>Portal 360</span>
+        </button>
+        <button onclick="switchMainTab('avaliadores')" id="tabBtn-avaliadores"
+          class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>Portal Avaliadores</span>
         </button>
 
         <!-- Badge de Conexão Clicável (Desktop) -->
@@ -354,6 +360,7 @@
       <!-- Área Logada do Aluno -->
       <div id="alunoDashboard" class="hidden space-y-5">
         <div id="alunoFaseBanner" class="hidden"></div>
+        <div id="alunoEntrevistasBox" class="hidden"></div>
         <!-- Cabeçalho Resumo do Aluno Logado -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="space-y-1">
@@ -755,8 +762,10 @@
           </div>
         </div>
 
-        <!-- Guia de Metodologias & Dinâmicas de Seleção -->
-        <div class="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 rounded-2xl p-5 shadow-sm border border-indigo-200 space-y-3">
+        <div id="agenciaAbasBar" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2"></div>
+
+         <!-- Guia de Metodologias & Dinâmicas de Seleção -->
+        <div data-ag-aba="vagas" class="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 rounded-2xl p-5 shadow-sm border border-indigo-200 space-y-3">
           <div>
             <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase">
               Guia de Metodologias &amp; Dinâmicas de Seleção
@@ -812,7 +821,7 @@
         </div>
 
         <!-- Publicar Nova Vaga -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div data-ag-aba="vagas" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
             <i data-lucide="plus-circle" class="w-5 h-5 text-[#004785]"></i>
             <span>Publicar Nova Vaga no Mural</span>
@@ -875,8 +884,9 @@
           </button>
         </div>
 
-        <!-- Pipeline ATS de Candidatos -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div data-ag-aba="fase3" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3"><div id="agFase3Panel"></div></div>
+         <!-- Pipeline ATS de Candidatos -->
+        <div data-ag-aba="entrevistas" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <h3 class="text-base font-extrabold text-[#003366] flex items-center gap-2">
             <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
             <span>Pipeline ATS: Currículos Recebidos, Avaliação (0-10) &amp; Comunicação Direta</span>
@@ -889,6 +899,9 @@
     <!-- ===================================================================
          PORTAL 4: PORTAL DO ADMINISTRADOR (GESTÃO DO SIMULADOR)
     ==================================================================== -->
+    <section id="section-p360" class="hidden fade-in space-y-5"><div id="p360Conteudo" class="space-y-4"></div></section>
+    <section id="section-avaliadores" class="hidden fade-in space-y-5"><div id="avaliadoresConteudo" class="space-y-4"></div></section>
+
     <section id="section-docente" class="hidden fade-in space-y-5">
 
       <!-- Tela de Login Multi-Docente -->
@@ -942,6 +955,7 @@
       </div>
 
       <!-- Painel Executivo do Docente -->
+      <div id="docenteAvaliadorAviso" class="hidden"></div>
       <div id="docenteDashboard" class="hidden space-y-5">
         <!-- Barra Superior do Docente Logado -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
@@ -1764,6 +1778,10 @@
       trilhas_midia: [],
       trilhas_liberacao: {},
       turmas: [],
+      avaliacoes_cand: [],
+      avaliacoes_ext: [],
+      p360Turma: "",
+      agAba: "vagas",
       config: {},
       docenteTurmaSel: "",
       activeMainTab: "mural",
@@ -2483,6 +2501,8 @@
         trilhas_midia: store.trilhas_midia,
         trilhas_liberacao: store.trilhas_liberacao,
         turmas: store.turmas,
+        avaliacoes_cand: store.avaliacoes_cand,
+        avaliacoes_ext: store.avaliacoes_ext,
         config: store.config,
         updatedAt: new Date().toISOString()
       };
@@ -2501,6 +2521,8 @@
       if (Array.isArray(data.trilhas_midia)) store.trilhas_midia = data.trilhas_midia;
       if (data.trilhas_liberacao && typeof data.trilhas_liberacao === "object" && !Array.isArray(data.trilhas_liberacao)) store.trilhas_liberacao = data.trilhas_liberacao;
       if (Array.isArray(data.turmas)) store.turmas = data.turmas;
+      if (Array.isArray(data.avaliacoes_cand)) store.avaliacoes_cand = data.avaliacoes_cand;
+      if (Array.isArray(data.avaliacoes_ext)) store.avaliacoes_ext = data.avaliacoes_ext;
       if (data.config && typeof data.config === "object" && !Array.isArray(data.config)) store.config = data.config;
       baseState = makeBase();
       relinkDocenteSession();
@@ -2597,7 +2619,7 @@
     const COLL_KEYS = {
       alunos: "id", agencias: "id", vagas: "id", candidaturas: "id", ocorrencias: "id",
       equipes_avaliacao: "agenciaId", plateia_votos: "id", docentes: "id",
-      trilhas_midia: "trilhaId", turmas: "id"
+      trilhas_midia: "trilhaId", turmas: "id", avaliacoes_cand: "id", avaliacoes_ext: "id"
     };
     const MAP_FIELDS = ["trilhas_liberacao", "config"];
     const DOC_SOFT_LIMIT = 950000;
@@ -3072,7 +3094,7 @@
 
     window.switchMainTab = function (tabName) {
       store.activeMainTab = tabName;
-      ["mural", "aluno", "agencia", "docente"].forEach(t => {
+      ["mural", "aluno", "agencia", "docente", "p360", "avaliadores"].forEach(t => {
         document.getElementById(`section-${t}`).classList.add("hidden");
         const btn = document.getElementById(`tabBtn-${t}`);
         btn.classList.remove("bg-white", "text-[#004785]", "shadow");
@@ -3111,6 +3133,10 @@
         label = "Portal da Agência de RH";
       } else if (store.activeMainTab === "docente") {
         label = "Portal do Administrador";
+      } else if (store.activeMainTab === "p360") {
+        label = "Portal 360 • Avaliação consolidada";
+      } else if (store.activeMainTab === "avaliadores") {
+        label = "Portal Avaliadores • Pedagogos e Supervisores";
       }
 
       document.getElementById("betoContextLabel").textContent = label;
@@ -3461,6 +3487,7 @@
         store.loggedAlunoId = existing.id;
         localStorage.setItem(SESSION_ALUNO_KEY, existing.id);
         existing.ultimoAcesso = new Date().toLocaleString("pt-BR");
+        iniciarSessaoUnica(existing);
         await syncFullState(() => {});
       } else {
         if (!nome || !celular || !turma) {
@@ -3476,10 +3503,9 @@
           }
           turmaFinal = canon;
         }
-        const nomeKey = normNome(nome);
-        const duplicado = store.alunos.find(a => normNome(a.nome) === nomeKey && normTurma(a.turma) === normTurma(turmaFinal));
+        const duplicado = acharNomeParecido(nome);
         if (duplicado) {
-          showMsgModal("Você já está cadastrado(a)?", `Já existe um cadastro de <strong>${esc(duplicado.nome)}</strong> na turma <strong>${esc(duplicado.turma)}</strong>.<br><br>Para não duplicar, apague o nome, digite a primeira letra e <strong>escolha seu nome na lista</strong>. Se você é outra pessoa com o mesmo nome, escreva seu nome completo com sobrenome.`, "user-x");
+          showMsgModal("Você já está cadastrado(a)?", `Já existe um cadastro de <strong>${esc(duplicado.nome)}</strong> (turma <strong>${esc(duplicado.turma)}</strong>).<br><br>Para não duplicar, apague o nome, digite a primeira letra e <strong>escolha seu nome na lista</strong> (mesmo que o e-mail ou o celular sejam outros, o cadastro é um só). Se você é outra pessoa com nome parecido, escreva o nome completo com todos os sobrenomes e avise o professor.`, "user-x");
           alunoNomeSugerir();
           return;
         }
@@ -3599,6 +3625,7 @@
       const av360View = document.getElementById("alunoAvaliacao360View");
 
       renderAlunoFaseBanner(aluno);
+      renderAlunoEntrevistas(aluno);
 
       // Atualização de outro usuário: não redesenha o que o aluno está vendo/preenchendo
       if (fromRemote) {
@@ -5549,6 +5576,16 @@
         return;
       }
 
+      const ativas = vagasAtivasDaAgencia(ag.id);
+      if (ativas.length >= vagasObrigatorias()) {
+        showMsgModal("Vagas Já Publicadas", `Sua agência já publicou as <strong>${vagasObrigatorias()} vagas obrigatórias</strong>. Para trocar uma vaga, peça ao professor para excluí-la.`, "alert-circle");
+        return;
+      }
+      if (ativas.some(v => normNome(v.titulo) === normNome(titulo) && normNome(v.empresa) === normNome(empresa))) {
+        showMsgModal("Vaga Repetida", "Sua agência já publicou uma vaga com este mesmo título e empresa.", "alert-circle");
+        return;
+      }
+
       const dinProp = dinamicasDaAgencia(ag).find(d => d.titulo === metodologia);
       store.vagas.push({
         id: `vaga_${Date.now()}`,
@@ -5692,100 +5729,443 @@
         `<option value="${esc(m.titulo)}">${esc(m.titulo)}</option>`
       ).join("");
 
-      const minhasVagas = store.vagas.filter(v => v.agenciaId === ag.id);
-      const container = document.getElementById("agenciaVagasECandidatos");
+      renderAgenciaPainelCompleto(ag);
+    }
 
-      if (minhasVagas.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400">Sua agência ainda não publicou nenhuma vaga.</p>`;
-        return;
+    // ===================================================================
+    // NOMES PARECIDOS (anti-duplicidade) E SESSÃO ÚNICA DO ALUNO
+    // ===================================================================
+    function nomesParecidos(a, b) {
+      const limpa = n => normNome(n).replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+      const part = new Set(["de", "da", "do", "dos", "das", "e"]);
+      const ca = limpa(a).filter(x => !part.has(x)), cb = limpa(b).filter(x => !part.has(x));
+      if (!ca.length || !cb.length) return false;
+      if (ca.join(" ") === cb.join(" ")) return true;
+      if (ca.length < 2 || cb.length < 2) return false;
+      if (ca[0] !== cb[0] || ca[ca.length - 1] !== cb[cb.length - 1]) return false;
+      const [menor, maior] = ca.length <= cb.length ? [ca, cb] : [cb, ca];
+      return menor.every(t => maior.some(u => u === t || (t.length === 1 && u[0] === t)));
+    }
+    function acharNomeParecido(nome, ignorarId) {
+      return store.alunos.find(a => a.id !== ignorarId && nomesParecidos(a.nome, nome)) || null;
+    }
+
+    const SESSION_TOKEN_KEY = "senai_aluno_token_2026";
+    function deviceId() {
+      try {
+        let d = localStorage.getItem("senai_device_id_2026");
+        if (!d) { d = novoSalt(); localStorage.setItem("senai_device_id_2026", d); }
+        return d;
+      } catch (_) { return "dev"; }
+    }
+    function iniciarSessaoUnica(aluno) {
+      const antiga = aluno.sessao || null;
+      const token = novoSalt();
+      aluno.sessao = { token, deviceId: deviceId(), dispositivo: String(navigator.userAgent || "").slice(0, 90), em: new Date().toLocaleString("pt-BR"), emMs: Date.now() };
+      try { localStorage.setItem(SESSION_TOKEN_KEY, token); } catch (_) {}
+      if (antiga && antiga.deviceId && antiga.deviceId !== deviceId() && Date.now() - (antiga.emMs || 0) < 6 * 3600 * 1000) {
+        store.ocorrencias.push({ id: `oc_dup_${Date.now()}_${aluno.id}`, alunoId: aluno.id, alunoNome: aluno.nome, alunoTurma: aluno.turma, strike: 0, tipo: "Acesso em duplicidade", motivo: "Conta aberta em outro aparelho: a sessão anterior foi encerrada.", trilha: "", data: new Date().toLocaleString("pt-BR") });
       }
+    }
+    function verificarSessaoUnica() {
+      const a = store.loggedAlunoId ? store.alunos.find(x => x.id === store.loggedAlunoId) : null;
+      if (!a || !a.sessao || !a.sessao.token) return;
+      let local = null;
+      try { local = localStorage.getItem(SESSION_TOKEN_KEY); } catch (_) {}
+      if (local && local !== a.sessao.token) {
+        store.loggedAlunoId = null;
+        try { localStorage.removeItem(SESSION_ALUNO_KEY); } catch (_) {}
+        showMsgModal("Sessão Encerrada", "Sua conta foi aberta em <strong>outro aparelho</strong>. Por segurança, só é permitido <strong>um acesso por vez</strong> por aluno.", "shield-alert");
+      }
+    }
 
-      container.innerHTML = minhasVagas.map(v => {
-        const inscritosTodos = store.candidaturas.filter(c => c.vagaId === v.id);
-        const inscritos = inscritosTodos.filter(c => { const alC = store.alunos.find(x => x.id === c.alunoId); return !alC || alunoPodeCandidatar(alC); });
-        const ocultos = inscritosTodos.length - inscritos.length;
-        return `
-          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-              <div>
-                <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">${esc(v.titulo)}</h4>
-                <p class="text-xs text-slate-500">${esc(v.empresa)} • ${esc(v.tipoContrato)} • Dinâmica: <strong>${esc(v.metodologia || "-")}</strong></p>
-                ${ocultos ? `<p class="text-[11px] text-rose-700 font-bold mt-1">⛔ ${ocultos} candidatura(s) oculta(s): aluno(s) ainda não liberado(s) na Fase 1.</p>` : ""}
-                ${v.metodologiaDetalhe ? `<p class="text-[11px] text-teal-800 mt-1"><strong>Roteiro (${esc(v.metodologiaDetalhe.categoria)}):</strong> ${esc(v.metodologiaDetalhe.roteiro)}</p>` : ""}
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${v.status === "Aberta" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${esc(v.status)}</span>
-            </div>
+    // ===================================================================
+    // FASE 2: VAGAS OBRIGATÓRIAS, CANDIDATURAS, ENTREVISTAS
+    // ===================================================================
+    function membrosUnicos(ag) {
+      const seen = new Set(), out = [];
+      (Array.isArray(ag.membros) ? ag.membros : []).forEach(m => { const k = normNome(m); if (k && !seen.has(k)) { seen.add(k); out.push(m); } });
+      return out;
+    }
+    function alunoEhMembro(ag, aluno) {
+      return (Array.isArray(ag.membrosIds) && ag.membrosIds.includes(aluno.id)) || membrosUnicos(ag).some(m => normNome(m) === normNome(aluno.nome));
+    }
+    function cfgNum(k, d) { const v = Number(store.config && store.config[k]); return Number.isFinite(v) && v > 0 ? v : d; }
+    function vagasObrigatorias() { return cfgNum("vagasPorAgencia", 3); }
+    function maxEntrevistasPorVaga() { return cfgNum("maxEntrevistas", 5); }
+    function vagasAtivasDaAgencia(agId) { return store.vagas.filter(v => v.agenciaId === agId && v.status !== "Excluída"); }
+    function fmtDataBR(iso) { const p = String(iso || "").split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso || ""); }
+    function minhaAgencia() { return store.agencias.find(a => a.id === store.loggedAgenciaId) || null; }
 
-            ${inscritos.length === 0
-              ? `<p class="text-xs text-slate-400">Nenhum candidato inscrito nesta vaga ainda.</p>`
-              : `<div class="space-y-3">
-                  ${inscritos.map(c => {
-                    const alunoObj = store.alunos.find(a => a.id === c.alunoId);
-                    const cv = alunoObj?.curriculo;
-                    const cvScore = cv ? calculateCurriculumScore(cv).toFixed(1) : "0.0";
-                    const cursosTxt = Array.isArray(cv?.cursos) && cv.cursos.length > 0
-                      ? cv.cursos.map(x => `${x.nome} (${x.cargaHoraria})`).join(", ")
-                      : "Nenhum curso complementar";
-                    const idiomasTxt = Array.isArray(cv?.idiomas) && cv.idiomas.length > 0
-                      ? cv.idiomas.map(x => `${x.idioma} - ${x.nivel}`).join(", ")
-                      : "Nenhum idioma informado";
-                    const emailCand = c.alunoEmail || alunoObj?.email || "";
-                    const phoneCand = c.alunoCelular || alunoObj?.celular || "";
-                    const phoneClean = phoneCand.replace(/\D/g, "");
+    window.setAgAba = function (a) { store.agAba = a; renderAgenciaPortal(); };
 
-                    return `
-                      <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5 text-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <strong class="text-sm text-slate-900">${esc(c.alunoNome)}${badgeFase3(c.alunoId)}</strong>
-                            <span class="text-slate-500"> • ${esc(c.alunoTurma)}</span>
-                            <div class="text-[11px] text-slate-600 mt-1 flex flex-wrap items-center gap-2">
-                              ${emailCand ? `<a href="mailto:${esc(emailCand)}?subject=${encodeURIComponent(`Processo Seletivo: ${v.titulo} - ${ag.nome}`)}" class="px-2 py-0.5 rounded bg-blue-50 text-[#004785] font-bold hover:bg-blue-100">E-mail: ${esc(emailCand)}</a>` : ""}
-                              ${phoneClean ? `<a href="https://wa.me/55${phoneClean}?text=${encodeURIComponent(`Olá ${c.alunoNome}! Aqui é da agência ${ag.nome} (Simulador RH SENAI) sobre sua candidatura para ${v.titulo}.`)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold hover:bg-emerald-200">WhatsApp: ${esc(phoneCand)}</a>` : ""}
-                            </div>
-                          </div>
-                          <div class="flex items-center gap-2">
-                            <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-900 font-extrabold">Nota Currículo: ${cvScore}</span>
-                            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold">${esc(c.status)}</span>
-                          </div>
-                        </div>
-
-                        ${cv ? `
-                          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1 text-slate-700">
-                            <div><strong>Escolaridade:</strong> ${esc(cv.nivelEnsino)} — ${esc(cv.instituicaoEnsino)} (${esc(cv.turno)})</div>
-                            <div><strong>Cursos Complementares:</strong> ${esc(cursosTxt)}</div>
-                            <div><strong>Idiomas:</strong> ${esc(idiomasTxt)}</div>
-                            <div><strong>Habilidades:</strong> ${esc(cv.competencias)}</div>
-                          </div>
-                        ` : ""}
-
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 pt-1 items-center">
-                          <div class="lg:col-span-2">
-                            <input type="number" id="cand_nota_${c.id}" min="0" max="10" step="0.5"
-                              value="${typeof c.notaAgencia === "number" ? c.notaAgencia : ""}"
-                              placeholder="Nota (0-10)"
-                              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-xs" />
-                          </div>
-                          <div class="lg:col-span-5">
-                            <input type="text" id="fb_${c.id}" value="${esc(c.feedbackAgencia || "")}"
-                              placeholder="Parecer da dinâmica/entrevista para o candidato..."
-                              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
-                          </div>
-                          <div class="lg:col-span-5 flex flex-wrap gap-1.5 justify-end">
-                            <button onclick="evaluateAndMoveCandidatura('${c.id}', 'Entrevista')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer">Entrevista</button>
-                            <button onclick="evaluateAndMoveCandidatura('${c.id}', 'Contratado', true, '${v.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Contratar &amp; Fechar Vaga</button>
-                            <button onclick="evaluateAndMoveCandidatura('${c.id}', 'Encerrado / Não Selecionado')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Encerrar</button>
-                          </div>
-                        </div>
-                      </div>
-                    `;
-                  }).join("")}
-                </div>`
-            }
+    function renderAgenciaPainelCompleto(ag) {
+      const bar = document.getElementById("agenciaAbasBar");
+      const n = vagasAtivasDaAgencia(ag.id).length, meta = vagasObrigatorias();
+      const abas = [["vagas", "1. Publicar vagas"], ["entrevistas", "2. Candidaturas & Entrevistas"], ["fase3", "3. Fase 3: avaliar candidatos"]];
+      if (bar) {
+        bar.innerHTML = `<div class="flex flex-wrap items-center gap-2">
+          ${abas.map(([k, t]) => `<button onclick="setAgAba('${k}')" class="px-3.5 py-2 rounded-lg font-bold text-xs cursor-pointer ${store.agAba === k ? "bg-[#004785] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">${t}</button>`).join("")}
+          <button onclick="returnToCandidateRole && returnToCandidateRole()" class="px-3.5 py-2 rounded-lg font-bold text-xs cursor-pointer bg-emerald-600 text-white">Ver vagas e me candidatar (como candidato)</button>
           </div>
-        `;
+          <p class="text-xs font-bold ${n >= meta ? "text-emerald-700" : "text-amber-700"}">📌 Vagas publicadas: ${n}/${meta} ${n >= meta ? "✅ meta cumprida" : "— a agência deve publicar " + meta + " vagas"}</p>`;
+      }
+      document.querySelectorAll("[data-ag-aba]").forEach(el => el.classList.toggle("hidden", el.getAttribute("data-ag-aba") !== store.agAba));
+      renderAgEntrevistas(ag);
+      renderAgFase3(ag);
+    }
+
+    function cvResumoHtml(a) {
+      const cv = a && a.curriculo;
+      if (!cv) return `<p class="text-slate-400">Currículo ainda não preenchido.</p>`;
+      const cursos = (cv.cursos || []).map(c => c.nome).join(", ") || "—";
+      const idiomas = (cv.idiomas || []).map(c => c.nome || c.idioma || "").join(", ") || "—";
+      return `<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-0.5 text-slate-700">
+        <div><strong>Escolaridade:</strong> ${esc(cv.nivelEnsino || "")} — ${esc(cv.instituicaoEnsino || "")}</div>
+        <div><strong>Cursos:</strong> ${esc(cursos)}</div><div><strong>Idiomas:</strong> ${esc(idiomas)}</div>
+        <div><strong>Habilidades:</strong> ${esc(cv.competencias || "")}</div><div><strong>Objetivo:</strong> ${esc(cv.objetivo || "")}</div></div>`;
+    }
+
+    function cardCandidato(c, v, sel, max) {
+      const al = store.alunos.find(x => x.id === c.alunoId) || {};
+      const idx = esc(c.id);
+      const topo = `<div class="flex flex-wrap items-center justify-between gap-2"><div><strong class="text-sm text-slate-900">${esc(c.alunoNome || al.nome || "")}</strong>${badgeFase3(c.alunoId)} <span class="text-slate-500">• ${esc(c.alunoTurma || al.turma || "")}</span></div>
+        <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold">${esc(c.status)}</span></div>`;
+      if (c.resultado) {
+        const ok = c.resultado === "aprovado";
+        return `<div class="p-3 rounded-xl border ${ok ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"} space-y-1.5 text-xs">${topo}
+          <p><strong>Entrevista:</strong> ${esc(fmtDataBR(c.entrevista && c.entrevista.data))} às ${esc(c.entrevista ? c.entrevista.hora : "")} — ${esc(c.entrevista ? c.entrevista.local : "")}</p>
+          <p class="font-extrabold ${ok ? "text-emerald-800" : "text-rose-800"}">${ok ? "✅ APROVADO(A) para a vaga" : "❌ REPROVADO(A) para a vaga"} • Nota da entrevista: ${Number(c.entrevistaNota).toFixed(1)}</p>
+          <p><strong>Considerações:</strong> ${esc(c.consideracoes || "")}</p>
+          <button onclick="agReabrirAvaliacao('${idx}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">Reabrir avaliação</button></div>`;
+      }
+      if (c.entrevista) {
+        return `<div class="p-3 rounded-xl border border-indigo-300 bg-indigo-50 space-y-2 text-xs">${topo}
+          <p class="font-bold text-indigo-900">🎤 Entrevista: ${esc(fmtDataBR(c.entrevista.data))} às ${esc(c.entrevista.hora)} — ${esc(c.entrevista.local)}${c.entrevista.obs ? " • " + esc(c.entrevista.obs) : ""}</p>
+          ${cvResumoHtml(al)}
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="number" min="0" max="10" step="0.5" id="ent_nota_${idx}" placeholder="Nota da entrevista (0-10)" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold" />
+            <textarea id="ent_cons_${idx}" rows="2" placeholder="Considerações sobre o candidato (obrigatório)" class="sm:col-span-9 px-3 py-1.5 rounded-lg border border-slate-300"></textarea>
+          </div>
+          <label class="flex items-center gap-2"><input type="checkbox" id="ent_fechar_${idx}" /> Ao aprovar, marcar a vaga como preenchida (fechar)</label>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="agResultadoEntrevista('${idx}','aprovado')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">✅ Aprovar para a vaga</button>
+            <button onclick="agResultadoEntrevista('${idx}','reprovado')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold cursor-pointer">❌ Reprovar</button>
+            <button onclick="agCancelarConvite('${idx}')" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-800 font-bold cursor-pointer">Cancelar convite</button>
+          </div></div>`;
+      }
+      const cheio = sel >= max;
+      return `<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2 text-xs">${topo}${cvResumoHtml(al)}
+        ${cheio ? `<p class="text-rose-700 font-bold">Esta vaga já tem ${max} candidatos selecionados para entrevista (limite).</p>` : `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input type="date" id="ent_data_${idx}" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+          <input type="time" id="ent_hora_${idx}" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+          <input type="text" id="ent_local_${idx}" placeholder="Local / sala / link" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+          <input type="text" id="ent_obs_${idx}" placeholder="Recado ao candidato (opcional)" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+        </div>
+        <button onclick="agSelecionarEntrevista('${idx}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">🎤 Selecionar para entrevista e avisar o candidato</button>`}</div>`;
+    }
+
+    function renderAgEntrevistas(ag) {
+      const cont = document.getElementById("agenciaVagasECandidatos");
+      if (!cont) return;
+      const vagas = vagasAtivasDaAgencia(ag.id);
+      const max = maxEntrevistasPorVaga();
+      if (!vagas.length) { cont.innerHTML = `<p class="text-xs text-slate-500">Sua agência ainda não publicou vagas. Publique as ${vagasObrigatorias()} vagas na aba <strong>1. Publicar vagas</strong>.</p>`; return; }
+      cont.innerHTML = vagas.map(v => {
+        const todas = store.candidaturas.filter(c => c.vagaId === v.id);
+        const lista = todas.filter(c => { const al = store.alunos.find(x => x.id === c.alunoId); return !al || alunoPodeCandidatar(al); });
+        const ocultos = todas.length - lista.length;
+        const sel = lista.filter(c => c.entrevista).length;
+        return `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+            <div><strong class="text-sm text-[#003366]">${esc(v.titulo)}</strong> <span class="text-xs text-slate-500">• ${esc(v.empresa)} • ${esc(v.status)}</span></div>
+            <div class="flex gap-2 text-xs font-bold"><span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-[#004785]">${lista.length} candidatura(s)</span><span class="px-2.5 py-0.5 rounded-full ${sel >= max ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-800"}">Entrevistas: ${sel}/${max}</span></div>
+          </div>
+          ${v.metodologia ? `<p class="text-[11px] text-slate-600">Dinâmica: <strong>${esc(v.metodologia)}</strong>${v.metodologiaDetalhe ? ` — <strong>Roteiro (${esc(v.metodologiaDetalhe.categoria)}):</strong> ${esc(v.metodologiaDetalhe.roteiro)}` : ""}</p>` : ""}
+          ${ocultos ? `<p class="text-[11px] text-rose-700 font-bold">⛔ ${ocultos} candidatura(s) oculta(s): aluno(s) ainda não liberado(s) na Fase 1.</p>` : ""}
+          ${lista.length ? lista.map(c => cardCandidato(c, v, sel, max)).join("") : `<p class="text-xs text-slate-400">Ainda não há candidaturas para esta vaga.</p>`}
+        </div>`;
       }).join("");
     }
+
+    function candidaturaDaMinhaAgencia(candId) {
+      const ag = minhaAgencia();
+      const c = store.candidaturas.find(x => x.id === candId);
+      if (!ag || !c) return null;
+      const v = store.vagas.find(x => x.id === c.vagaId);
+      return v && v.agenciaId === ag.id ? { ag, c, v } : null;
+    }
+
+    window.agSelecionarEntrevista = async function (candId) {
+      const r = candidaturaDaMinhaAgencia(candId); if (!r) return;
+      const { ag, c, v } = r;
+      const g = k => (document.getElementById(`ent_${k}_${candId}`) || { value: "" }).value.trim();
+      const data = g("data"), hora = g("hora"), local = g("local"), obs = g("obs");
+      if (!c.entrevista && store.candidaturas.filter(x => x.vagaId === v.id && x.entrevista).length >= maxEntrevistasPorVaga()) {
+        showMsgModal("Limite de Entrevistas", `Cada vaga pode ter no máximo <strong>${maxEntrevistasPorVaga()} candidatos</strong> selecionados para entrevista.`, "alert-circle");
+        return;
+      }
+      if (!data || !hora || !local) { showMsgModal("Informe Dia, Horário e Local", "Para convidar o candidato é preciso informar o <strong>dia</strong>, o <strong>horário</strong> e o <strong>local</strong> da entrevista.", "alert-circle"); return; }
+      if (data < new Date().toISOString().slice(0, 10)) { showMsgModal("Data Inválida", "O dia da entrevista não pode ser no passado.", "alert-circle"); return; }
+      c.entrevista = { data, hora, local, obs, selecionadoEm: new Date().toLocaleString("pt-BR"), por: ag.nome };
+      c.status = "Entrevista";
+      c.atualizadoEm = new Date().toLocaleString("pt-BR");
+      await syncFullState();
+      showMsgModal("Convite Enviado!", `<strong>${esc(c.alunoNome)}</strong> foi selecionado(a) para a entrevista em <strong>${esc(fmtDataBR(data))} às ${esc(hora)}</strong> e vai receber o aviso ao entrar no sistema.`, "check-circle-2");
+    };
+
+    window.agCancelarConvite = async function (candId) {
+      const r = candidaturaDaMinhaAgencia(candId); if (!r) return;
+      delete r.c.entrevista; delete r.c.resultado; delete r.c.consideracoes; delete r.c.entrevistaNota;
+      r.c.status = "Inscrito";
+      await syncFullState();
+    };
+
+    window.agResultadoEntrevista = async function (candId, decisao) {
+      const r = candidaturaDaMinhaAgencia(candId); if (!r) return;
+      const { c, v } = r;
+      const nota = Number((document.getElementById("ent_nota_" + candId) || { value: "" }).value);
+      const cons = ((document.getElementById("ent_cons_" + candId) || { value: "" }).value || "").trim();
+      if (isNaN(nota) || (document.getElementById("ent_nota_" + candId) || { value: "" }).value === "" || nota < 0 || nota > 10) { showMsgModal("Nota Inválida", "Informe a <strong>nota da entrevista</strong> de 0,0 a 10,0.", "alert-circle"); return; }
+      if (cons.length < 10) { showMsgModal("Considerações Obrigatórias", "Escreva as <strong>considerações</strong> sobre o candidato (mín. 10 caracteres). Elas vão para o aluno e para o professor.", "alert-circle"); return; }
+      c.entrevistaNota = nota; c.notaAgencia = nota;
+      c.resultado = decisao; c.consideracoes = cons; c.feedbackAgencia = cons;
+      c.resultadoEm = new Date().toLocaleString("pt-BR"); c.atualizadoEm = c.resultadoEm;
+      c.status = decisao === "aprovado" ? "Contratado" : "Encerrado / Não Selecionado";
+      if (decisao === "aprovado" && (document.getElementById("ent_fechar_" + candId) || {}).checked) v.status = "Preenchida";
+      await syncFullState();
+    };
+
+    window.agReabrirAvaliacao = async function (candId) {
+      const r = candidaturaDaMinhaAgencia(candId); if (!r) return;
+      delete r.c.resultado; delete r.c.resultadoEm;
+      r.c.status = "Entrevista";
+      await syncFullState();
+    };
+
+    // mensagens ao candidato
+    function renderAlunoEntrevistas(aluno) {
+      const el = document.getElementById("alunoEntrevistasBox");
+      if (!el) return;
+      const minhas = store.candidaturas.filter(c => c.alunoId === aluno.id && (c.entrevista || c.resultado));
+      if (!minhas.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      const vg = c => store.vagas.find(v => v.id === c.vagaId) || {};
+      el.innerHTML = `<div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-4 space-y-2 text-xs">
+        <p class="font-extrabold text-[#003366] text-sm">🎤 Minhas entrevistas</p>
+        ${minhas.map(c => `<div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+          <p class="font-bold text-slate-900">${esc(vg(c).titulo || "")} — agência ${esc(vg(c).agenciaNome || "")}</p>
+          ${c.entrevista ? `<p class="text-indigo-900 font-bold">📅 Você foi selecionado(a) para a entrevista: comparecer em <strong>${esc(fmtDataBR(c.entrevista.data))}</strong> às <strong>${esc(c.entrevista.hora)}</strong> — ${esc(c.entrevista.local)}${c.entrevista.obs ? ". " + esc(c.entrevista.obs) : ""}</p>` : ""}
+          ${c.resultado ? `<p class="font-extrabold ${c.resultado === "aprovado" ? "text-emerald-700" : "text-rose-700"}">${c.resultado === "aprovado" ? "✅ Aprovado(a) para a vaga" : "❌ Não aprovado(a) para a vaga"} • Nota ${Number(c.entrevistaNota).toFixed(1)}</p><p class="text-slate-700"><strong>Considerações da agência:</strong> ${esc(c.consideracoes || "")}</p>` : ""}
+        </div>`).join("")}</div>`;
+      el.classList.remove("hidden");
+
+      const chave = "entrevistas_msg_" + aluno.id;
+      const sig = minhas.map(c => `${c.id}:${c.entrevista ? c.entrevista.data + c.entrevista.hora : ""}:${c.resultado || ""}`).join("|");
+      let ja = null; try { ja = sessionStorage.getItem(chave); } catch (_) {}
+      if (store.activeMainTab === "aluno" && firstAttemptDone && ja !== sig) {
+        try { sessionStorage.setItem(chave, sig); } catch (_) {}
+        const msgs = minhas.map(c => c.resultado
+          ? `<p>${c.resultado === "aprovado" ? "✅ <strong>Aprovado(a)</strong>" : "❌ <strong>Não aprovado(a)</strong>"} na vaga <strong>${esc(vg(c).titulo || "")}</strong>. Considerações: ${esc(c.consideracoes || "")}</p>`
+          : `<p>🎤 <strong>Você foi selecionado(a) para a entrevista</strong> da vaga <strong>${esc(vg(c).titulo || "")}</strong> (agência ${esc(vg(c).agenciaNome || "")}). Comparecer em <strong>${esc(fmtDataBR(c.entrevista.data))}</strong> às <strong>${esc(c.entrevista.hora)}</strong> — ${esc(c.entrevista.local)}.</p>`).join("");
+        showMsgModal("📢 Avisos das Entrevistas", msgs, "megaphone");
+      }
+    }
+
+    // ===================================================================
+    // FASE 3: AGÊNCIA AVALIA CANDIDATOS NA DINÂMICA
+    // ===================================================================
+    function renderAgFase3(ag) {
+      const box = document.getElementById("agFase3Panel");
+      if (!box) return;
+      const turma = agenciaTurma(ag);
+      const candidatos = store.alunos.filter(a => normTurma(a.turma) === normTurma(turma) && alunoNaFase3(a) && !alunoEhMembro(ag, a));
+      box.innerHTML = `<h3 class="text-sm font-extrabold text-[#003366]">Fase 3 — Notas da agência para os candidatos nas dinâmicas</h3>
+        <p class="text-xs text-slate-500">Dê nota (0 a 10) e parecer para cada candidato que participou das dinâmicas. Essas notas entram na média do Portal 360.</p>
+        ${candidatos.length ? candidatos.map(a => {
+          const reg = store.avaliacoes_cand.find(x => x.id === `ac_${ag.id}_${a.id}`);
+          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">
+            <strong class="sm:col-span-3">${esc(a.nome)}</strong>
+            <input type="number" min="0" max="10" step="0.5" id="ac_nota_${esc(a.id)}" value="${reg ? reg.nota : ""}" placeholder="Nota" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold" />
+            <input type="text" id="ac_obs_${esc(a.id)}" value="${esc(reg ? reg.obs || "" : "")}" placeholder="Parecer sobre o desempenho na dinâmica" class="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-300" />
+            <button onclick="agSalvarNotaCandidato('${esc(a.id)}')" class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">${reg ? "Atualizar" : "Salvar"}</button></div>`;
+        }).join("") : `<p class="text-xs text-slate-400">Ainda não há candidatos liberados para a Fase 3 na sua turma.</p>`}`;
+    }
+
+    window.agSalvarNotaCandidato = async function (alunoId) {
+      const ag = minhaAgencia(); if (!ag) return;
+      const nota = Number((document.getElementById("ac_nota_" + alunoId) || { value: "" }).value);
+      const bruto = (document.getElementById("ac_nota_" + alunoId) || { value: "" }).value;
+      const obs = ((document.getElementById("ac_obs_" + alunoId) || { value: "" }).value || "").trim();
+      if (bruto === "" || isNaN(nota) || nota < 0 || nota > 10) { showMsgModal("Nota Inválida", "Informe uma nota de <strong>0,0 a 10,0</strong>.", "alert-circle"); return; }
+      const id = `ac_${ag.id}_${alunoId}`;
+      const payload = { id, agenciaId: ag.id, agenciaNome: ag.nome, alunoId, nota, obs, em: new Date().toLocaleString("pt-BR") };
+      const i = store.avaliacoes_cand.findIndex(x => x.id === id);
+      if (i >= 0) store.avaliacoes_cand[i] = payload; else store.avaliacoes_cand.push(payload);
+      await syncFullState();
+      showMsgModal("Nota Salva!", "A nota da agência para o candidato foi registrada no Portal 360.", "check-circle-2");
+    };
+
+    // ===================================================================
+    // PORTAL 360 (consolidado, pesos iguais) E PORTAL AVALIADORES
+    // ===================================================================
+    function mediaLista(arr) {
+      const v = arr.map(Number).filter(n => !isNaN(n));
+      return v.length ? { media: v.reduce((a, b) => a + b, 0) / v.length, n: v.length } : null;
+    }
+    function finalIgual(fontes) {
+      const p = Object.values(fontes).filter(Boolean);
+      return p.length ? { final: p.reduce((s, f) => s + f.media, 0) / p.length, nFontes: p.length } : { final: null, nFontes: 0 };
+    }
+    function consolidadoCandidato(a) {
+      const obs = store.plateia_votos.filter(v => v.tipo === "candidato" && v.alvoId === a.id).map(v => v.nota);
+      const ags = [...store.avaliacoes_cand.filter(x => x.alunoId === a.id).map(x => x.nota), ...store.candidaturas.filter(c => c.alunoId === a.id && typeof c.entrevistaNota === "number").map(c => c.entrevistaNota)];
+      const prof = typeof a.notaIndividualDocente === "number" ? [a.notaIndividualDocente] : [];
+      const ext = store.avaliacoes_ext.filter(x => x.tipo === "aluno" && x.alvoId === a.id).map(x => x.nota);
+      const fontes = { obs: mediaLista(obs), ags: mediaLista(ags), prof: mediaLista(prof), ext: mediaLista(ext) };
+      return { fontes, ...finalIgual(fontes) };
+    }
+    function consolidadoAgencia(ag) {
+      const obs = store.plateia_votos.filter(v => v.tipo === "agencia" && v.alvoId === ag.id).map(v => v.nota);
+      const eq = store.equipes_avaliacao.find(e => e.agenciaId === ag.id);
+      const prof = eq && typeof eq.nota === "number" ? [eq.nota] : [];
+      const ext = store.avaliacoes_ext.filter(x => x.tipo === "agencia" && x.alvoId === ag.id).map(x => x.nota);
+      const fontes = { obs: mediaLista(obs), prof: mediaLista(prof), ext: mediaLista(ext) };
+      return { fontes, ...finalIgual(fontes) };
+    }
+    const fmtM = f => f ? `${f.media.toFixed(1)} <span class="text-slate-400">(${f.n})</span>` : `<span class="text-slate-300">—</span>`;
+
+    function turmasDoUsuario360() {
+      if (store.currentDocente) return docenteTurmasPermitidas();
+      const al = store.loggedAlunoId ? store.alunos.find(a => a.id === store.loggedAlunoId) : null;
+      return al ? [al.turma] : [];
+    }
+    window.p360SetTurma = function (t) { store.p360Turma = t; renderPortal360(); };
+
+    function detalhesCandidato(a) {
+      const li = (txt) => `<li>${txt}</li>`;
+      const obs = store.plateia_votos.filter(v => v.tipo === "candidato" && v.alvoId === a.id).map(v => li(`Aluno ${esc(v.avaliadorNome || "")}: <strong>${Number(v.nota).toFixed(1)}</strong> ${esc(v.obs || "")}`));
+      const ags = [...store.avaliacoes_cand.filter(x => x.alunoId === a.id).map(x => li(`Agência ${esc(x.agenciaNome || "")} (dinâmica): <strong>${Number(x.nota).toFixed(1)}</strong> ${esc(x.obs || "")}`)),
+        ...store.candidaturas.filter(c => c.alunoId === a.id && typeof c.entrevistaNota === "number").map(c => li(`Agência ${esc((store.vagas.find(v => v.id === c.vagaId) || {}).agenciaNome || "")} (entrevista): <strong>${c.entrevistaNota.toFixed(1)}</strong> ${esc(c.consideracoes || "")}`))];
+      const ext = store.avaliacoes_ext.filter(x => x.tipo === "aluno" && x.alvoId === a.id).map(x => li(`${esc(x.avaliadorNome)} (${esc(FUNCOES[x.avaliadorFuncao] || "")}): <strong>${Number(x.nota).toFixed(1)}</strong> ${esc(x.obs || "")}`));
+      return `<details class="text-[11px] text-slate-600"><summary class="cursor-pointer text-indigo-700 font-bold">ver notas de cada avaliador</summary>
+        <ul class="list-disc ml-5 space-y-0.5"><li class="font-bold">Alunos observadores:</li>${obs.join("") || li("—")}<li class="font-bold">Agências:</li>${ags.join("") || li("—")}<li class="font-bold">Avaliadores (pedagogos/supervisores):</li>${ext.join("") || li("—")}</ul></details>`;
+    }
+
+    function renderPortal360() {
+      const box = document.getElementById("p360Conteudo");
+      if (!box || store.activeMainTab !== "p360") return;
+      const doc = store.currentDocente;
+      const al = store.loggedAlunoId ? store.alunos.find(a => a.id === store.loggedAlunoId) : null;
+      if (!doc && !al) { box.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-sm text-slate-600">Entre no <strong>Portal do Aluno</strong> ou no <strong>Portal do Administrador</strong> para ver o Portal 360.</div>`; return; }
+      const turmas = turmasDoUsuario360();
+      if (!turmas.length) { box.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-sm text-slate-600">Nenhuma turma disponível para o seu perfil.</div>`; return; }
+      const turma = turmas.find(t => normTurma(t) === normTurma(store.p360Turma)) || turmas[0];
+      store.p360Turma = turma;
+      const podeProf = !!doc && !soAvaliador(doc);
+      const staff = !!doc;
+      const alunos = store.alunos.filter(a => normTurma(a.turma) === normTurma(turma)).sort((x, y) => (x.nome || "").localeCompare(y.nome || "", "pt-BR"));
+      const ags = store.agencias.filter(g => normTurma(agenciaTurma(g)) === normTurma(turma)).sort((x, y) => (x.nome || "").localeCompare(y.nome || "", "pt-BR"));
+      const linhaA = a => { const c = consolidadoCandidato(a); return `<tr class="border-b border-slate-200 ${al && al.id === a.id ? "bg-blue-50" : ""}"><td class="p-2.5"><strong>${esc(a.nome)}</strong>${badgeFase3(a.id)}${staff ? detalhesCandidato(a) : ""}</td>
+        <td class="p-2.5 text-center">${fmtM(c.fontes.obs)}</td><td class="p-2.5 text-center">${fmtM(c.fontes.ags)}</td>
+        <td class="p-2.5 text-center">${podeProf ? `<input type="number" min="0" max="10" step="0.5" id="p360_prof_aluno_${esc(a.id)}" value="${typeof a.notaIndividualDocente === "number" ? a.notaIndividualDocente : ""}" class="w-16 px-1.5 py-1 rounded border border-slate-300 font-bold" /> <button onclick="p360SalvarNotaProf('aluno','${esc(a.id)}')" class="text-[11px] text-indigo-700 underline cursor-pointer">salvar</button>` : fmtM(c.fontes.prof)}</td>
+        <td class="p-2.5 text-center">${fmtM(c.fontes.ext)}</td><td class="p-2.5 text-center font-black text-base ${c.final === null ? "text-slate-300" : c.final >= 6 ? "text-emerald-700" : "text-rose-700"}">${c.final === null ? "—" : c.final.toFixed(1)}<div class="text-[10px] font-normal text-slate-400">${c.nFontes} de 4 fontes</div></td></tr>`; };
+      const linhaG = g => { const c = consolidadoAgencia(g); const eq = store.equipes_avaliacao.find(e => e.agenciaId === g.id);
+        return `<tr class="border-b border-slate-200"><td class="p-2.5"><strong>${esc(g.nome)}</strong> <span class="text-[10px] text-slate-400">${membrosUnicos(g).length} integrante(s)</span></td>
+        <td class="p-2.5 text-center">${fmtM(c.fontes.obs)}</td>
+        <td class="p-2.5 text-center">${podeProf ? `<input type="number" min="0" max="10" step="0.5" id="p360_prof_agencia_${esc(g.id)}" value="${eq && typeof eq.nota === "number" ? eq.nota : ""}" class="w-16 px-1.5 py-1 rounded border border-slate-300 font-bold" /> <button onclick="p360SalvarNotaProf('agencia','${esc(g.id)}')" class="text-[11px] text-indigo-700 underline cursor-pointer">salvar</button>` : fmtM(c.fontes.prof)}</td>
+        <td class="p-2.5 text-center">${fmtM(c.fontes.ext)}</td><td class="p-2.5 text-center font-black text-base ${c.final === null ? "text-slate-300" : c.final >= 6 ? "text-emerald-700" : "text-rose-700"}">${c.final === null ? "—" : c.final.toFixed(1)}<div class="text-[10px] font-normal text-slate-400">${c.nFontes} de 3 fontes</div></td></tr>`; };
+      box.innerHTML = `<div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-300 space-y-4 text-xs">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div><h2 class="text-lg font-extrabold text-[#003366]">⭐ Portal 360 — avaliação consolidada</h2>
+            <p class="text-slate-600">A nota final é a <strong>média com pesos iguais</strong> das fontes que já lançaram nota. Entre parênteses, o número de avaliadores.</p></div>
+          <div class="flex gap-2 items-end">
+            ${turmas.length > 1 ? `<select onchange="p360SetTurma(this.value)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold">${turmas.map(t => `<option ${normTurma(t) === normTurma(turma) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<span class="px-3 py-2 rounded-lg bg-slate-100 font-bold">Turma ${esc(turma)}</span>`}
+            <button onclick="p360Imprimir()" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">🖨️ Imprimir</button></div></div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-2.5">Candidatos (alunos)</th><th class="p-2.5 text-center">Alunos observadores</th><th class="p-2.5 text-center">Agências</th><th class="p-2.5 text-center">Professor</th><th class="p-2.5 text-center">Avaliadores</th><th class="p-2.5 text-center">Média final</th></tr></thead>
+          <tbody>${alunos.map(linhaA).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Sem alunos.</td></tr>`}</tbody></table></div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-2.5">Agências</th><th class="p-2.5 text-center">Alunos observadores</th><th class="p-2.5 text-center">Professor</th><th class="p-2.5 text-center">Avaliadores</th><th class="p-2.5 text-center">Média final</th></tr></thead>
+          <tbody>${ags.map(linhaG).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Sem agências.</td></tr>`}</tbody></table></div>
+      </div>`;
+    }
+
+    window.p360SalvarNotaProf = async function (tipo, id) {
+      if (!store.currentDocente || soAvaliador(store.currentDocente)) return;
+      const el = document.getElementById(`p360_prof_${tipo}_${id}`);
+      if (!el || el.value === "" || isNaN(Number(el.value)) || Number(el.value) < 0 || Number(el.value) > 10) { showMsgModal("Nota Inválida", "Informe uma nota de <strong>0,0 a 10,0</strong>.", "alert-circle"); return; }
+      const nota = Number(el.value);
+      if (tipo === "aluno") {
+        const a = store.alunos.find(x => x.id === id); if (!a || !docenteVeTurma(a.turma)) return;
+        a.notaIndividualDocente = nota;
+      } else {
+        const g = store.agencias.find(x => x.id === id); if (!g || !docenteVeTurma(agenciaTurma(g))) return;
+        const payload = { agenciaId: id, nota, obs: "", avaliadoPor: store.currentDocente.nome, atualizadoEm: new Date().toLocaleString("pt-BR") };
+        const i = store.equipes_avaliacao.findIndex(e => e.agenciaId === id);
+        if (i >= 0) store.equipes_avaliacao[i] = { ...store.equipes_avaliacao[i], ...payload }; else store.equipes_avaliacao.push(payload);
+      }
+      await syncFullState();
+    };
+
+    window.p360Imprimir = function () {
+      const turma = store.p360Turma; if (!turma) return;
+      const alunos = store.alunos.filter(a => normTurma(a.turma) === normTurma(turma));
+      const ags = store.agencias.filter(g => normTurma(agenciaTurma(g)) === normTurma(turma));
+      const f = x => x ? x.media.toFixed(1) + " (" + x.n + ")" : "—";
+      const ta = alunos.map(a => { const c = consolidadoCandidato(a); return `<tr><td>${esc(a.nome)}</td><td>${f(c.fontes.obs)}</td><td>${f(c.fontes.ags)}</td><td>${f(c.fontes.prof)}</td><td>${f(c.fontes.ext)}</td><td><b>${c.final === null ? "—" : c.final.toFixed(1)}</b></td></tr>`; }).join("");
+      const tg = ags.map(g => { const c = consolidadoAgencia(g); return `<tr><td>${esc(g.nome)}</td><td>${f(c.fontes.obs)}</td><td>${f(c.fontes.prof)}</td><td>${f(c.fontes.ext)}</td><td><b>${c.final === null ? "—" : c.final.toFixed(1)}</b></td></tr>`; }).join("");
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Portal 360 — ${esc(turma)}</title><style>body{font-family:Arial;font-size:12px;margin:20px}table{border-collapse:collapse;width:100%;margin-bottom:14px}th,td{border:1px solid #999;padding:5px;text-align:left}th{background:#e8eef6}</style></head><body>
+        <h2>Avaliação 360° — Turma ${esc(turma)}</h2><p>Emitido em ${esc(new Date().toLocaleString("pt-BR"))}. Média final = média com pesos iguais das fontes lançadas.</p>
+        <table><tr><th>Candidato</th><th>Alunos observadores</th><th>Agências</th><th>Professor</th><th>Avaliadores</th><th>Final</th></tr>${ta}</table>
+        <table><tr><th>Agência</th><th>Alunos observadores</th><th>Professor</th><th>Avaliadores</th><th>Final</th></tr>${tg}</table></body></html>`;
+      let w = null; try { w = window.open("", "_blank"); } catch (_) {}
+      if (!w) { showMsgModal("Janela Bloqueada", "Libere os pop-ups do site para imprimir.", "alert-circle"); return; }
+      w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 400);
+    };
+
+    // ---- Portal Avaliadores ----
+    window.avSetTurma = function (t) { store.p360Turma = t; renderPortalAvaliadores(); };
+    function renderPortalAvaliadores() {
+      const box = document.getElementById("avaliadoresConteudo");
+      if (!box || store.activeMainTab !== "avaliadores") return;
+      const d = store.currentDocente;
+      if (!d) { box.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-sm text-slate-600 space-y-2"><p>Pedagogos, supervisores e convidados entram com o <strong>e-mail e a senha</strong> cadastrados pelo administrador, no <strong>Portal do Administrador</strong>.</p><button onclick="switchMainTab('docente')" class="px-4 py-2 rounded-xl bg-[#004785] text-white font-bold cursor-pointer">Ir para o login</button></div>`; return; }
+      if (!ehAvaliadorExterno(d) && !isAdmin(d)) { box.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-sm text-slate-600">Professores lançam as notas na aba <strong>Avaliação 360°</strong> do Portal do Administrador e acompanham tudo no <strong>Portal 360</strong>.</div>`; return; }
+      const turmas = docenteTurmasPermitidas();
+      if (!turmas.length) { box.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-sm text-slate-600">Você ainda não foi vinculado(a) a nenhuma turma. Peça ao administrador para incluir você na equipe da turma.</div>`; return; }
+      const turma = turmas.find(t => normTurma(t) === normTurma(store.p360Turma)) || turmas[0];
+      store.p360Turma = turma;
+      const alunos = store.alunos.filter(a => normTurma(a.turma) === normTurma(turma) && alunoNaFase3(a)).sort((x, y) => (x.nome || "").localeCompare(y.nome || "", "pt-BR"));
+      const ags = store.agencias.filter(g => normTurma(agenciaTurma(g)) === normTurma(turma)).sort((x, y) => (x.nome || "").localeCompare(y.nome || "", "pt-BR"));
+      const linha = (tipo, id, nome) => {
+        const reg = store.avaliacoes_ext.find(x => x.id === `ext_${d.id}_${tipo}_${id}`);
+        return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          <strong class="sm:col-span-3">${esc(nome)}</strong>
+          <input type="number" min="0" max="10" step="0.5" id="av_nota_${tipo}_${esc(id)}" value="${reg ? reg.nota : ""}" placeholder="Nota 0-10" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold" />
+          <input type="text" id="av_obs_${tipo}_${esc(id)}" value="${esc(reg ? reg.obs || "" : "")}" placeholder="Parecer / observações" class="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-300" />
+          <button onclick="avSalvarNota('${tipo}','${esc(id)}')" class="sm:col-span-2 px-3 py-1.5 rounded-lg ${reg ? "bg-indigo-600" : "bg-emerald-600"} text-white font-bold cursor-pointer">${reg ? "Atualizar" : "Salvar"}</button></div>`;
+      };
+      box.innerHTML = `<div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-300 space-y-4 text-xs">
+        <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-lg font-extrabold text-[#003366]">📋 Portal Avaliadores</h2>
+          <p class="text-slate-600">${esc(d.nome)} — ${esc(FUNCOES[funcaoDocente(d)] || "Administrador")}. Lance nota (0 a 10) e parecer para cada aluno e agência.</p></div>
+          ${turmas.length > 1 ? `<select onchange="avSetTurma(this.value)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold">${turmas.map(t => `<option ${normTurma(t) === normTurma(turma) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<span class="px-3 py-2 rounded-lg bg-slate-100 font-bold">Turma ${esc(turma)}</span>`}</div>
+        <h3 class="font-extrabold text-slate-800">Alunos (candidatos na Fase 3)</h3>
+        <div class="space-y-2">${alunos.map(a => linha("aluno", a.id, a.nome)).join("") || `<p class="text-slate-400">Nenhum aluno liberado para a Fase 3 nesta turma.</p>`}</div>
+        <h3 class="font-extrabold text-slate-800">Agências</h3>
+        <div class="space-y-2">${ags.map(g => linha("agencia", g.id, g.nome)).join("") || `<p class="text-slate-400">Nenhuma agência nesta turma.</p>`}</div></div>`;
+    }
+
+    window.avSalvarNota = async function (tipo, alvoId) {
+      const d = store.currentDocente; if (!d || (!ehAvaliadorExterno(d) && !isAdmin(d))) return;
+      const el = document.getElementById(`av_nota_${tipo}_${alvoId}`);
+      if (!el || el.value === "" || isNaN(Number(el.value)) || Number(el.value) < 0 || Number(el.value) > 10) { showMsgModal("Nota Inválida", "Informe uma nota de <strong>0,0 a 10,0</strong>.", "alert-circle"); return; }
+      const obs = ((document.getElementById(`av_obs_${tipo}_${alvoId}`) || { value: "" }).value || "").trim();
+      const id = `ext_${d.id}_${tipo}_${alvoId}`;
+      const payload = { id, tipo, alvoId, nota: Number(el.value), obs, avaliadorId: d.id, avaliadorNome: d.nome, avaliadorFuncao: funcaoDocente(d), em: new Date().toLocaleString("pt-BR") };
+      const i = store.avaliacoes_ext.findIndex(x => x.id === id);
+      if (i >= 0) store.avaliacoes_ext[i] = payload; else store.avaliacoes_ext.push(payload);
+      await syncFullState();
+      showMsgModal("Nota Registrada!", "Sua avaliação foi registrada e já aparece no Portal 360.", "check-circle-2");
+    };
 
     // ===================================================================
     // 4. PORTAL MULTI-DOCENTE (SENAI2026 + CRUD COMPLETO + RELATÓRIOS A4)
@@ -5843,7 +6223,11 @@
     function normNome(n) {
       return String(n == null ? "" : n).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
     }
-    function isAdmin(d) { return !!d && (d.perfil === "admin" || !d.perfil); }
+    function isAdmin(d) { return !!d && (d.admin === true || d.perfil === "admin" || !d.perfil); }
+    const FUNCOES = { professor: "Professor", pedagogo: "Pedagogo", supervisor: "Supervisor de Área", convidado: "Convidado" };
+    function funcaoDocente(d) { if (!d) return ""; return d.funcao || (d.perfil && d.perfil !== "admin" ? d.perfil : "professor"); }
+    function ehAvaliadorExterno(d) { return !!d && funcaoDocente(d) !== "professor"; }
+    function soAvaliador(d) { return ehAvaliadorExterno(d) && !isAdmin(d); }
     function normTurma(t) { return String(t == null ? "" : t).trim().toLowerCase(); }
     function definirSenhaDocente(d, senha) {
       d.salt = novoSalt();
@@ -6009,8 +6393,8 @@
     };
     function renderAdminVagasInline() {
       const host = document.getElementById("docenteAdminVagasInline");
-      if (host && store.currentDocente && isAdmin(store.currentDocente)) host.innerHTML = adminVagasHtml();
-      else if (host) host.innerHTML = `<p class="text-sm text-slate-500">A gestão de vagas é restrita ao administrador.</p>`;
+      if (host && store.currentDocente) host.innerHTML = adminVagasHtml();
+      else if (host) host.innerHTML = `<p class="text-sm text-slate-500">Entre como professor para gerenciar as vagas.</p>`;
     }
     function renderAdmin360Panel() {
       const alunos = alunosDocente();
@@ -6126,6 +6510,7 @@
       ensureTurmasRegistry();
       await syncFullState();
       renderDocentePortal();
+      if (soAvaliador(entry)) switchMainTab("avaliadores");
     };
 
     // ===================================================================
@@ -6189,14 +6574,83 @@
     const BTN = "px-3 py-1.5 rounded-lg font-bold cursor-pointer";
 
     // Gestão administrativa de vagas: exclusão lógica para preservar candidaturas e avaliações.
+    // ----- Vagas: escopo, duplicadas e exclusão definitiva -----
+    let vagaConfirmDel = null;
+    let vagaConfirmDup = false;
+    function vagaNoEscopo(v) {
+      if (!store.currentDocente) return false;
+      if (isAdmin(store.currentDocente)) return true;
+      const ag = store.agencias.find(a => a.id === v.agenciaId);
+      return !!ag && docenteVeTurma(agenciaTurma(ag));
+    }
+    function vagaChaveDup(v) { return [v.agenciaId, normNome(v.titulo), normNome(v.empresa), normNome(v.tipoContrato)].join("|"); }
+    function gruposVagasDuplicadas(lista) {
+      const mapa = new Map();
+      lista.forEach(v => { const k = vagaChaveDup(v); if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(v); });
+      return Array.from(mapa.values()).filter(g => g.length > 1).map(g => g.slice().sort((a, b) => String(a.id).localeCompare(String(b.id))));
+    }
+    function reRenderVagasAdmin() {
+      if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal();
+      renderAllViews();
+    }
+
+    window.adminPedirExcluirVaga = function (id) { vagaConfirmDel = id; reRenderVagasAdmin(); };
+    window.adminCancelarExcluirVaga = function () { vagaConfirmDel = null; reRenderVagasAdmin(); };
+    window.adminExcluirVaga = async function (id) {
+      const v = store.vagas.find(x => x.id === id);
+      if (!v || !vagaNoEscopo(v)) return;
+      const nCand = store.candidaturas.filter(c => c.vagaId === id).length;
+      store.vagas = store.vagas.filter(x => x.id !== id);
+      store.candidaturas = store.candidaturas.filter(c => c.vagaId !== id);
+      vagaConfirmDel = null;
+      adminUI.editing = null;
+      await syncFullState();
+      reRenderVagasAdmin();
+      showMsgModal("Vaga Excluída", `A vaga <strong>${esc(v.titulo || "")}</strong> foi excluída definitivamente${nCand ? `, junto com ${nCand} candidatura(s)` : ""}.`, "check-circle-2");
+    };
+
+    window.adminPedirExcluirDuplicadas = function () { vagaConfirmDup = true; reRenderVagasAdmin(); };
+    window.adminCancelarExcluirDuplicadas = function () { vagaConfirmDup = false; reRenderVagasAdmin(); };
+    window.adminExcluirDuplicadas = async function () {
+      const escopo = store.vagas.filter(vagaNoEscopo);
+      const grupos = gruposVagasDuplicadas(escopo);
+      let removidas = 0, movidas = 0;
+      grupos.forEach(g => {
+        const manter = g[0];
+        g.slice(1).forEach(extra => {
+          const jaTem = new Set(store.candidaturas.filter(c => c.vagaId === manter.id).map(c => c.alunoId));
+          store.candidaturas.forEach(c => {
+            if (c.vagaId !== extra.id) return;
+            if (jaTem.has(c.alunoId)) { c.__remover = true; return; }
+            c.vagaId = manter.id;
+            c.agenciaId = manter.agenciaId;
+            c.id = `cand_${manter.id}_${c.alunoId}`;
+            jaTem.add(c.alunoId);
+            movidas++;
+          });
+          store.vagas = store.vagas.filter(v => v.id !== extra.id);
+          removidas++;
+        });
+      });
+      store.candidaturas = store.candidaturas.filter(c => !c.__remover);
+      vagaConfirmDup = false;
+      await syncFullState();
+      reRenderVagasAdmin();
+      showMsgModal("Duplicadas Removidas", `${removidas} vaga(s) duplicada(s) foram excluídas (ficou a mais antiga de cada grupo)${movidas ? ` e ${movidas} candidatura(s) foram transferidas para ela` : ""}.`, "check-circle-2");
+    };
+
     function adminVagasHtml() {
       const escopoTurma = store.docenteTurmaSel;
       const vagas = [...store.vagas].filter(v => {
+        if (!vagaNoEscopo(v)) return false;
         if (!escopoTurma) return true;
         const ag = store.agencias.find(a => a.id === v.agenciaId);
         return !!ag && normTurma(agenciaTurma(ag)) === normTurma(escopoTurma);
       }).sort((a, b) => String(b.criadaEm || "").localeCompare(String(a.criadaEm || "")));
       const editing = adminUI.editing && adminUI.editing.type === "vaga" ? adminUI.editing.id : null;
+      const gruposDup = gruposVagasDuplicadas(vagas);
+      const dupIds = new Set(gruposDup.flat().map(v => v.id));
+      const nExtrasDup = gruposDup.reduce((n, g) => n + g.length - 1, 0);
       const totalAbertas = vagas.filter(v => v.status === "Aberta").length;
       const totalInscritos = vagas.reduce((n, v) => n + store.candidaturas.filter(c => c.vagaId === v.id).length, 0);
       const cards = vagas.map(v => {
@@ -6218,19 +6672,26 @@
             <div class="flex flex-wrap gap-2"><button onclick="adminSalvarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Salvar alterações</button><button onclick="adminEdit(null)" class="${BTN} bg-slate-100 text-slate-700">Cancelar</button></div>
           </div>` : "";
         return `<article class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-          <div class="flex flex-wrap justify-between gap-2"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-[#003366]">${esc(v.titulo || "Vaga sem título")}</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${status === "Aberta" ? "bg-emerald-100 text-emerald-800" : status === "Encerrada" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"}">${esc(status)}</span></div><p class="text-xs text-slate-600 mt-1">${esc(v.empresa || "Empresa não informada")} • ${esc(v.agenciaNome || "Agência não identificada")} • ${esc(v.tipoContrato || "Contrato não informado")}</p><p class="text-[11px] text-slate-500 mt-1">${inscricoes.length} candidatura(s) • Publicada: ${esc(v.criadaEm || "Data não registrada")}</p></div><div class="flex flex-wrap gap-1.5 self-start"><button onclick="adminEdit('vaga','${esc(v.id)}')" class="${BTN} bg-blue-600 text-white">Editar</button>${status !== "Excluída" ? `<button onclick="adminRetirarVaga('${esc(v.id)}')" class="${BTN} bg-rose-600 text-white">Retirar do mural</button>` : `<button onclick="adminReativarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Restaurar vaga</button>`}</div></div>${editForm}
+          <div class="flex flex-wrap justify-between gap-2"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-[#003366]">${esc(v.titulo || "Vaga sem título")}</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${status === "Aberta" ? "bg-emerald-100 text-emerald-800" : status === "Encerrada" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"}">${esc(status)}</span>${dupIds.has(v.id) ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-900">POSSÍVEL DUPLICADA</span>` : ""}</div><p class="text-xs text-slate-600 mt-1">${esc(v.empresa || "Empresa não informada")} • ${esc(v.agenciaNome || "Agência não identificada")} • ${esc(v.tipoContrato || "Contrato não informado")}</p><p class="text-[11px] text-slate-500 mt-1">${inscricoes.length} candidatura(s) • Publicada: ${esc(v.criadaEm || "Data não registrada")}</p></div><div class="flex flex-wrap gap-1.5 self-start"><button onclick="adminEdit('vaga','${esc(v.id)}')" class="${BTN} bg-blue-600 text-white">Editar</button>${status !== "Excluída" ? `<button onclick="adminRetirarVaga('${esc(v.id)}')" class="${BTN} bg-rose-600 text-white">Retirar do mural</button>` : `<button onclick="adminReativarVaga('${esc(v.id)}')" class="${BTN} bg-emerald-600 text-white">Restaurar vaga</button>`}${vagaConfirmDel === v.id
+          ? `<button onclick="adminExcluirVaga('${esc(v.id)}')" class="${BTN} bg-rose-800 text-white">Confirmar: excluir de vez${inscricoes.length ? ` (apaga ${inscricoes.length} candidatura(s))` : ""}</button><button onclick="adminCancelarExcluirVaga()" class="${BTN} bg-slate-100 text-slate-700">Cancelar</button>`
+          : `<button onclick="adminPedirExcluirVaga('${esc(v.id)}')" class="${BTN} bg-rose-950 text-white">Excluir</button>`}</div></div>${editForm}
         </article>`;
       }).join("");
       return `<div class="space-y-3">
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100"><div class="text-[10px] uppercase font-bold text-indigo-700">Vagas cadastradas</div><div class="text-2xl font-black text-indigo-900">${vagas.length}</div></div><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div class="text-[10px] uppercase font-bold text-emerald-700">Vagas abertas</div><div class="text-2xl font-black text-emerald-900">${totalAbertas}</div></div><div class="p-3 rounded-xl bg-slate-100 border border-slate-200 col-span-2 sm:col-span-1"><div class="text-[10px] uppercase font-bold text-slate-600">Candidaturas vinculadas</div><div class="text-2xl font-black text-slate-900">${totalInscritos}</div></div></div>
-        <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-extrabold text-[#003366]">Todas as vagas publicadas</h4><p class="text-[11px] text-slate-500">Edite informações, encerre ou retire publicações incorretas. Candidaturas e avaliações são preservadas.</p></div><button onclick="adminImprimirVagas()" class="${BTN} bg-slate-800 text-white">Imprimir relatório</button></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-extrabold text-[#003366]">Todas as vagas publicadas</h4><p class="text-[11px] text-slate-500">Edite, encerre ou retire do mural (preserva candidaturas). Use <strong>Excluir</strong> para apagar a vaga de vez, junto com as candidaturas dela.</p></div>
+          <div class="flex flex-wrap gap-2">
+            ${nExtrasDup ? (vagaConfirmDup
+              ? `<button onclick="adminExcluirDuplicadas()" class="${BTN} bg-rose-800 text-white">Confirmar: excluir ${nExtrasDup} duplicada(s)</button><button onclick="adminCancelarExcluirDuplicadas()" class="${BTN} bg-slate-100 text-slate-700">Cancelar</button>`
+              : `<button onclick="adminPedirExcluirDuplicadas()" class="${BTN} bg-amber-600 text-white">Excluir duplicadas (${nExtrasDup})</button>`) : ""}
+            <button onclick="adminImprimirVagas()" class="${BTN} bg-slate-800 text-white">Imprimir relatório</button>
+          </div></div>
         <div class="space-y-2">${cards || `<p class="p-4 text-center text-slate-500 border rounded-xl">Nenhuma vaga cadastrada.</p>`}</div>
       </div>`;
     }
 
     window.adminSalvarVaga = async function(id) {
-      if (!isAdmin(store.currentDocente)) return;
-      const v = store.vagas.find(x => x.id === id); if (!v) return;
+      const v = store.vagas.find(x => x.id === id); if (!v || !vagaNoEscopo(v)) return;
       const formRoot = docenteAdminActiveTab === "vagas" ? document.getElementById("docenteAdminVagasInline") : document.getElementById("adminBody");
       const get = key => (formRoot?.querySelector(`#${key}`)?.value || "").trim();
       const titulo=get("adm_vaga_titulo"), empresa=get("adm_vaga_empresa"), descricao=get("adm_vaga_descricao"), requisitos=get("adm_vaga_requisitos");
@@ -6240,22 +6701,20 @@
       showMsgModal("Vaga atualizada", "As alterações foram salvas. As candidaturas e avaliações vinculadas foram mantidas.", "check-circle-2");
     };
     window.adminRetirarVaga = async function(id) {
-      if (!isAdmin(store.currentDocente)) return;
-      const v=store.vagas.find(x=>x.id===id); if(!v) return;
+      const v = store.vagas.find(x => x.id === id); if (!v || !vagaNoEscopo(v)) return;
       v.status="Excluída"; v.retiradaEm=new Date().toLocaleString("pt-BR");
       await syncFullState(); adminUI.editing=null; if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal(); renderAllViews();
       showMsgModal("Publicação retirada", "A vaga não aparece mais no mural nem recebe novas candidaturas. Os registros de candidaturas e avaliações foram preservados. Você pode restaurá-la pela administração.", "check-circle-2");
     };
     window.adminReativarVaga = async function(id) {
-      if (!isAdmin(store.currentDocente)) return;
-      const v=store.vagas.find(x=>x.id===id); if(!v) return;
+      const v = store.vagas.find(x => x.id === id); if (!v || !vagaNoEscopo(v)) return;
       v.status="Aberta"; delete v.retiradaEm;
       await syncFullState(); if (docenteAdminActiveTab === "vagas") renderAdminVagasInline(); else renderAdminModal(); renderAllViews();
     };
     window.adminImprimirVagas = function() {
-      if (!isAdmin(store.currentDocente)) return;
+      if (!store.currentDocente) return;
       const escopo = store.docenteTurmaSel;
-      const vagasRel = store.vagas.filter(v => { if (!escopo) return true; const ag=store.agencias.find(a=>a.id===v.agenciaId); return !!ag && normTurma(agenciaTurma(ag))===normTurma(escopo); });
+      const vagasRel = store.vagas.filter(v => { if (!vagaNoEscopo(v)) return false; if (!escopo) return true; const ag=store.agencias.find(a=>a.id===v.agenciaId); return !!ag && normTurma(agenciaTurma(ag))===normTurma(escopo); });
       const rows=vagasRel.map(v=>{const n=store.candidaturas.filter(c=>c.vagaId===v.id).length;return `<tr><td>${esc(v.titulo||"")}</td><td>${esc(v.empresa||"")}</td><td>${esc(v.agenciaNome||"")}</td><td>${esc(v.tipoContrato||"")}</td><td>${esc(v.status||"Aberta")}</td><td>${n}</td><td>${esc(v.criadaEm||"")}</td></tr>`}).join("");
       const w=window.open("", "_blank"); if(!w){showMsgModal("Impressão bloqueada", "Permita janelas pop-up para gerar o relatório de vagas.", "alert-circle");return;}
       w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de Vagas - SENAI</title><style>body{font:12px Arial,sans-serif;padding:24px;color:#172033}h1{color:#003366}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #cbd5e1;padding:7px;text-align:left}th{background:#eaf1f8}small{color:#64748b}@media print{button{display:none}}</style></head><body><h1>Relatório de Vagas — Simulador de Agência de Empregos & RH SENAI</h1><small>Emitido em ${new Date().toLocaleString("pt-BR")} • Turma: ${esc(escopo || "Todas")} • Total: ${vagasRel.length} vaga(s)</small><table><thead><tr><th>Vaga</th><th>Empresa</th><th>Agência</th><th>Contrato</th><th>Status</th><th>Candidaturas</th><th>Publicação</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
@@ -6501,11 +6960,11 @@
             <div><label class="block font-bold text-slate-600 mb-1">Nome</label><input id="adm_pn_${pr.id}" value="${esc(pr.nome)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" /></div>
             <div><label class="block font-bold text-slate-600 mb-1">E-mail (login)</label><input id="adm_pe_${pr.id}" value="${esc(pr.email)}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" /></div>
             <div><label class="block font-bold text-slate-600 mb-1">Disciplina / Unidade Curricular</label><input id="adm_pd_${pr.id}" value="${esc(pr.disciplina || "")}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" /></div>
-            <div><label class="block font-bold text-slate-600 mb-1">Perfil</label>
-              <select id="adm_pp_${pr.id}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
-                <option value="professor" ${adm ? "" : "selected"}>Professor (vê só as turmas dele)</option>
-                <option value="admin" ${adm ? "selected" : ""}>Administrador (vê tudo e gerencia professores)</option>
-              </select></div>
+            <div><label class="block font-bold text-slate-600 mb-1">Função</label>
+              <select id="adm_pf_${pr.id}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+                ${Object.entries(FUNCOES).map(([k, v]) => `<option value="${k}" ${funcaoDocente(pr) === k ? "selected" : ""}>${v}</option>`).join("")}
+              </select>
+              <label class="flex items-center gap-2 mt-2 font-bold text-purple-800"><input type="checkbox" id="adm_pa_${pr.id}" ${adm ? "checked" : ""} /> Administrador (vê tudo e gerencia os cadastros)</label></div>
             <div class="sm:col-span-2 flex gap-2"><button onclick="adminSalvarProf('${pr.id}')" class="${BTN} bg-emerald-600 text-white">Salvar</button><button onclick="adminEdit(null)" class="${BTN} bg-slate-100">Cancelar</button></div>
           </div>`;
         }
@@ -6514,7 +6973,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <strong class="text-sm text-[#003366]">${esc(pr.nome)}</strong>
-                <span class="ml-1 px-2 py-0.5 rounded-full font-bold ${adm ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-[#004785]"}">${adm ? "Administrador" : "Professor"}</span>
+                <span class="ml-1 px-2 py-0.5 rounded-full font-bold bg-blue-100 text-[#004785]">${esc(FUNCOES[funcaoDocente(pr)] || "Professor")}</span>${adm ? `<span class="ml-1 px-2 py-0.5 rounded-full font-bold bg-purple-100 text-purple-800">Administrador</span>` : ""}
                 ${eu ? `<span class="ml-1 text-emerald-700 font-bold">(você)</span>` : ""}
                 <div class="text-[11px] text-slate-500">${esc(pr.email)} • ${esc(pr.disciplina || "")} • Turmas: ${turmasDele}</div>
                 <div class="text-[10px] text-slate-400">Último acesso: ${esc(pr.ultimoAcesso || "—")}${pr.senhaHash ? "" : " • senha antiga (será protegida no próximo login)"}</div>
@@ -6539,7 +6998,8 @@
               <input id="adm_new_nome" placeholder="Nome completo" class="px-3 py-2 rounded-lg border border-slate-300" />
               <input id="adm_new_email" placeholder="E-mail (login)" class="px-3 py-2 rounded-lg border border-slate-300" />
               <input id="adm_new_senha" value="${gerarSenhaTemp(8)}" class="px-3 py-2 rounded-lg border border-slate-300 font-bold" />
-              <select id="adm_new_perfil" class="px-3 py-2 rounded-lg border border-slate-300 bg-white"><option value="professor">Professor</option><option value="admin">Administrador</option></select>
+              <select id="adm_new_funcao" class="px-3 py-2 rounded-lg border border-slate-300 bg-white">${Object.entries(FUNCOES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+              <label class="flex items-center gap-2 font-bold text-purple-800 px-2"><input type="checkbox" id="adm_new_admin" /> Administrador</label>
             </div>
             <button onclick="adminAddProf()" class="${BTN} bg-indigo-600 text-white py-2">Incluir professor</button>
             <p class="text-[11px] text-slate-500">A senha acima é provisória: anote e entregue ao professor (ele pode trocar em “Minha conta”).</p>
@@ -6554,11 +7014,13 @@
       const nome = (document.getElementById("adm_new_nome").value || "").trim();
       const email = (document.getElementById("adm_new_email").value || "").trim().toLowerCase();
       const senha = (document.getElementById("adm_new_senha").value || "").trim();
-      const perfil = document.getElementById("adm_new_perfil").value === "admin" ? "admin" : "professor";
+      const funcao = document.getElementById("adm_new_funcao").value || "professor";
+      const adminFlag = document.getElementById("adm_new_admin").checked;
+      const perfil = adminFlag ? "admin" : funcao;
       if (!nome || !email || senha.length < 6) { showMsgModal("Dados Incompletos", "Informe nome, e-mail e uma senha de pelo menos 6 caracteres.", "alert-circle"); return; }
       const docId = email.replace(/[^a-z0-9@._-]/g, "_");
       if (store.docentes.some(x => x.id === docId || String(x.email).toLowerCase() === email)) { showMsgModal("E-mail Já Cadastrado", "Já existe professor com este e-mail.", "alert-circle"); return; }
-      const entry = { id: docId, nome, email, disciplina: "GESTÃO DE PESSOAS", perfil, criadoEm: new Date().toLocaleString("pt-BR"), criadoPor: d.nome };
+      const entry = { id: docId, nome, email, disciplina: "GESTÃO DE PESSOAS", perfil, funcao, admin: adminFlag, criadoEm: new Date().toLocaleString("pt-BR"), criadoPor: d.nome };
       definirSenhaDocente(entry, senha);
       store.docentes.push(entry);
       await syncFullState(() => {});
@@ -6574,13 +7036,15 @@
       const nome = (document.getElementById("adm_pn_" + id).value || "").trim();
       const email = (document.getElementById("adm_pe_" + id).value || "").trim().toLowerCase();
       const disc = (document.getElementById("adm_pd_" + id).value || "").trim();
-      const perfil = document.getElementById("adm_pp_" + id).value === "admin" ? "admin" : "professor";
+      const funcao = document.getElementById("adm_pf_" + id).value || "professor";
+      const adminFlag = document.getElementById("adm_pa_" + id).checked;
+      const perfil = adminFlag ? "admin" : funcao;
       if (!nome || !email) { showMsgModal("Dados Incompletos", "Nome e e-mail são obrigatórios.", "alert-circle"); return; }
       const novoId = email.replace(/[^a-z0-9@._-]/g, "_");
       if (novoId !== pr.id && store.docentes.some(x => x.id === novoId || String(x.email).toLowerCase() === email)) { showMsgModal("E-mail Já Cadastrado", "Outro professor já usa este e-mail.", "alert-circle"); return; }
-      if (isAdmin(pr) && perfil !== "admin" && store.docentes.filter(isAdmin).length <= 1) { showMsgModal("Último Administrador", "O sistema precisa ter pelo menos um administrador.", "alert-circle"); return; }
+      if (isAdmin(pr) && !adminFlag && store.docentes.filter(isAdmin).length <= 1) { showMsgModal("Último Administrador", "O sistema precisa ter pelo menos um administrador.", "alert-circle"); return; }
       const emailAntigo = pr.email;
-      pr.nome = nome; pr.email = email; pr.id = novoId; pr.disciplina = disc || pr.disciplina; pr.perfil = perfil;
+      pr.nome = nome; pr.email = email; pr.id = novoId; pr.disciplina = disc || pr.disciplina; pr.perfil = perfil; pr.funcao = funcao; pr.admin = adminFlag;
       if (String(emailAntigo).toLowerCase() !== email) {
         store.turmas.forEach(t => { t.professores = (t.professores || []).map(e => String(e).toLowerCase() === String(emailAntigo).toLowerCase() ? email : e); });
       }
@@ -7118,9 +7582,9 @@
         showMsgModal("E-mail Já Cadastrado", "Já existe um aprendiz registrado com este e-mail.", "alert-circle");
         return;
       }
-      const dupNome = store.alunos.find(a => normNome(a.nome) === normNome(nome) && normTurma(a.turma) === normTurma(turmaCan));
+      const dupNome = acharNomeParecido(nome);
       if (dupNome) {
-        showMsgModal("Nome Já Cadastrado na Turma", `Já existe <strong>${esc(dupNome.nome)}</strong> nesta turma (${esc(dupNome.email)}). Para evitar duplicidade, edite o cadastro existente.`, "alert-circle");
+        showMsgModal("Nome Já Cadastrado", `Já existe <strong>${esc(dupNome.nome)}</strong> (turma ${esc(dupNome.turma)}, ${esc(dupNome.email)}). Edite o cadastro existente ou use o nome completo com todos os sobrenomes.`, "alert-circle");
         return;
       }
 
@@ -7828,6 +8292,8 @@
     function renderDocentePortal() {
       const loginCard = document.getElementById("docenteLoginCard");
       const dashCard = document.getElementById("docenteDashboard");
+      const avisoAv = document.getElementById("docenteAvaliadorAviso");
+      if (avisoAv && !(store.currentDocente && soAvaliador(store.currentDocente))) avisoAv.classList.add("hidden");
 
       if (!store.currentDocente) {
         loginCard.classList.remove("hidden");
@@ -7835,6 +8301,22 @@
         return;
       }
 
+      if (soAvaliador(store.currentDocente)) {
+        loginCard.classList.add("hidden");
+        dashCard.classList.add("hidden");
+        if (avisoAv) {
+          avisoAv.classList.remove("hidden");
+          avisoAv.innerHTML = `<div class="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow border border-slate-200 space-y-3 text-center">
+            <p class="text-lg font-extrabold text-[#003366]">Olá, ${esc(store.currentDocente.nome)} (${esc(FUNCOES[funcaoDocente(store.currentDocente)] || "")})</p>
+            <p class="text-sm text-slate-600">O seu perfil usa o <strong>Portal Avaliadores</strong> para lançar notas de alunos e agências e o <strong>Portal 360</strong> para ver o consolidado.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button onclick="switchMainTab('avaliadores')" class="px-4 py-2 rounded-xl bg-[#004785] text-white font-bold cursor-pointer">Portal Avaliadores</button>
+              <button onclick="switchMainTab('p360')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Portal 360</button>
+              <button onclick="logoutDocente()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold cursor-pointer">Sair</button>
+            </div></div>`;
+        }
+        return;
+      }
       loginCard.classList.add("hidden");
       dashCard.classList.remove("hidden");
 
@@ -8067,11 +8549,14 @@
     }
 
     function renderAllViews(fromRemote = false) {
+      verificarSessaoUnica();
       refreshTurmasDatalist();
       renderMural();
       renderAlunoPortal(fromRemote);
       renderAgenciaPortal();
       renderDocentePortal();
+      renderPortal360();
+      renderPortalAvaliadores();
       refreshIcons();
     }
 
